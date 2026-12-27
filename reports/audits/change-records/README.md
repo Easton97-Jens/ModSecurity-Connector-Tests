@@ -13,6 +13,7 @@ described in [change traceability](../../../docs/change-traceability.md).
 
 ## Current records
 
+- [Lifecycle matrix P1 to P4 (2026-12-25)](20261225-07-lifecycle-matrix.md)
 - [Traefik H1 runner selection (2026-12-11)](20261211-01-traefik-h1-runner-selection.md)
 - [Stock lighttpd response-stage client-abort contract (2026-12-11)](CR-20261211-lighttpd-response-client-abort-contract.md)
 - [Stock lighttpd spool failure contract (2026-12-11)](20261211-01-lighttpd-spool-failure-contract.md)

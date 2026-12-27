@@ -3,8 +3,11 @@ from modsecurity_test_framework.connector_context import connector_root, source_
 from modsecurity_connector_ci.lib.common_runtime_source import read_common_runtime
 
 import ast
+import ctypes
 import json
 import os
+import re
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -20,6 +23,102 @@ import modsecurity_connector_ci.checks.documentation.connector_config_reference 
 
 
 class ConnectorConfigReferenceTests(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("NGINX_TEST_BINARY") and os.environ.get("NGINX_TEST_MODULE"),
+                         "explicit native NGINX binary and matching module required")
+    def test_nginx_examples_load_in_native_host(self) -> None:
+        binary = Path(os.environ["NGINX_TEST_BINARY"]).resolve(strict=True)
+        module = Path(os.environ["NGINX_TEST_MODULE"]).resolve(strict=True)
+        rule_names = {
+            "modsecurity-phase4.conf": "p1-p4-safe.conf",
+            "modsecurity-detection-only.conf": "detection-only.conf",
+            "modsecurity-request-only.conf": "request-only.conf",
+        }
+        for mode in ("off", "safe", "strict", "all", "detection-only", "disabled"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory(prefix="nginx-example-load-") as temporary:
+                output = Path(temporary)
+                (output / "logs").mkdir()
+                example = ROOT / "examples/nginx" / mode / "nginx.conf"
+                configuration = example.read_text(encoding="utf-8")
+                selected = re.search(r"modsecurity_rules_file\s+([^;]+);", configuration)
+                self.assertIsNotNone(selected)
+                rules = ROOT / "examples/nginx/rules" / rule_names[Path(selected.group(1)).name]
+                staged_rules = output / "rules.conf"
+                staged_rules.write_text(re.sub(r"(?m)^SecAuditLog\s+.*$",
+                                              f"SecAuditLog {output / 'audit.log'}",
+                                              rules.read_text(encoding="utf-8")), encoding="utf-8")
+                configuration = re.sub(r"(?m)^load_module\s+[^;]+;", f"load_module {module};", configuration)
+                configuration = configuration.replace(selected.group(1), str(staged_rules))
+                configuration = re.sub(r"/var/log/(?:nginx|modsecurity)/[^;\s]+",
+                                       lambda match: str(output / Path(match.group()).name), configuration)
+                staged = output / "nginx.conf"
+                staged.write_text(configuration, encoding="utf-8")
+                result = subprocess.run([str(binary), "-p", str(output) + "/", "-e",
+                                         str(output / "master-error.log"), "-t", "-c", str(staged)],
+                                        capture_output=True, timeout=30, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace")[-2000:])
+
+    @unittest.skipUnless(os.environ.get("MODSECURITY_LIB_DIR"), "explicit ModSecurity SDK required")
+    def test_checked_in_rule_examples_load_with_real_engine(self) -> None:
+        library = ctypes.CDLL(str(Path(os.environ["MODSECURITY_LIB_DIR"]) / "libmodsecurity.so"))
+        library.msc_create_rules_set.argtypes = []
+        library.msc_create_rules_set.restype = ctypes.c_void_p
+        library.msc_rules_add_file.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.POINTER(ctypes.c_char_p)]
+        library.msc_rules_add_file.restype = ctypes.c_int
+        library.msc_rules_cleanup.argtypes = [ctypes.c_void_p]
+        library.msc_rules_cleanup.restype = None
+        library.msc_rules_error_cleanup.argtypes = [ctypes.c_char_p]
+        library.msc_rules_error_cleanup.restype = None
+        examples = sorted((ROOT / "examples").glob("*/rules/*.conf"))
+        self.assertTrue(examples, "no checked-in rule examples selected")
+        with tempfile.TemporaryDirectory(prefix="example-rule-load-") as directory:
+            output = Path(directory)
+            for index, example in enumerate(examples):
+                with self.subTest(example=example.relative_to(ROOT).as_posix()):
+                    # The engine must never open the example's installation log.
+                    content = re.sub(r"(?m)^SecAuditLog\s+.*$",
+                                     f"SecAuditLog {output / (str(index) + '.audit.log')}",
+                                     example.read_text(encoding="utf-8"))
+                    staged = output / f"{index}.conf"
+                    staged.write_text(content, encoding="utf-8")
+                    rules = library.msc_create_rules_set()
+                    self.assertTrue(rules)
+                    error = ctypes.c_char_p()
+                    try:
+                        result = library.msc_rules_add_file(rules, os.fsencode(staged), ctypes.byref(error))
+                        self.assertGreaterEqual(result, 0, "real engine rejected the staged example")
+                    finally:
+                        if error:
+                            library.msc_rules_error_cleanup(error)
+                        library.msc_rules_cleanup(rules)
+
+    def test_engine_reference_recognizes_required_and_opt_in_include(self) -> None:
+        details = {
+            "Include": (
+                "Include <path-or-glob>", "path or glob", "No default.",
+                "Loads the explicitly selected rule files.",
+            ),
+        }
+        for directive in ("Include", "# Include"):
+            with self.subTest(directive=directive), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                rules = root / "examples/nginx/rules/example.conf"
+                rules.parent.mkdir(parents=True)
+                rules.write_text(f"{directive} /etc/modsecurity/crs/rules/*.conf\n", encoding="utf-8")
+                with patch.object(REFERENCE, "ENGINE_DETAILS", details):
+                    options = REFERENCE.extract_engine_directives(root)
+                self.assertEqual([option["name"] for option in options], ["Include"])
+                self.assertEqual(options[0]["example_file"], "examples/nginx/rules/example.conf")
+
+    def test_engine_reference_rejects_unsupported_optional_include(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            rules = root / "examples/nginx/rules/example.conf"
+            rules.parent.mkdir(parents=True)
+            rules.write_text("IncludeOptional /etc/modsecurity/crs/rules/*.conf\n", encoding="utf-8")
+            with patch.object(REFERENCE, "ENGINE_DETAILS", {}):
+                with self.assertRaisesRegex(ValueError, "extractor/schema drift"):
+                    REFERENCE.extract_engine_directives(root)
+
     def test_retired_common_keys_are_rejections_instead_of_accepted_inventory(self) -> None:
         source = read_common_runtime(root=ROOT)
         self.assertNotIn("request_body_limit", REFERENCE.common_runtime_parser_keys(source))
@@ -86,6 +185,38 @@ class ConnectorConfigReferenceTests(unittest.TestCase):
         )
         self.assertIn("P2", request_gate["phase_relevance"])
         self.assertIn("pre-upstream", request_gate["security_relevance"])
+
+    def test_event_log_values_follow_the_parent_header(self) -> None:
+        def options() -> list[dict[str, str]]:
+            return [{"name": name, "allowed_values": "path", "runtime_effect": "", "description": ""}
+                    for name in ("event_path", "phase4_event_log", "modsecurity_phase4_log", "rules_file")]
+
+        both = '#define MSCONNECTOR_EVENT_LOG_GENERAL "general"\n#define MSCONNECTOR_EVENT_LOG_OFF "off"\n'
+        for text, expected in (("", "path"), (both, REFERENCE.EVENT_LOG_ALLOWED_VALUES)):
+            with self.subTest(text=text), patch.object(REFERENCE, "_read", return_value=text):
+                rows = options()
+                REFERENCE._apply_event_log_values(ROOT, rows)
+                self.assertEqual([row["allowed_values"] for row in rows], [expected] * 3 + ["path"])
+        with patch.object(REFERENCE, "_read", return_value=both.splitlines()[0]), \
+                self.assertRaisesRegex(ValueError, "both general and off"):
+            REFERENCE._apply_event_log_values(ROOT, options())
+        for text in (REFERENCE.EVENT_LOG_ALLOWED_VALUES, REFERENCE.EVENT_LOG_EFFECT):
+            self.assertNotEqual(REFERENCE._german_text(text), text)
+
+    def test_engine_directives_accept_either_include_form(self) -> None:
+        used = [name for name in REFERENCE.ENGINE_DETAILS if not name.startswith("Include")]
+        for includes, valid in ((["Include"], True), (["IncludeOptional"], True),
+                                (["Include", "IncludeOptional"], True), ([], False), (["IncludeOther"], False)):
+            with self.subTest(includes=includes), tempfile.TemporaryDirectory() as temporary:
+                rules = Path(temporary) / "examples/nginx/rules"
+                rules.mkdir(parents=True)
+                (rules / "a.conf").write_text("".join(f"{name} value\n" for name in used + includes), encoding="utf-8")
+                if valid:
+                    names = {row["name"] for row in REFERENCE.extract_engine_directives(Path(temporary))}
+                    self.assertEqual(names, set(used + includes))
+                else:
+                    with self.assertRaisesRegex(ValueError, "schema drift"):
+                        REFERENCE.extract_engine_directives(Path(temporary))
 
     def test_apache_example_file_mapping_is_complete_and_stable(self) -> None:
         example_by_directive = {

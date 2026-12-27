@@ -404,6 +404,34 @@ class NginxLateErrorResultsTests(unittest.TestCase):
         self.assertEqual(result["actual"], "abort_connection")
         self.assertEqual(result["forwards"], 0)
 
+    def test_complete_held_response_is_denied_in_every_mode(self) -> None:
+        """Body bytes were seen, but nothing has reached the client yet.
+        Every mode records the decision in its own Phase-4 log, so a P4 rule
+        is not lost when the general log is switched off."""
+        for mode, writes, actual in zip(self.modes, (2, 2, 2), ("deny", "deny", "deny")):
+            with self.subTest(mode=mode):
+                result = self.invoke(mode, intervention=403, scenario="held")
+                self.assertEqual(result["result"], 403)
+                self.assertEqual((result["writes"], result["actual"]), (writes, actual))
+                self.assertEqual((result["abort"], result["error"]), (0, 0))
+                self.assertEqual((result["forwards"], result["core"]), (0, 0))
+
+    def test_started_response_follows_the_late_policy(self) -> None:
+        off, safe, strict = (self.invoke(mode, intervention=403, scenario="streamed")
+                             for mode in self.modes)
+        self.assertEqual((safe["result"], safe["actual"], safe["forwards"]), (0, "log_only", 1))
+        self.assertEqual((strict["result"], strict["actual"], strict["abort"]),
+                         (-1, "abort_connection", 1))
+        self.assertEqual(off["abort"], 0)
+
+    def test_encoded_response_claims_no_inspected_body(self) -> None:
+        for mode in self.modes:
+            with self.subTest(mode=mode):
+                result = self.invoke(mode, scenario="encoded")
+                self.assertEqual((result["result"], result["error"]), (0, 0))
+                self.assertEqual((result["completions"], result["writes"]), (1, 0))
+                self.assert_terminal(self.invoke(mode, scenario="encoded-inspected"), 0)
+
     def test_event_only_metadata_allocation_failure_is_diagnosed_without_host_error(self) -> None:
         common = source_path("connectors/nginx/src/ngx_http_modsecurity_common.h", root=ROOT)
         helper = function_definition(common.read_text(encoding="utf-8"),

@@ -396,9 +396,14 @@ def verify_revision_and_adapter(proof, expected, manifest):
         revision = full_revision(proof['actual_source_commit'])
         if proof['source_revision_selection'] != {'requested': revision, 'resolved': revision}:
             raise ValueError('source revision selection differs')
+        # Historic argv values are immutable receipt data, never executed here.
+        accepted_argv = (
+            ['git', 'rev-parse', '--verify', revision + '^{commit}'],
+            ['rtk', 'proxy', 'git', 'rev-parse', '--verify', revision + '^{commit}'],
+        )
         resolutions = [check for check in proof['checks'] if check['label'] == 'source-head'
                        and check['exit_code'] == 0
-                       and check['argv'] == ['git', 'rev-parse', '--verify', revision + '^{commit}']
+                       and check['argv'] in accepted_argv
                        and check['stdout_sha256'] == digest((revision + '\n').encode())]
         if len(resolutions) != 1:
             raise ValueError('source revision resolution unavailable')

@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 from types import SimpleNamespace
 
 
@@ -12,6 +13,39 @@ producer = load_source(PATH)
 
 
 class PatchedQualificationTests(unittest.TestCase):
+    def test_direct_actor_identity_uses_owned_pid_and_starttime(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            image = root / "image"
+            image.write_bytes(b"offline executable identity")
+            proc = root / "proc/41"
+            proc.mkdir(parents=True)
+            (proc / "exe").symlink_to(image)
+            with mock.patch.object(producer, "PROC_ROOT", root / "proc"), \
+                    mock.patch.object(producer, "starttime", side_effect=["127", "127"]):
+                self.assertEqual(producer.find_child(41, image, "127"), (41, "127"))
+
+    def test_direct_actor_rejects_reused_pid_and_different_executable(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            image = root / "image"
+            image.write_bytes(b"offline executable identity")
+            foreign = root / "different-image"
+            foreign.write_bytes(b"different offline identity")
+            proc = root / "proc/41"
+            proc.mkdir(parents=True)
+            (proc / "exe").symlink_to(image)
+            with mock.patch.object(producer, "PROC_ROOT", root / "proc"):
+                for times in (["128"], ["127", "128"]):
+                    with self.subTest(times=times), mock.patch.object(producer, "starttime", side_effect=times):
+                        with self.assertRaises(RuntimeError):
+                            producer.find_child(41, image, "127")
+                (proc / "exe").unlink()
+                (proc / "exe").symlink_to(foreign)
+                with mock.patch.object(producer, "starttime", return_value="127"):
+                    with self.assertRaises(RuntimeError):
+                        producer.find_child(41, image, "127")
+
     def test_original_ids_unique_and_chunks_cover_declared_bodies(self):
         rows = producer.definitions()
         self.assertEqual(len({row["original_id"] for row in rows}), len(rows))

@@ -579,8 +579,9 @@ def extract_nginx(root: Path) -> list[dict[str, Any]]:
                 "canonicalizes nor requires an absolute path; use an absolute path to avoid "
                 "a process-working-directory dependency. A missing, unreadable, or invalid "
                 "top-level rule file returns the libmodsecurity loader error and fails the "
-                "configuration check/reload. Include and IncludeOptional inside that file are "
-                "then interpreted by libmodsecurity, not expanded by the NGINX parser. Unlike "
+                "configuration check/reload. Include directives inside that file are "
+                "interpreted by libmodsecurity, not expanded by the NGINX parser. "
+                "IncludeOptional is not supported by the selected libmodsecurity versions. Unlike "
                 "modsecurity_rules, which sends one inline configuration string to msc_rules_add, "
                 "this directive sends a file path to msc_rules_add_file; both contribute to the "
                 "configured rule set and its normal parent/child merge."
@@ -1267,7 +1268,7 @@ ENGINE_DETAILS: dict[str, tuple[str, str, str, str]] = {
     "SecAuditLogType": ("SecAuditLogType Serial", "audit log type", DEFAULT_NO_EXAMPLE, "Sets the selected audit-log write mode."),
     "SecAuditLogParts": ("SecAuditLogParts <parts>", "audit part letters", DEFAULT_NO_EXAMPLE, "Selects audit-log parts."),
     "SecAuditLog": ("SecAuditLog <path>", "path", DEFAULT_NO_EXAMPLE, "Sets the engine audit-log path."),
-    "IncludeOptional": ("IncludeOptional <path-or-glob>", "path or glob", DEFAULT_NO_EXAMPLE, "Loads optional engine configuration/rules if present."),
+    "Include": ("Include <path-or-glob>", "path or glob", DEFAULT_NO_EXAMPLE, "Loads required engine configuration/rules. CRS remains opt-in in the examples: install the reviewed files, then uncomment both Include lines. Missing selected files fail configuration loading."),
     "SecRule": ("SecRule VARIABLE \"OPERATOR\" \"id:<id>,phase:<n>,actions\"", "rule expression", DEFAULT_NO_EXAMPLE, "Defines a rule from a variable, operator, and comma-separated actions. The local illustration uses RESPONSE_BODY, @contains, id, phase, deny, log, and status; redirect and transformations are separate action forms whose validity and observable effect remain engine/host- and commit-boundary dependent."),
 }
 
@@ -1330,7 +1331,9 @@ def extract_engine_directives(root: Path) -> list[dict[str, Any]]:
     seen: dict[str, str] = {}
     for path in sorted((root / "examples").glob("*/rules/*.conf")):
         for line in path.read_text(encoding="utf-8").splitlines():
-            match = re.match(r"\s*(Sec[A-Za-z0-9]+|Include[A-Za-z0-9]+)\b", line)
+            # Retain explicitly documented opt-in Includes without treating
+            # other commented-out directives as active engine configuration.
+            match = re.match(r"\s*(?:#\s*(?=Include\b))?(Sec[A-Za-z0-9]+|Include[A-Za-z0-9]*)\b", line)
             if match:
                 seen.setdefault(match.group(1), path.relative_to(root).as_posix())
     if set(seen) != set(ENGINE_DETAILS):
@@ -3242,6 +3245,37 @@ def _assert_source_default_contracts(root: Path, options: Iterable[dict[str, Any
     _assert_traefik_defaults(root, by_key)
 
 
+# A Parent that defines both reserved words lets the operator choose the event
+# log; an earlier Parent accepts only a path and keeps its own description.
+EVENT_LOG_HEADER = "common/include/msconnector/event_jsonl.h"
+EVENT_LOG_OPTIONS = frozenset({"modsecurity_phase4_log", "event_path", "phase4_event_log"})
+EVENT_LOG_ALLOWED_VALUES = "a private file path | general | off"
+EVENT_LOG_EFFECT = (
+    "Chooses where the connector logs phase events and Phase 4 matches: a path appends metadata-only JSONL to the "
+    "connector's own private file, general writes one text line per match, decision, or error to the general log of "
+    "the host, and off writes nothing."
+)
+
+
+def _event_log_words_are_defined(root: Path) -> bool:
+    text = _read(root, EVENT_LOG_HEADER)
+    defined = [
+        re.search(rf'^#define[ \t]+MSCONNECTOR_EVENT_LOG_{word.upper()}[ \t]+"{word}"[ \t]*$', text, re.MULTILINE) is not None
+        for word in ("general", "off")
+    ]
+    if any(defined) != all(defined):
+        raise ValueError("event log values must define both general and off")
+    return all(defined)
+
+
+def _apply_event_log_values(root: Path, options: Iterable[dict[str, Any]]) -> None:
+    if not _event_log_words_are_defined(root):
+        return
+    for option in options:
+        if option["name"] in EVENT_LOG_OPTIONS:
+            option.update(allowed_values=EVENT_LOG_ALLOWED_VALUES, runtime_effect=EVENT_LOG_EFFECT, description=EVENT_LOG_EFFECT)
+
+
 def build_inventory(root: Path = ROOT) -> list[dict[str, Any]]:
     """Build the complete source-backed, deterministic inventory."""
     options: list[dict[str, Any]] = []
@@ -3254,6 +3288,7 @@ def build_inventory(root: Path = ROOT) -> list[dict[str, Any]]:
     options.extend(extract_common_runtime(root))
     options.extend(extract_engine_directives(root))
     options.extend(extract_host_example_fields(root, options))
+    _apply_event_log_values(root, options)
     # JSON inventory order is stable and deliberately puts primary/native rows
     # before compatibility rows when names compare equally.
     options = sorted(options, key=lambda option: (option["connector"], option["compatibility_only"], option["name"]))
@@ -3433,6 +3468,8 @@ GERMAN_TEXT: dict[str, str] = {
     "remote key paired with rules_remote_url": "Remote-Schlüssel, der mit rules_remote_url gepaart wird",
     "required for uds; absolute with no NUL or '..' segment": "für uds erforderlich; absolut und ohne NUL- oder '..'-Segment",
     "rule expression": "Regelausdruck",
+    EVENT_LOG_ALLOWED_VALUES: "privater Dateipfad | general | off",
+    EVENT_LOG_EFFECT: "Wählt, wohin der Connector Phasenereignisse und Phase-4-Treffer schreibt: Ein Pfad hängt reine Metadaten als JSONL an die eigene private Datei des Connectors an, general schreibt je Treffer, Entscheidung oder Fehler eine Textzeile in das allgemeine Log des Hosts, und off schreibt nichts.",
     "same grammar as event_path": "gleiche Grammatik wie event_path",
     "see CLI usage; path/host:port where applicable": "siehe CLI-Verwendung; gegebenenfalls Pfad/host:port",
     "the explicit value in the selected checked-in example": "der explizite Wert im ausgewählten eingecheckten Beispiel",
@@ -3737,7 +3774,7 @@ GERMAN_TEXT: dict[str, str] = {
     "Controls rule execution/disruptive action inside libmodsecurity, independently of the host connector switch.": "Steuert Regelausführung/disruptive Aktion innerhalb von libmodsecurity, unabhängig vom Hostconnector-Schalter.",
     "Defines a ModSecurity rule such as the local RESPONSE_BODY P4 illustration.": "Definiert eine ModSecurity-Regel wie die lokale RESPONSE_BODY-P4-Illustration.",
     "Exclusively selects Reject or ProcessPartial when the engine inspection limit is exceeded; the connector forwards native results and interventions.": "Wählt ausschließlich Reject oder ProcessPartial beim Überschreiten des Engine-Inspection-Limits; der Connector verarbeitet native Ergebnisse und Interventionen weiter.",
-    "During NGINX configuration loading, ngx_conf_set_rules_file passes the supplied path to libmodsecurity's msc_rules_add_file. The NGINX setter neither canonicalizes nor requires an absolute path; use an absolute path to avoid a process-working-directory dependency. A missing, unreadable, or invalid top-level rule file returns the libmodsecurity loader error and fails the configuration check/reload. Include and IncludeOptional inside that file are then interpreted by libmodsecurity, not expanded by the NGINX parser. Unlike modsecurity_rules, which sends one inline configuration string to msc_rules_add, this directive sends a file path to msc_rules_add_file; both contribute to the configured rule set and its normal parent/child merge.": "Beim Laden der NGINX-Konfiguration übergibt ngx_conf_set_rules_file den bereitgestellten Pfad an msc_rules_add_file von libmodsecurity. Der NGINX-Setter kanonisiert den Pfad nicht und verlangt keinen absoluten Pfad; ein absoluter Pfad vermeidet eine Abhängigkeit vom Arbeitsverzeichnis des Prozesses. Eine fehlende, unlesbare oder ungültige Regeldatei der obersten Ebene liefert den Loader-Fehler von libmodsecurity und lässt Konfigurationsprüfung/Reload fehlschlagen. Include und IncludeOptional in dieser Datei werden anschließend von libmodsecurity interpretiert, nicht durch den NGINX-Parser expandiert. Anders als modsecurity_rules, das eine Inline-Konfigurationszeichenkette an msc_rules_add sendet, übergibt diese Direktive einen Dateipfad an msc_rules_add_file; beide tragen zum konfigurierten Regelsatz und seinem normalen Eltern-/Kind-Merge bei.",
+    "During NGINX configuration loading, ngx_conf_set_rules_file passes the supplied path to libmodsecurity's msc_rules_add_file. The NGINX setter neither canonicalizes nor requires an absolute path; use an absolute path to avoid a process-working-directory dependency. A missing, unreadable, or invalid top-level rule file returns the libmodsecurity loader error and fails the configuration check/reload. Include directives inside that file are interpreted by libmodsecurity, not expanded by the NGINX parser. IncludeOptional is not supported by the selected libmodsecurity versions. Unlike modsecurity_rules, which sends one inline configuration string to msc_rules_add, this directive sends a file path to msc_rules_add_file; both contribute to the configured rule set and its normal parent/child merge.": "Beim Laden der NGINX-Konfiguration übergibt ngx_conf_set_rules_file den bereitgestellten Pfad an msc_rules_add_file von libmodsecurity. Der NGINX-Setter kanonisiert den Pfad nicht und verlangt keinen absoluten Pfad; ein absoluter Pfad vermeidet eine Abhängigkeit vom Arbeitsverzeichnis des Prozesses. Eine fehlende, unlesbare oder ungültige Regeldatei der obersten Ebene liefert den Loader-Fehler von libmodsecurity und lässt Konfigurationsprüfung/Reload fehlschlagen. Include-Direktiven in dieser Datei werden von libmodsecurity interpretiert, nicht durch den NGINX-Parser expandiert. IncludeOptional wird von den ausgewählten libmodsecurity-Versionen nicht unterstützt. Anders als modsecurity_rules, das eine Inline-Konfigurationszeichenkette an msc_rules_add sendet, übergibt diese Direktive einen Dateipfad an msc_rules_add_file; beide tragen zum konfigurierten Regelsatz und seinem normalen Eltern-/Kind-Merge bei.",
     "Enables engine request-body access for P2 when the host supplies the body.": "Aktiviert den Engine-Zugriff auf den Request-Body für P2, wenn der Host den Body bereitstellt.",
     "Enables engine response-body access for P4 when the host supplies in-scope bytes.": "Aktiviert den Engine-Zugriff auf den Response-Body für P4, wenn der Host Bytes im Geltungsbereich bereitstellt.",
     "Enables the Common Runtime; enabled runtime requires an inline, file, or remote rule source.": "Aktiviert die Common Runtime; eine aktivierte Runtime benötigt eine Inline-, Datei- oder Remote-Regelquelle.",
@@ -3750,7 +3787,7 @@ GERMAN_TEXT: dict[str, str] = {
     "Loads a local rule file through libmodsecurity during configuration loading.": "Lädt während des Konfigurationsladens eine lokale Regeldatei über libmodsecurity.",
     "Loads and creates the connector-neutral runtime before requests are served.": "Lädt und erzeugt die connectorneutrale Runtime, bevor Requests bedient werden.",
     "Loads inline content through libmodsecurity during configuration loading.": "Lädt während des Konfigurationsladens Inline-Inhalt über libmodsecurity.",
-    "Loads optional engine configuration/rules if present.": "Lädt optionale Engine-Konfiguration/Regeln, sofern vorhanden.",
+    "Loads required engine configuration/rules. CRS remains opt-in in the examples: install the reviewed files, then uncomment both Include lines. Missing selected files fail configuration loading.": "Lädt erforderliche Engine-Konfiguration/Regeln. CRS bleibt in den Beispielen optional: geprüfte Dateien installieren und danach beide Include-Zeilen aktivieren. Fehlende ausgewählte Dateien lassen das Konfigurationsladen fehlschlagen.",
     "Loads rules from a local file.": "Lädt Regeln aus einer lokalen Datei.",
     "Loads rules with msc_rules_add_file during filter initialisation.": "Lädt bei der Filterinitialisierung Regeln mit msc_rules_add_file.",
     "native middleware late-response policy enum": "Enum für die späte Antwortrichtlinie der nativen Middleware",

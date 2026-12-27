@@ -1,6 +1,14 @@
-# ModSecurity Test Framework
+# ModSecurity Connector Tests
 
 **Language:** English | [Deutsch](README.de.md)
+
+This independent repository continues the shared test framework from
+[ModSecurity-test-Framework](https://github.com/Easton97-Jens/ModSecurity-test-Framework).
+The current `main` branch is a development snapshot: integration checks,
+generated inventories, and CI migration are still in progress. Existing test
+results do not certify this combined snapshot or production acceptance. Its
+companion repository is
+[ModSecurity Connectors](https://github.com/Easton97-Jens/ModSecurity-Connectors).
 
 This repository provides the shared YAML case corpus, runners, normalizers,
 catalog checks, and report generators used by ModSecurity connector projects.

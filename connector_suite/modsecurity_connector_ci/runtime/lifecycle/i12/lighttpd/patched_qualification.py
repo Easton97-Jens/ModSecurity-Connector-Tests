@@ -822,18 +822,20 @@ def extend_fault_capture(source, sink_header, native_header):
         "injection_scope": "Explicit once-per-host selected test boundary; actual SDK/I/O and injected return logged separately"}
 
 
-def find_child(launcher, executable):
+def find_child(launcher, executable, expected_starttime):
+    """Verify the PID, executable and start time of a directly launched actor."""
     expected = Path(executable).resolve()
-    for proc in PROC_ROOT.iterdir():
-        if not proc.name.isdecimal():
-            continue
-        try:
-            parent = int((proc / "stat").read_text().rsplit(")", 1)[1].split()[1])
-            if parent == launcher and (proc / "exe").resolve() == expected:
-                return int(proc.name), starttime(int(proc.name))
-        except (OSError, ValueError):
-            continue
-    raise RuntimeError("actual native child not found")
+    try:
+        observed_starttime = starttime(launcher)
+        if observed_starttime != expected_starttime:
+            raise RuntimeError("native actor starttime changed")
+        if (PROC_ROOT / str(launcher) / "exe").resolve() != expected:
+            raise RuntimeError("native actor executable differs")
+        if starttime(launcher) != observed_starttime:
+            raise RuntimeError("native actor identity changed during lookup")
+    except (OSError, ValueError) as error:
+        raise RuntimeError("actual native actor unavailable") from error
+    return int(launcher), observed_starttime
 
 
 def listening(port):
@@ -860,7 +862,8 @@ class CaptureActors:
             if row["process"].poll() is not None:
                 raise RuntimeError(name + " exited before readiness")
             if predicate():
-                row["native_pid"], row["native_starttime"] = find_child(row["process"].pid, row["executable"])
+                row["native_pid"], row["native_starttime"] = find_child(
+                    row["process"].pid, row["executable"], row["launcher_starttime"])
                 return
             time.sleep(0.03)
         raise TimeoutError(name + " readiness")

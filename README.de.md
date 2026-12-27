@@ -1,6 +1,14 @@
-# ModSecurity Test Framework
+# ModSecurity Connector Tests
 
 **Sprache:** [English](README.md) | Deutsch
+
+Dieses eigenständige Repository führt das gemeinsame Test-Framework aus
+[ModSecurity-test-Framework](https://github.com/Easton97-Jens/ModSecurity-test-Framework) fort.
+Der aktuelle Branch `main` ist ein Entwicklungsstand: Integrationsprüfungen,
+generierte Inventare und die CI-Umstellung sind noch in Arbeit. Bisherige
+Testergebnisse bestätigen weder diesen zusammengeführten Stand noch eine
+Produktionsabnahme. Das zugehörige Repository ist
+[ModSecurity Connectors](https://github.com/Easton97-Jens/ModSecurity-Connectors).
 
 Dieses Repository stellt den gemeinsamen YAML-Fallkorpus, Runner, Normalizer,
 Katalogchecks und Report-Generatoren für ModSecurity-Connector-Projekte bereit.

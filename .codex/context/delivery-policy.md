@@ -2,7 +2,7 @@
 
 ## Independent delivery
 
-Framework branches, commits, pushes, PRs, CI, reviews, SonarQube results, and merge authorization belong to the Framework repository.
+Framework branches, commits, pushes, PRs, CI, reviews, analysis results, and merge authorization belong to the Framework repository.
 
 Do not combine Parent or MRTS files in a Framework commit.
 
@@ -20,4 +20,4 @@ A Framework commit/PR/merge never automatically changes the Parent Framework git
 
 ## Remediation
 
-Task-owned Framework CI/review/Sonar remediation may proceed only under inherited delivery/remediation policies and remains Framework-scoped.
+Task-owned Framework CI/review/analysis remediation may proceed only under inherited delivery/remediation policies and remains Framework-scoped.

@@ -16,6 +16,7 @@ beschrieben.
 
 ## Aktuelle Records
 
+- [Lebenszyklus-Matrix P1 bis P4 (2026-12-25)](20261225-07-lifecycle-matrix.de.md)
 - [Traefik-H1-Runner-Auswahl (2026-12-11)](20261211-01-traefik-h1-runner-selection.de.md)
 - [Stock-Lighttpd-Vertrag für Client-Abbruch während der Response (2026-12-11)](CR-20261211-lighttpd-response-client-abort-contract.de.md)
 - [Stock-Lighttpd-Spool-Fehlervertrag (2026-12-11)](20261211-01-lighttpd-spool-failure-contract.de.md)

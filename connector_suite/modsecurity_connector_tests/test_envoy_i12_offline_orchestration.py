@@ -23,10 +23,46 @@ def load_review():
 
 
 REVIEW = load_review()
+SOURCE_INVENTORY = load_source(HERE / 'source_inventory.py')
 
 
 def sha(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()
+
+
+class RevisionReceiptTests(unittest.TestCase):
+    @staticmethod
+    def proof(prefix):
+        return {
+            "actual_source_commit": REVISION,
+            "source_revision_selection": {"requested": REVISION, "resolved": REVISION},
+            "checks": [{"label": "source-head", "exit_code": 0,
+                        "argv": [*prefix, "git", "rev-parse", "--verify", REVISION + "^{commit}"],
+                        "stdout_sha256": sha((REVISION + "\n").encode())}],
+        }
+
+    def test_native_and_historical_revision_receipts_remain_valid(self):
+        for prefix in ([], ["rtk", "proxy"]):
+            with self.subTest(prefix=prefix):
+                SOURCE_INVENTORY.verify_revision_and_adapter(self.proof(prefix), {}, {})
+
+    def test_revision_receipts_reject_ambiguous_or_mismatched_identity(self):
+        for variant in ("duplicate", "revision", "stdout", "failed", "unknown-prefix"):
+            with self.subTest(variant=variant):
+                proof = self.proof([])
+                check = proof["checks"][0]
+                if variant == "duplicate":
+                    proof["checks"].append(dict(check))
+                elif variant == "revision":
+                    check["argv"][-1] = "c" * 40 + "^{commit}"
+                elif variant == "stdout":
+                    check["stdout_sha256"] = "0" * 64
+                elif variant == "failed":
+                    check["exit_code"] = 1
+                else:
+                    check["argv"] = ["unapproved-wrapper", *check["argv"]]
+                with self.assertRaisesRegex(ValueError, "source revision resolution unavailable"):
+                    SOURCE_INVENTORY.verify_revision_and_adapter(proof, {}, {})
 
 
 def write(path: Path, value) -> Path:

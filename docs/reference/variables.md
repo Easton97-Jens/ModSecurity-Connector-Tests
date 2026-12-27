@@ -23,6 +23,7 @@ reference for repeated names.
 | [`PYTHON`](#tooling-status-values-and-sensitive-data) | tooling | No | `.venv/bin/python` or `python3` | executable path | Interpreter used by Make |
 | [`PYTHONSAFEPATH`](#tooling-status-values-and-sensitive-data) | tooling | No | unset | `1` enables safe module search | Excludes implicit working/script paths; MRTS uses an isolated child with its exact trusted script directory |
 | [`PROTOCOL_URL`](#protocol_url) | protocol | `protocol-client` | none | `http(s)://` URL | Explicit client target |
+| [`PARITY_URL`](#parity_url) | protocol | `check-connector-parity` | none | loopback `http(s)://` URL | Running host to compare |
 | `<fresh-source-root>` | five-connector CRS fixture | `verify-fixture` and `validate` | none | absolute directory | Fresh CRS source root containing `coreruleset/` |
 | `<private-root>` | five-connector evidence | `validate` and `aggregate` | none | private absolute directory | Externally produced evidence and validator outputs |
 
@@ -190,6 +191,25 @@ requires `h1-h2-h3-quic`. A build profile alone does not change the default.
 Modern canonical cases use the native protocol executor and independently
 verified client/access/QUIC evidence; unsupported stream features remain
 unexecuted. See [native protocol execution](../nginx-native-protocol-execution.md).
+
+### `PARITY_URL`
+
+| Property | Meaning |
+|---|---|
+| Purpose | Running host for `make check-connector-parity`. |
+| Format | `http://` or `https://` URL with a loopback address. |
+| Required | Yes, together with `PARITY_PROFILE` and `PARITY_BACKEND_PORT`. |
+| Default | No default. |
+| Set by | Caller. |
+| Scope | One comparison run. |
+| Example | `http://127.0.0.1:8080` |
+| Effect | Receives the requests of the parity contract. |
+| Security | Other addresses are rejected. |
+
+`PARITY_PROFILE` names the connector profile. `PARITY_BACKEND_PORT` is the loopback
+port that the host uses as upstream. `PARITY_MODE` defaults to `safe` and
+`PARITY_PROTOCOL` to `h1`. `PARITY_CACERT` (certificate path),
+`PARITY_EVENT_LOG` (log of the connector), `PARITY_OUTPUT` (JSON result), and `CONNECTOR_PARITY_TOOL` are optional.
 
 ### `PROTOCOL_URL`
 
@@ -467,6 +487,7 @@ inputs still require provenance review before use.
 | `BUILD_HTTPD_FROM_SOURCE`, `BUILD_NGINX_FROM_SOURCE`, `BUILD_PCRE2_FROM_SOURCE`, `XDG_STATE_HOME` | build boolean or state-home path | target default or host state home; caller | `1` enables the named source build; `XDG_STATE_HOME=<temporary-work-root>/state` selects a state-home outside Git. |
 | `APACHE_BIN`, `APACHECTL_BIN`, `APXS_BIN`, `HTTPD_PREFIX`, `HTTPD_VERSION`, `APR_VERSION` | Apache executable/path input or canonical version field | canonical tuple in `ci/lib/common.sh`, or host discovery for executable paths | `/opt/httpd/bin/httpd`; do not treat a host installation as portable evidence. |
 | `APR_UTIL_PINNED_VERSION`, `APR_UTIL_PINNED_SOURCE_URL`, `APR_UTIL_PINNED_SHA256`, `APR_UTIL_PINNED_SHA256_URL`, `APR_UTIL_VERSION`, `APR_UTIL_SOURCE_URL`, `APR_UTIL_SHA256`, `APR_UTIL_SHA256_URL` | reviewed APR-util provider, asset, and SHA-256 tuple | canonical tuple in `ci/lib/common.sh`; generated lock/manifest views are checked against it | Runtime values must exactly equal the canonical provider, version, asset, digest, and same-asset checksum URL. Empty, malformed, mismatched, mirror, host, path, or version values block before Apache provisioning, download, cache use, or extraction. The checksum URL is supplementary metadata, never a digest fallback. |
+| `LIVE_MATRIX_ARGS` | lifecycle-matrix arguments | empty; caller | `--connector nginx --host-binary <host-binary> --module <module-file> --output <run-output-dir>`; the output directory must lie outside Git. |
 | `NGINX_BIN`, `NGINX_GITHUB_REPO`, `NGINX_RELEASE_TAG`, `NGINX_SOURCE_GIT_REF`, `NGINX_RELEASE_ASSET_NAME`, `NGINX_SOURCE_MODE`, `NGINX_SOURCE_REPO_URL`, `NGINX_SHA256` | NGINX executable, compatibility GitHub URL alias, fixed release tag/ref, release-asset name, source mode, or SHA-256 digest input | reviewed fixed source tuple; see [NGINX fixed-release provenance](#nginx-fixed-release-provenance) | NGINX accepts only the reviewed `github-release` provenance path. A floating `latest` tag or ref is rejected; it is not a supported compatibility mode. |
 | `PCRE2_VERSION`, `PCRE_CONFIG` | dependency version or executable | central pin or host discovery | `PCRE_CONFIG=/usr/bin/pcre2-config`; a host path is only an example. |
 | `PCRE2_VERSION`, `PCRE2_SOURCE_URL`, `PCRE2_SHA256`, `PCRE2_SHA256_URL`, `PCRE_CONFIG` | dependency version, HTTPS source URL, 64-hex SHA-256, version-tooling metadata, or executable | central pin or host discovery | `PCRE2_SHA256=<64-hex>` must be non-empty, syntactically valid, and exactly match the archive before extraction. Empty, whitespace-only, malformed, or mismatching values block before `tar`; `PCRE2_SHA256_URL` is not a fallback. The same pin is also installed into the shared libModSecurity prefix, so `MODSECURITY_LIB_DIR` contains `libpcre2-8.so.0`; libModSecurity is linked with `LD_RUN_PATH=$ORIGIN` and must carry exactly that `DT_RUNPATH`, so no host loads the distribution PCRE2 through it. NGINX is linked against that PCRE2 with the prefix `lib/` as run path, `mod_security3.so` gets the same run path, and `httpd` uses `$ORIGIN`-relative run paths for its APR and PCRE2, so they bind without a harness library path. |
@@ -478,6 +499,8 @@ inputs still require provenance review before use.
 | `RESULTS_DIR`, `LOG_DIR`, `RUN_DIR`, `STDOUT_LOG`, `STDERR_LOG`, `RAW_RESULT` | generated runtime/evidence paths | below `BUILD_ROOT` or the run directory | `<temporary-work-root>/build/results`; logs may contain sensitive diagnostics. |
 | `CANONICAL_EVENTS`, `HOST_RC`, `HOST_VERSION`, `NAME`, `NO_CRS_BASELINE`, `RUN_ID` | evidence metadata value or `--source-log NAME=PATH` label | evidence tool or caller | `RUN_ID=six-connectors-core-20260712T164725Z`; do not place secrets in metadata. |
 | `GITHUB_WORKSPACE`, `RUNNER_TEMP` | CI-provided absolute paths | GitHub Actions runner | set by the runner; never assume them on a local host. |
+| `GITHUB_OUTPUT` | CI-provided output-file path for the current step | GitHub Actions runner | append only validated step outputs; the upstream integration example uses it for the checked-out connector revision. |
+| `FRAMEWORK_REVISION` | complete selected Framework Git commit | explicit caller input | the upstream integration example verifies a 40-character commit before checkout and compares the resulting HEAD before invoking Framework code. |
 | `HOME`, `PWD`, `TMPDIR` | host shell paths | host shell | inherited from the shell; use an explicit Framework root for reproducibility. |
 | `ON_DEMAND_TRIAGE_OUTPUT`, `ON_DEMAND_TRIAGE_JOBS` | triage output directory or positive child count | `TEST_STORAGE_ROOT/on-demand-triage` and `nproc`; caller | Output stays outside both checkouts and inside `TEST_STORAGE_ROOT`; the summary holds test IDs and first error lines only. |
 | `TARGET` | Make target name | supplied by `make` or the caller | `TARGET=linux-glibc`; allowed values depend on the invoked upstream build. |
