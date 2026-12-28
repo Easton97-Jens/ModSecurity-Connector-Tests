@@ -16,6 +16,7 @@ defaults:
 jobs:
   bootstrap:
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     steps:
       - name: Reviewed immutable wrapper source (data only)
         id: trusted-wrapper
