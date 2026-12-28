@@ -138,7 +138,7 @@ Validierungsreceipts für einen committeten Folge-SHA.
 | --- | --- | --- | --- |
 | Gezielte Native-/klassische MRC1-Producer-Cleanuptests mit kurzem externem `TMPDIR` | 0 | 80/80 Tests nach den finalen Producer-Integrationskorrekturen bestanden | Lokaler Worktree `t07-full-closure-20261203` |
 | Gezielte Collector-Helper und direkte Finalizer-Gegenbeispiele | 0 | 24/24 Tests bestanden: 22 Collector-Tests und zwei Finalizer-Tests | Derselbe lokale Worktree |
-| `python -m unittest discover -s tests/no_crs -p test_no_crs_baseline.py -q` | 0 | 96/96 Tests in 208,429 Sekunden bestanden | Derselbe lokale Worktree |
+| `python -m unittest discover -s tests/no_crs -p test_no_crs_baseline.py -q` | 0 | 96/96 Tests bestanden | Derselbe lokale Worktree |
 | Explizite No-CRS-Shellumgebungstests mit On-demand-Auswahl | 0 | 6 Tests bestanden | Derselbe lokale Worktree |
 | `python -m unittest discover -s tests/no_crs -p test_chat07_closure.py -q` | 0 | 10/10 Tests bestanden | Derselbe lokale Worktree |
 | `python -m modsecurity_connector_ci.lib.active_test_inventory --check` | 0 | Abschließende Inventar-Admission mit 100 aktiven und 2630 On-demand-Fällen nach den Producer-Cleanup-Fixes bestanden | Derselbe lokale Worktree |

@@ -383,7 +383,9 @@ class FocusedAnalysisUtilsTest(unittest.TestCase):
             framework_root = Path(temporary) / "framework"
             connector_root.mkdir()
             framework_root.mkdir()
-            report_dir = connector_root / generated_report_utils.GENERATED_ROOT
+            evidence_root = Path(temporary) / "evidence"
+            evidence_root.mkdir(mode=0o700)
+            report_dir = evidence_root / generated_report_utils.GENERATED_ROOT
             specifications = (
                 (NOLOG_REPORT_NAME, "tests/nolog", "test-nolog", "# Nolog\n"),
                 (RESPONSE_HEADER_REPORT_NAME, "tests/response-header", "test-response-header", "# Response Header\n"),
@@ -404,7 +406,7 @@ class FocusedAnalysisUtilsTest(unittest.TestCase):
                 with contextlib.redirect_stdout(output), patch.object(
                     sys,
                     "argv",
-                    ["generator", "--connector-root", str(connector_root), "--framework-root", str(framework_root)],
+                    ["generator", "--connector-root", str(connector_root), "--framework-root", str(framework_root), "--output-root", str(evidence_root)],
                 ):
                     self.assertEqual(
                         UTILS.run_report_generator(
@@ -435,6 +437,8 @@ class FocusedAnalysisUtilsTest(unittest.TestCase):
                     str(connector_root),
                     "--framework-root",
                     str(framework_root),
+                    "--output-root",
+                    str(evidence_root),
                     "--output-dir",
                     str(outside_output),
                 ],
@@ -449,13 +453,17 @@ class FocusedAnalysisUtilsTest(unittest.TestCase):
                     )
             self.assertFalse(outside_output.exists())
 
+            self.assertFalse((connector_root / "reports").exists())
+
     def test_run_report_generator_runs_post_write_only_after_the_safe_report_pair_exists(self) -> None:
         with tempfile.TemporaryDirectory(prefix="focused-analysis-utils-") as temporary:
             connector_root = Path(temporary) / "connector"
             framework_root = Path(temporary) / "framework"
             connector_root.mkdir()
             framework_root.mkdir()
-            report_dir = connector_root / generated_report_utils.GENERATED_ROOT
+            evidence_root = Path(temporary) / "evidence"
+            evidence_root.mkdir(mode=0o700)
+            report_dir = evidence_root / generated_report_utils.GENERATED_ROOT
             analysis = {
                 "generated_at": GENERATED_AT,
                 "source_reports": {"source": "reports/testing/generated/source.json"},
@@ -479,7 +487,7 @@ class FocusedAnalysisUtilsTest(unittest.TestCase):
             with patch.object(
                 sys,
                 "argv",
-                ["generator", "--connector-root", str(connector_root), "--framework-root", str(framework_root)],
+                ["generator", "--connector-root", str(connector_root), "--framework-root", str(framework_root), "--output-root", str(evidence_root)],
             ):
                 self.assertEqual(
                     UTILS.run_report_generator(
@@ -494,6 +502,52 @@ class FocusedAnalysisUtilsTest(unittest.TestCase):
                 )
 
         self.assertEqual(observed, [(report_dir, analysis)])
+
+    def test_runtime_reports_require_explicit_root_and_restore_input_scope(self) -> None:
+        import os
+        with tempfile.TemporaryDirectory(prefix="focused-runtime-scope-") as temporary:
+            base = Path(temporary)
+            connector = base / "connector"
+            framework = base / "framework"
+            evidence = base / "evidence"
+            for path in (connector, framework, evidence):
+                path.mkdir(mode=0o700)
+            source_report = generated_report_utils.report_path(connector, NOLOG_REPORT_NAME, "json")
+            source_report.parent.mkdir(parents=True)
+            source_report.write_text('{"source_fixture":true}', encoding="utf-8")
+            source_bytes = source_report.read_bytes()
+            argv = ["generator", "--connector-root", str(connector), "--framework-root", str(framework)]
+            analysis = {"generated_at": GENERATED_AT, "source_reports": {}, "summary": {}}
+            arguments = dict(
+                report_name=NOLOG_REPORT_NAME, generated_by=TEST_GENERATED_BY,
+                make_target=TEST_MAKE_TARGET, render_markdown=lambda _data: "# Runtime",
+            )
+            with patch.dict(os.environ, {}, clear=False):
+                os.environ.pop("EVIDENCE_ROOT", None)
+                with patch.object(sys, "argv", argv):
+                    with self.assertRaisesRegex(ValueError, "output-root or EVIDENCE_ROOT"):
+                        UTILS.run_report_generator(
+                            build_analysis=lambda *_: self.fail("missing root reached builder"), **arguments
+                        )
+                self.assertFalse((evidence / "reports").exists())
+                with patch.object(sys, "argv", [*argv, "--output-root", str(connector)]):
+                    with self.assertRaises(ValueError):
+                        UTILS.run_report_generator(
+                            build_analysis=lambda *_: self.fail("source root reached builder"), **arguments
+                        )
+                def build(actual_connector, actual_framework):
+                    self.assertEqual((actual_connector, actual_framework), (connector, framework))
+                    self.assertEqual(os.environ["EVIDENCE_ROOT"], str(evidence))
+                    selected = generated_report_utils.report_path(connector, NOLOG_REPORT_NAME, "json")
+                    self.assertEqual(selected, evidence / source_report.relative_to(connector))
+                    self.assertFalse(selected.exists())
+                    return analysis
+                os.environ["EVIDENCE_ROOT"] = str(evidence)
+                with patch.object(sys, "argv", argv):
+                    self.assertEqual(UTILS.run_report_generator(build_analysis=build, **arguments), 0)
+                self.assertEqual(os.environ["EVIDENCE_ROOT"], str(evidence))
+            self.assertEqual(source_report.read_bytes(), source_bytes)
+            self.assertEqual(generated_report_utils.report_path(connector, NOLOG_REPORT_NAME, "json"), source_report)
 
     def test_write_generated_report_pair_uses_safe_registered_paths_and_metadata(self) -> None:
         with tempfile.TemporaryDirectory(prefix="focused-analysis-utils-") as temporary:

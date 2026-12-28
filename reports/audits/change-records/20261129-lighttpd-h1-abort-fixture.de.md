@@ -34,7 +34,7 @@ lighttpd_i10_native.c, test_lighttpd_i10_adapter_errors.py, native-cfamily-recip
 
 ## Befehle und Ergebnisse
 
-Fokussierter `python -P -m unittest -v modsecurity_connector_tests.test_lighttpd_i10_adapter_errors`: alle 11 Tests gegen den geänderten Parent-Kandidaten in 48,461 Sekunden bestanden, einschließlich Abort-/Ack-Fehlerinjektion, nativem Reject, Wiedereintritt und Mutationsassertionen. Evidenz: externes Taskroot `i10-full-final.log`.
+Fokussierter `python -P -m unittest -v modsecurity_connector_tests.test_lighttpd_i10_adapter_errors`: alle 11 Tests gegen den geänderten Parent-Kandidaten bestanden, einschließlich Abort-/Ack-Fehlerinjektion, nativem Reject, Wiedereintritt und Mutationsassertionen. Evidenz: externes Taskroot `i10-full-final.log`.
 
 `make check-bilingual-docs check-doc-links check-change-records PYTHON=<Framework-Umgebung>/bin/python PYTHON_ENV_AUTO=0`: bestanden. `git diff --check`: bestanden.
 
@@ -62,8 +62,8 @@ Reviewstand vor Veröffentlichung: Der Fixture-/Rezept-/Test-Kandidat ist lokal 
 
 Der aktuelle Delivery-Kandidat extrahiert zusätzlich `sidecar_recv_some_or_eof` und setzt in den CL-basierten I10-Sidecar-Fixtures `has_content_length=1`. Dadurch bleibt der getestete Ein-Byte-CL-Austausch vom neu unterstützten Close-delimited-Pfad getrennt; Produktdefinitionen werden weiterhin unverändert extrahiert.
 
-Historische Prüfung vor dem Rebase: I10 11/11 bestanden in 36,087 Sekunden (`framework-i10.log`); die extrahierten Produktfunktionen bleiben C17 mit `-Wall -Wextra -Werror` kompiliert.
+Historische Prüfung vor dem Rebase: I10 11/11 bestanden (`framework-i10.log`); die extrahierten Produktfunktionen bleiben C17 mit `-Wall -Wextra -Werror` kompiliert.
 
 Der extrahierte Reader unterstützt außerdem den additiven Produkt-Helper `sidecar_receive_response_chunk`: Er wird nur bei vorhandener exakter Definition vor dem Reader aufgenommen. Der fest gepinnte Hosted-Eingang ohne diesen Helper bleibt unverändert extrahiert; Aufruf oder Prototyp ohne Definition wird abgelehnt. Der fokussierte Regressionstest prüft den unveränderlichen Parent `ad4b6b62073a647a1d9497525224836b8f06affa` und den ausgewählten refaktorierten Produktstand.
 
-Letzte I10-Prüfung: 13/13 bestanden in 56,114 Sekunden. Der ausgewählte Produktstand wird immer geprüft; nur der getrennte Vergleich mit dem historischen Hosted-Eingang darf bei fehlendem Git-Objekt in einem flachen Checkout als Skip erscheinen. Beide Quellstände waren lokal vorhanden und wurden geprüft.
+Letzte I10-Prüfung: 13/13 bestanden. Der ausgewählte Produktstand wird immer geprüft; nur der getrennte Vergleich mit dem historischen Hosted-Eingang darf bei fehlendem Git-Objekt in einem flachen Checkout als Skip erscheinen. Beide Quellstände waren lokal vorhanden und wurden geprüft.

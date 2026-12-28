@@ -894,6 +894,8 @@ def configured_output_root(
     connector_root: Path,
     framework_root: Path,
 ) -> Path:
+    if runtime_report_root() is not None:
+        return runtime_output_root()
     output_root = existing_private_root(value, "output root")
     if output_root not in {connector_root, framework_root}:
         raise ValueError(
@@ -913,6 +915,16 @@ def _prepare_report_output_directory(
 
 
 
+# Canonical framework code supplies the runtime guard, independently of CLI inputs.
+_CANONICAL_FRAMEWORK = Path(__file__).resolve().parents[2]
+for _code_path in (_CANONICAL_FRAMEWORK, _CANONICAL_FRAMEWORK / "connector_suite"):
+    if str(_code_path) not in sys.path:
+        sys.path.insert(0, str(_code_path))
+from modsecurity_connector_ci.lib.generated_report_utils import runtime_report_path, relative_report_path, runtime_report_root, runtime_report_sources
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint, runtime_output_root, runtime_output_path, runtime_input_roots, resolve_output_dir
+
+
+@runtime_report_entrypoint
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--framework-root", default=Path(__file__).resolve().parents[2])
@@ -938,7 +950,7 @@ def main() -> int:
     )
 
     output_root = configured_output_root(
-        args.output_root if args.output_root else connector_root,
+        runtime_output_root(),
         connector_root,
         framework_root,
     )

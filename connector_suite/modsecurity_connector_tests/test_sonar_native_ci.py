@@ -20,7 +20,31 @@ from unittest.mock import patch
 
 
 ROOT = connector_root()
-CI = load_source(source_path('ci/checks/analysis/prepare-sonar-native-ci.py', root=ROOT))
+from contextlib import ExitStack
+from modsecurity_test_framework.storage import storage_root
+from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
+from modsecurity_test_framework.workflow_test_payloads import materialized_workflow_files
+
+_PAYLOAD_CONTRACT_SHA256 = '2ec098ab2af477400c3d333659c751052c8bcb53eb99e91f468940da58f6a368'
+_PAYLOAD_CONTRACT = trusted_workflow_contract(
+    "sonarqube.yml", "contracts/private-diagnostics.py", _PAYLOAD_CONTRACT_SHA256,
+    job_id="sonarqube", step_id="support-payload")
+_PAYLOAD_PATHS = {'ci/checks/analysis/prepare-sonar-native-ci.py': 'connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-ci.py', 'ci/checks/analysis/prepare-sonar-native-context.py': 'profiles/parent-native/connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-context.py', 'ci/checks/analysis/sonar-native-security/build-target.py': 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/build-target.py', 'private-path-routing': 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar_support_paths.py'}
+_PAYLOAD_STACK = ExitStack()
+_PAYLOAD_TREE = _PAYLOAD_STACK.enter_context(materialized_workflow_files(
+    "sonarqube.yml", tuple(_PAYLOAD_PATHS.values()),
+    {**_PAYLOAD_CONTRACT.EXPECTED_PAYLOADS, "contracts/private-diagnostics.py": _PAYLOAD_CONTRACT_SHA256},
+    parent=storage_root(create=False)))
+_PAYLOAD_ROOT = _PAYLOAD_TREE.root
+unittest.addModuleCleanup(_PAYLOAD_STACK.close)
+
+
+def payload_source(logical):
+    """Return one explicitly selected workflow test input, never a product alias."""
+    return _PAYLOAD_ROOT / _PAYLOAD_PATHS[logical]
+
+
+CI = _PAYLOAD_TREE.load_source(payload_source('ci/checks/analysis/prepare-sonar-native-ci.py'))
 REVISION = "a" * 40
 TARGET = "traefik-engine-service"
 CONTRACT = {"commit": "b" * 40, "source_url": "https://github.com/owasp-modsecurity/ModSecurity.git",
@@ -78,7 +102,7 @@ class SonarNativeCiTests(unittest.TestCase):
         root = fixture.root / "hosted"
         root.mkdir(mode=0o700)
         transfer, _ = sdk_fixture(root)
-        producer = source_path('ci/checks/analysis/sonar-native-security', root=ROOT)
+        producer = payload_source('ci/checks/analysis/sonar-native-security/build-target.py').parent
         tree = ast.parse((producer / "build-target.py").read_text())
         build = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "build")
         layout = next(node.value for node in build.body if isinstance(node, ast.Assign)
@@ -176,7 +200,7 @@ class SonarNativeCiTests(unittest.TestCase):
 
             effects = self._host_archive_response_effects(label, pin, payload)
             with patch.object(CI, "source_path", side_effect=resolved_fixture), \
-                    patch.object(CI, "load_tool", wraps=load_tool) as loader, \
+                    patch.object(CI, "load_source", return_value=transport) as loader, \
                     patch.object(transport, "download_archive", wraps=transport.download_archive) as shared, \
                     patch.object(transport.urllib.request, "urlopen", side_effect=effects) as network, \
                     patch.object(transport.time, "sleep"):
@@ -187,7 +211,7 @@ class SonarNativeCiTests(unittest.TestCase):
                     network.assert_not_called()
                     self.assertEqual(archive.read_bytes(), payload)
                 else:
-                    loader.assert_called_once_with("ci/checks/analysis/prepare-sonar-native-context.py")
+                    loader.assert_called_once_with(payload_source("ci/checks/analysis/prepare-sonar-native-context.py"))
                     shared.assert_called_once_with(pin["source_url"], archive)
                     self.assertEqual(network.call_count, 2 if label == _TRANSIENT_RETRY_SELECTION else 1)
                     for call in network.call_args_list:
@@ -195,7 +219,7 @@ class SonarNativeCiTests(unittest.TestCase):
             self.assertEqual(cached_archive.read_bytes(), payload)
 
     def test_host_archive_reuses_reviewed_transport_without_bypass(self):
-        transport = load_tool("ci/checks/analysis/prepare-sonar-native-context.py")
+        transport = _PAYLOAD_TREE.load_source(payload_source("ci/checks/analysis/prepare-sonar-native-context.py"))
         original_pin = json.loads(source_path("connectors/haproxy/htx-overlay/version-contract.json", root=ROOT).read_text())
         payload = b"reviewed native host archive fixture"
         for label in (
@@ -208,7 +232,7 @@ class SonarNativeCiTests(unittest.TestCase):
                 self._assert_host_archive_transport_case(label, transport, original_pin, payload)
 
     def test_project_inventory_matches_real_native_producer_targets(self):
-        tree = ast.parse((source_path('ci/checks/analysis/sonar-native-security/build-target.py', root=ROOT)).read_text())
+        tree = ast.parse((payload_source('ci/checks/analysis/sonar-native-security/build-target.py')).read_text())
         targets = next(node.value for node in tree.body if isinstance(node, ast.Assign)
                        and any(isinstance(name, ast.Name) and name.id == "TARGETS" for name in node.targets))
         self.assertEqual(set(CI.TARGETS), {ast.literal_eval(key) for key in targets.keys})

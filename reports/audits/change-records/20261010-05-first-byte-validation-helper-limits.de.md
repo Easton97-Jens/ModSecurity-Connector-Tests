@@ -42,11 +42,11 @@ Unverändertes Legacy-Candidate-Prädikat für die übergebene Transaktion aus d
 | RTK/Python offline first-byte-quality/regression.py | 1 | Zwei Strukturtests RED | nginx-full97-followup-20261010T084822Z/first-byte-quality |
 | RTK/Python offline regression.py --proposed, erster Harness | 1 | Struktur GREEN; Harness verwendete nicht vorhandene Katalog-API, extern korrigiert | Dasselbe Analyseverzeichnis |
 | RTK/Python offline regression.py --proposed, korrigiert | 0 | Zwei Strukturtests GREEN;32 vollständige Record-/Fehler-Differentialvektoren identisch, einschließlich echter Pair-Positivfälle | Dasselbe Analyseverzeichnis |
-| RTK/Python native zwei Strukturtests, nur Tests | 1 | Zwei Tests/zwei Fehler, 0.006s | first-byte-quality/versioned-red.log |
-| RTK/Python native SeparatedNginxFirstByteTest, integrierte Source | 0 | Acht Tests, keine Skips, 7.312s | first-byte-quality/versioned-green.log |
+| RTK/Python native zwei Strukturtests, nur Tests | 1 | Zwei Tests/zwei Fehler | first-byte-quality/versioned-red.log |
+| RTK/Python native SeparatedNginxFirstByteTest, integrierte Source | 0 | Acht Tests, keine Skips | first-byte-quality/versioned-green.log |
 | RTK/Python regression.py --installed gegen erhaltene873-Source | 0 | Zwei Strukturtests;32 vollständige Ausgabedifferentiale identisch, echte Positivfälle PASS | first-byte-quality/versioned-differential.log |
-| RTK/make test-no-crs-contract | 0 | 423 Tests, keine Skips, 181.211s | first-byte-quality/versioned-suite.log |
-| RTK/make check-documentation test-change-record-contract | 0 | Dokumentation und vier CR-Tests, 0.087s | first-byte-quality/versioned-docs.log |
+| RTK/make test-no-crs-contract | 0 | 423 Tests, keine Skips | first-byte-quality/versioned-suite.log |
+| RTK/make check-documentation test-change-record-contract | 0 | Dokumentation und vier CR-Tests | first-byte-quality/versioned-docs.log |
 | RTK/Python AST-Parse; RTK/git diff --check | 0 | Beide geänderten Pythondateien gültig; Whitespace gültig | Beobachtete Toolreceipts |
 
 ## Sicherheitsauswirkung

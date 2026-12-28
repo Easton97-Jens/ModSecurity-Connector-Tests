@@ -46,7 +46,7 @@ All project commands use RTK and the existing Framework interpreter. The externa
 | Full auth controls after path correction | Six PASS, one ERROR: `Sealed Traefik profile differs`; `auth-controls-final.log` |
 | Artifact regression module | PASS, nine tests; `fifo-after.log` |
 | Cold-cache artifact, receipt and fixture-quality regressions | PASS, 27 tests; `fifo-cold-after.log` |
-| Three independent cold-cache timing probes | Imports 0.82–0.88 seconds; FIFO rejection 0.00031–0.00035 seconds; `fifo-cold-measurements.json` |
+| Three independent cold-cache timing probes | Import and FIFO-rejection probes completed; `fifo-cold-measurements.json` |
 | Inventory binding generator and default selection | PASS; bindings verified and exactly 100 active cases; `bindings-final-check.log`, `inventory-final-default.log` |
 
 The historical timeout was not reproduced on this host. The measurements confirm that interpreter/import work dominated the former watchdog; the new watchdog measures the observation in an already loaded child.

@@ -2,7 +2,7 @@
 origin:
   - repo: ModSecurity-apache
     path: t/00-phases.t
-    reason: Maps the phase:4 RESPONSE_BODY audit intent from upstream PR #70 as non-promoted former-XFAIL evidence.
+    reason: Maps the phase:4 RESPONSE_BODY audit intent from upstream PR #70 as a non-promoted former-XFAIL case definition.
   - repo: ModSecurity-apache
     path: t/conf/extra.conf.in
     reason: Derives only the phase:4 response-body rule shape and audit-log intent from PR #70.
@@ -11,9 +11,9 @@ category: audit-log
 portable: true
 status: imported
 former_xfail: true
-former_xfail_reason: "Promoted from expected-failure inventory to normal runtime evidence; live results now determine PASS/FAIL/BLOCKED/NOT_EXECUTABLE."
+former_xfail_reason: "Moved from expected-failure inventory to normal test selection; external live results determine PASS/FAIL/BLOCKED/NOT_EXECUTABLE."
 promoted_from_xfail_date: "2026-06-07"
-notes: "PR70 phase 4 RESPONSE_BODY audit probe; future/non-promoted evidence only."
+notes: "PR70 phase 4 RESPONSE_BODY audit case definition; future and non-promoted."
 known_limitations:
   - RESPONSE_BODY remains non-verified; this probe is not proof of response-body blocking.
   - Runtime PASS, if observed, must remain non-promotable until Apache and NGINX have explicit stable RESPONSE_BODY evidence.

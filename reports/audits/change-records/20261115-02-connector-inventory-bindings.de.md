@@ -40,9 +40,9 @@ Das unabhängige statische Review aller zehn Quelldifferenzen fand keine Problem
 - `connector_suite/reports/testing/test-selection-archive.generated.json`: natives generiertes Archivupdate.
 - `reports/audits/change-records/20261115-02-connector-inventory-bindings.md` und `reports/audits/change-records/20261115-02-connector-inventory-bindings.de.md`: dieses Record-Paar.
 
-Alle sechs bestehenden Binding-/Archivwartungstests bestanden (Exit 0, 0.084 Sekunden). Ein unabhängiger Quellvergleich belegte genau zehn kanonische Git-Quellhashänderungen, den Erhalt aller 529 Quellpfade und unveränderte Werte sämtlicher Inventarfelder außerhalb der Bindings. Es kommen keine aktiven Fälle hinzu.
+Alle sechs bestehenden Binding-/Archivwartungstests bestanden (Exit 0). Ein unabhängiger Quellvergleich belegte genau zehn kanonische Git-Quellhashänderungen, den Erhalt aller 529 Quellpfade und unveränderte Werte sämtlicher Inventarfelder außerhalb der Bindings. Es kommen keine aktiven Fälle hinzu.
 
-Drei bestehende Kernregressionen des Inventars bestanden ebenfalls (Exit 0, 0.276 Sekunden): Geänderte Quellbytes verhindern die Ausführung, ein zu großes Inventar wird vor dem Start eines Kindes abgewiesen und die Fallauswahl schließt Ausführungsvarianten vollständig ein.
+Drei bestehende Kernregressionen des Inventars bestanden ebenfalls (Exit 0): Geänderte Quellbytes verhindern die Ausführung, ein zu großes Inventar wird vor dem Start eines Kindes abgewiesen und die Fallauswahl schließt Ausführungsvarianten vollständig ein.
 
 ## Befehle und Ergebnisse
 
@@ -55,8 +55,8 @@ Drei bestehende Kernregressionen des Inventars bestanden ebenfalls (Exit 0, 0.27
 | `update-test-archive.py` | 0 | Archiv über seinen nativen Owner regeneriert. | Lokale Framework-Prüfung |
 | `update-test-archive.py --check` | 0 | Archiv entspricht den Generatoreingaben. | Lokale Framework-Prüfung |
 | `"$PYTHON" -B -m modsecurity_test_framework.connector --check`, nach Reparatur | 0 | `active_case_count=100`, `selected_executions=80`. | Lokale Framework-Prüfung |
-| Sechs bestehende Binding-/Archivwartungstests | 0 | Sechs Tests bestanden in 0.084 Sekunden. | Lokale Framework-Prüfung |
-| Drei ausgewählte `ActiveTestInventoryTests` für Quellhash-Ablehnung, Überlaufablehnung und geschlossene Fallauswahl | 0 | Drei Tests bestanden in 0.276 Sekunden. | Lokale Framework-Prüfung |
+| Sechs bestehende Binding-/Archivwartungstests | 0 | Sechs Tests bestanden. | Lokale Framework-Prüfung |
+| Drei ausgewählte `ActiveTestInventoryTests` für Quellhash-Ablehnung, Überlaufablehnung und geschlossene Fallauswahl | 0 | Drei Tests bestanden. | Lokale Framework-Prüfung |
 | `verify_framework_inventory.py` | 0 | Genau zehn kanonische Binding-Änderungen; 529 Pfade und sämtliche übrigen Inventarfelder erhalten; 100 Fälle / 80 Ausführungen unverändert. | Externes Aufgabenprüfartefakt |
 | YAML-Parsing und `bash -n` des neuen Lint-`run`-Blocks | 0 | Genau zwei `--check`-Aufrufe, kein `--apply`, vor bestehendem Framework-Lint. | Lokale Framework-Prüfung |
 

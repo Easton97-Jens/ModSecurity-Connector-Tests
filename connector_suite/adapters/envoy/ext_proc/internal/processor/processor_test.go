@@ -1445,11 +1445,49 @@ func TestRequestMetadataRejectsConnectionSpecificHeadersForHTTP2(t *testing.T) {
 }
 
 func TestRequestMetadataRejectsHeaderValueControlCharacters(t *testing.T) {
-	if _, err := requestMetadataFromEnvoy([]Header{
-		{Name: "host", Value: []byte("example.test")},
-		{Name: "x-forwarded-for", Value: []byte("192.0.2.10\r\nX-Injected: yes")},
-	}, nil); err == nil {
-		t.Fatal("requestMetadataFromEnvoy() accepted a header value with CR/LF")
+	state := &streamState{config: testConfig(LateActionSafe)}
+	decoded, transactionID, _, err := state.decodeHeaders(&corev3.HeaderMap{
+		Headers: []*corev3.HeaderValue{
+			{Key: "host", RawValue: []byte("example.test")},
+			{Key: "x-forwarded-for", RawValue: []byte("192.0.2.10\r\nX-Injected: yes")},
+		},
+	})
+	if err == nil || !strings.Contains(err.Error(), "invalid Envoy header value for x-forwarded-for") {
+		t.Fatalf("decodeHeaders() error = %v, want CR/LF header value rejection", err)
+	}
+	if decoded != nil || transactionID != "" {
+		t.Fatalf("decodeHeaders() returned headers=%v transactionID=%q after rejection, want nil and empty", decoded, transactionID)
+	}
+
+	for _, field := range []struct {
+		name  string
+		value string
+	}{
+		{name: ":method", value: "GET\r\nX-Injected: yes"},
+		{name: ":path", value: "/metadata\r\nX-Injected: yes"},
+		{name: ":authority", value: "example.test\r\nX-Injected: yes"},
+		{name: "host", value: "example.test\r\nX-Injected: yes"},
+	} {
+		headers := []Header{
+			{Name: ":method", Value: []byte("GET")},
+			{Name: ":path", Value: []byte("/metadata")},
+			{Name: ":authority", Value: []byte("example.test")},
+		}
+		if field.name == "host" {
+			headers[2].Name = "host"
+		}
+		for index := range headers {
+			if headers[index].Name == field.name {
+				headers[index].Value = []byte(field.value)
+			}
+		}
+		metadata, err := requestMetadataFromEnvoy(headers, nil)
+		if err == nil || !strings.Contains(err.Error(), field.name+" contains a forbidden control character") {
+			t.Fatalf("requestMetadataFromEnvoy(%s) error = %v, want CR/LF metadata rejection", field.name, err)
+		}
+		if metadata != (RequestMetadata{}) {
+			t.Fatalf("requestMetadataFromEnvoy(%s) returned metadata=%#v after rejection, want empty", field.name, metadata)
+		}
 	}
 }
 

@@ -67,7 +67,7 @@ die exakten Argumente, ausgewählten Umgebungswerte und qualifizierten Offline-B
 
 | Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
 | --- | --- | --- | --- |
-| `make test-httpd-source-recovery` | 0 | 20 Methoden bestanden, keine Fehlschläge, Fehler oder Skips; 93,596 Sekunden | HTTPD70-Offline-Quellprüfung, 2026-11-14 |
+| `make test-httpd-source-recovery` | 0 | 20 Methoden bestanden, keine Fehlschläge, Fehler oder Skips | HTTPD70-Offline-Quellprüfung, 2026-11-14 |
 | Produktionshelfer-CLI, beide Ausgabemodi | 0 / 1 | Aktuelles Tupel akzeptiert; 16 veränderte Tupel ohne stdout oder Cache-Schreibzugriff abgewiesen | Derselbe Offline-Lauf; Kontrollen liegen innerhalb der zwei neuen Methoden |
 | `ci/tools/sync-maintenance-test-views.py --write`, dann `--check` | 0 / 0 | Exakt zwei generierte Postimages bestanden Secrets vor der Aktualitätsprüfung; 8327 Definitionen, 100 Fälle, 80 Selektoren | Derselbe Offline-Lauf |
 

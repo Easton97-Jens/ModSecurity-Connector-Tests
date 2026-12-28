@@ -355,7 +355,7 @@ def phase4_audit_status(phase4: dict[str, Any]) -> dict[str, Any]:
 
 
 def build_audit(connector_root: Path, framework_root: Path) -> dict[str, Any]:
-    report_dir = connector_root / REPORT_DIR
+    report_dir = runtime_report_path(connector_root, REPORT_DIR)
     reports = audit_reports(connector_root)
     queue_state = audit_queue_state(reports["queue"])
     recommendation = reports["next_plan"].get("recommendation", {})
@@ -711,6 +711,10 @@ def update_full_run_evidence(report_dir: Path, audit: dict[str, Any]) -> None:
             section,
         )
         write_text_file(md_path, updated)
+
+
+from modsecurity_connector_ci.lib.generated_report_utils import runtime_report_path, relative_report_path, runtime_report_root, runtime_report_sources
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint, runtime_output_root, runtime_output_path, runtime_input_roots, resolve_output_dir
 
 
 def main() -> int:

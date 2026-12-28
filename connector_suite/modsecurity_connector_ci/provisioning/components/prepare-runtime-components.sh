@@ -18,7 +18,7 @@ VERIFIED_TMP_ROOT="${VERIFIED_TMP_ROOT:-$VERIFIED_RUN_ROOT/tmp}"
 VERIFIED_LOG_ROOT="${VERIFIED_LOG_ROOT:-$VERIFIED_RUN_ROOT/logs}"
 CACHE_ROOT="${CACHE_ROOT:-$VERIFIED_RUN_ROOT/cache-v2}"
 VERIFIED_COMPONENT_CACHE="${VERIFIED_COMPONENT_CACHE:-$CACHE_ROOT/shared}"
-RUNTIME_REPORT_OUTPUT_ROOT="${RUNTIME_REPORT_OUTPUT_ROOT:-$VERIFIED_BUILD_ROOT/runtime-component-reports}"
+: "${RUNTIME_REPORT_OUTPUT_ROOT:?select an existing private external runtime report root explicitly}"
 BUILD_ROOT="${BUILD_ROOT:-$VERIFIED_BUILD_ROOT}"
 TMP_ROOT="${TMP_ROOT:-$VERIFIED_TMP_ROOT}"
 LOG_ROOT="${LOG_ROOT:-$VERIFIED_LOG_ROOT}"
@@ -51,6 +51,8 @@ export GO_FTW_SOURCE_URL GO_FTW_PROMPT_EXPECTED_LATEST GO_FTW_GIT_REF GO_FTW_BIN
 export ALBEDO_SOURCE_URL ALBEDO_PROMPT_EXPECTED_LATEST ALBEDO_GIT_REF ALBEDO_BIN
 export EXPAT_SOURCE_URL EXPAT_GIT_REF EXPAT_GIT_URL EXPAT_PROMPT_EXPECTED_LATEST EXPAT_PREFIX EXPAT_BUILD_DIR
 
+"$PYTHON" -P -B -c 'import os; from pathlib import Path; from modsecurity_connector_ci.lib.report_output_paths import resolve_external_output_root; resolve_external_output_root(os.environ["RUNTIME_REPORT_OUTPUT_ROOT"], connector_root=Path(os.environ["CONNECTOR_ROOT"]), framework_root=Path(os.environ["TEST_ROOT"]))' || exit 77
+
 assert_safe_runtime_path "$BUILD_ROOT" BUILD_ROOT || exit 77
 assert_safe_runtime_path "$TMP_ROOT" TMP_ROOT || exit 77
 assert_safe_runtime_path "$LOG_ROOT" LOG_ROOT || exit 77
@@ -59,7 +61,7 @@ assert_safe_runtime_path "$CONNECTOR_COMPONENT_CACHE" CONNECTOR_COMPONENT_CACHE 
 assert_safe_runtime_path "$RUNTIME_REPORT_OUTPUT_ROOT" RUNTIME_REPORT_OUTPUT_ROOT || exit 77
 assert_not_system_path_for_write "$RUNTIME_REPORT_OUTPUT_ROOT/reports/testing/generated" runtime_component_report_dir || exit 77
 
-mkdir -p "$CONNECTOR_COMPONENT_CACHE" "$MRTS_NATIVE_ROOT" "$RUNTIME_REPORT_OUTPUT_ROOT/reports/testing/generated"
+mkdir -p "$CONNECTOR_COMPONENT_CACHE" "$MRTS_NATIVE_ROOT"
 
 snapshot_reserved_here=0
 if [ -z "${RUNTIME_COMPONENT_ENV_SNAPSHOT:-}" ]; then

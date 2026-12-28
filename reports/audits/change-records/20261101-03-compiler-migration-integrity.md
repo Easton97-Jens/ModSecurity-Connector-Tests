@@ -75,7 +75,7 @@ output/temp roots. Run: `pr348-test-migration-20261101.GnuEMR`.
 | Existing compiler module before expectation repair | 1 | 20 pass, two stale-contract failures | Same run, coordinator command record |
 | `make check-apache-common-adoption ON_DEMAND_TESTS=1` before golden repair | 2 | 21 pass, one stale-golden failure | Same run, coordinator command record |
 | Existing compiler module plus eight actual target controls | 0 | All 22 methods; four valid targets accepted, four invalid names/variable rejected | `compiler-followup/compiler-tests-validation.md` contains full explicit invocation |
-| Combined existing compiler/Apache modules through `python -m unittest` | 0 | 44 methods pass, 27.660s | Same run, coordinator command record |
+| Combined existing compiler/Apache modules through `python -m unittest` | 0 | 44 methods pass | Same run, coordinator command record |
 | `make check-apache-common-adoption ON_DEMAND_TESTS=1` selecting this Framework | 0 | Native target passes after repair | Same run, coordinator command record |
 | Native bindings/archive/map generation and checks | 0 | One existing binding refreshed; counts/IDs preserved | Same run, coordinator command record |
 | `python -m modsecurity_test_framework.connector --check` | 0 | Public inventory admitted; not test execution | Same run, coordinator command record |
@@ -140,7 +140,7 @@ by #147. No semantic #150 adjustment or additional host campaign is required.
 All initial-head receipts above remain historical; reconciled local checks and
 fresh exact-head hosted CI/Sonar are required before integration/pinning.
 
-Fresh reconciled local validation passed: all 44 existing methods in 26.138s,
+Fresh reconciled local validation passed: all 44 existing methods,
 bindings/archive/map checks, public admission (inventory SHA-256
 `147ebacc795c634bd9d4b21cfbcd408e635dd55de8b757be2671d3b056ac1cb8`),
 354 bilingual checks, 2159 path-reference scans with zero old paths,

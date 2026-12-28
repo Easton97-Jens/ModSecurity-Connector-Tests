@@ -482,29 +482,43 @@ class CommonVersionProvenanceTests(unittest.TestCase):
         )
 
     def test_modsecurity_v3_release_requires_reviewed_tag_and_commit_pair(self):
+        # Retain this legacy selector while asserting the current automatic,
+        # fixed-repository, atomic tag/peeled-commit descriptor contract.
+        definition = CHECKER.COMPONENT_DEFINITION_BY_NAME[CHECKER.MODSECURITY_V3_COMPONENT]
+        self.assertEqual(definition.update_policy, CHECKER.AUTOMATIC_UPDATE_POLICY)
+        self.assertEqual(
+            definition.atomic_group,
+            ("MODSECURITY_V3_RELEASE_TAG", "MODSECURITY_V3_APPROVED_COMMIT"),
+        )
         approved_repo = "https://github.com/owasp-modsecurity/ModSecurity.git"
         approved_commit = "c" * 40
         reviewed_tag = "v3.900.0"
         newer_tag = "v3.900.1"
 
         class FakeGitHubClient:
-            def __init__(self) -> None:
+            def __init__(self, current_commit: str = approved_commit) -> None:
                 self.urls: list[str] = []
+                self.current_commit = current_commit
 
             def get_json(self, url: str) -> dict[str, object]:
                 self.urls.append(url)
                 responses: dict[str, dict[str, object]] = {
                     "https://api.github.com/repos/owasp-modsecurity/ModSecurity/git/ref/tags/"
-                    + reviewed_tag: {"object": {"type": "commit", "sha": approved_commit}},
-                    "https://api.github.com/repos/owasp-modsecurity/ModSecurity/releases/latest": {
-                        "tag_name": newer_tag,
-                        "draft": False,
-                        "prerelease": False,
-                    },
+                    + reviewed_tag: {"object": {"type": "commit", "sha": self.current_commit}},
                     "https://api.github.com/repos/owasp-modsecurity/ModSecurity/git/ref/tags/"
                     + newer_tag: {"object": {"type": "commit", "sha": "d" * 40}},
                 }
                 return responses[url]
+
+            def get_json_list(self, url: str) -> list[dict[str, object]]:
+                self.urls.append(url)
+                expected = "https://api.github.com/repos/owasp-modsecurity/ModSecurity/releases?per_page=100"
+                if url != expected:
+                    raise AssertionError(f"unexpected release-list fixture URL: {url}")
+                return [
+                    {"tag_name": reviewed_tag, "draft": False, "prerelease": False},
+                    {"tag_name": newer_tag, "draft": False, "prerelease": False},
+                ]
 
         fixture_source = "\n".join(
             [
@@ -524,16 +538,22 @@ class CommonVersionProvenanceTests(unittest.TestCase):
             client = FakeGitHubClient()
             result = CHECKER.check_modsecurity_v3_release_provenance(entries, client)
 
-        self.assertEqual(CHECKER.STATUS_REVIEW_REQUIRED, result.status)
-        self.assertEqual(result.updates, [])
-        self.assertEqual(CHECKER.exit_code([result]), 2)
+        self.assertEqual(CHECKER.STATUS_OUTDATED, result.status)
+        self.assertEqual(
+            [(change.variable, change.old, change.new) for change in result.updates],
+            [
+                ("MODSECURITY_V3_RELEASE_TAG", reviewed_tag, newer_tag),
+                ("MODSECURITY_V3_APPROVED_COMMIT", approved_commit, "d" * 40),
+            ],
+        )
+        self.assertEqual(CHECKER.exit_code([result]), 1)
         self.assertEqual(
             CHECKER.exit_code(
                 [result],
                 entries,
                 defer_reviewed_provenance=True,
             ),
-            0,
+            1,
         )
         self.assertEqual(result.latest, newer_tag)
         self.assertEqual(
@@ -548,21 +568,33 @@ class CommonVersionProvenanceTests(unittest.TestCase):
                 "MODSECURITY_V3_GIT_REF",
             ],
         )
+        self.assertEqual(result.details["current_peeled_commit"], approved_commit)
+        self.assertEqual(result.details["latest_peeled_commit"], "d" * 40)
+        self.assertFalse(result.details["compatibility_review_required"])
+        self.assertNotIn("manual_variables", result.details)
+        self.assertEqual(result.official_sha256, "d" * 40)
+        self.assertEqual(result.sha256_source, "peeled_git_tag_commit")
         self.assertEqual(
-            result.details["reason"],
-            "update MODSECURITY_V3_RELEASE_TAG and MODSECURITY_V3_APPROVED_COMMIT together after peeled-commit provenance review",
-        )
-        self.assertEqual(
-            result.details["manual_variables"],
-            list(CHECKER.MANUAL_REVIEW_VARIABLES[CHECKER.MODSECURITY_V3_COMPONENT]),
+            result.source,
+            "https://api.github.com/repos/owasp-modsecurity/ModSecurity/releases?per_page=100",
         )
         self.assertEqual(
             client.urls,
             [
                 "https://api.github.com/repos/owasp-modsecurity/ModSecurity/git/ref/tags/v3.900.0",
-                "https://api.github.com/repos/owasp-modsecurity/ModSecurity/releases/latest",
+                "https://api.github.com/repos/owasp-modsecurity/ModSecurity/releases?per_page=100",
                 "https://api.github.com/repos/owasp-modsecurity/ModSecurity/git/ref/tags/v3.900.1",
             ],
+        )
+
+        mismatched_client = FakeGitHubClient(current_commit="e" * 40)
+        rejected = CHECKER.check_modsecurity_v3_release_provenance(entries, mismatched_client)
+        self.assertEqual(rejected.status, CHECKER.STATUS_UNKNOWN)
+        self.assertEqual(rejected.updates, [])
+        self.assertEqual(CHECKER.exit_code([rejected]), 2)
+        self.assertEqual(
+            mismatched_client.urls,
+            ["https://api.github.com/repos/owasp-modsecurity/ModSecurity/git/ref/tags/v3.900.0"],
         )
 
     def test_unknown_results_fail_closed_while_local_policy_entries_are_not_applicable(
@@ -585,6 +617,33 @@ class CommonVersionProvenanceTests(unittest.TestCase):
         self.assertEqual(CHECKER.STATUS_NOT_APPLICABLE, not_applicable.status)
         self.assertEqual(CHECKER.exit_code([unknown]), 2)
         self.assertEqual(CHECKER.exit_code([not_applicable]), 0)
+
+
+        # Keep ordinary action-pin groups updateable as data, and reject restoration
+        # of Sonar-only provider/runtime pins into the generic Common inventory.
+        for checkout_commit,python_commit in (('c'*40,'d'*40),('e'*40,'f'*40)):
+            source=''.join('CI_ACTION_'+role+'_'+field+'="'+value+'"\n'
+                for role,repo,version,commit in (('CHECKOUT','actions/checkout','v99.0.0',checkout_commit),
+                                               ('SETUP_PYTHON','actions/setup-python','v98.0.0',python_commit))
+                for field,value in (('REPOSITORY',repo),('VERSION',version),('COMMIT',commit)))
+            with tempfile.TemporaryDirectory(prefix=TEMP_PREFIX) as temporary:
+                fixture=Path(temporary)/COMMON_SH_NAME;_,entries=self.parse_fixture(fixture,source)
+                names,errors=CHECKER.canonical_ci_group_inventory(entries);self.assertEqual(errors,[])
+                for role in ('CHECKOUT','SETUP_PYTHON'):
+                    for field in ('REPOSITORY','VERSION','COMMIT'):self.assertIn('CI_ACTION_'+role+'_'+field,names)
+                self.assertEqual(CHECKER.value(entries,'CI_ACTION_CHECKOUT_COMMIT'),checkout_commit)
+                self.assertEqual(CHECKER.value(entries,'CI_ACTION_SETUP_PYTHON_COMMIT'),python_commit)
+                self.assertFalse(any(n.startswith(('CI_SONAR_DIAGNOSTIC_','CI_ACTION_SONARQUBE_SCAN_')) for n in names))
+                for name,value in (('CI_SONAR_DIAGNOSTIC_REPOSITORY','Easton97-Jens/ModSecurity-Connector-Tests'),
+                                   ('CI_SONAR_DIAGNOSTIC_ACTION_PATH','.github/workflows/sonar-trusted-runtime.yml'),
+                                   ('CI_SONAR_DIAGNOSTIC_COMMIT','69cdab3d7b56aa24598f311cde31a7ff436a9e27'),
+                                   ('CI_ACTION_SONARQUBE_SCAN_REPOSITORY','SonarSource/sonarqube-scan-action'),
+                                   ('CI_ACTION_SONARQUBE_SCAN_VERSION','v8.4.1'),
+                                   ('CI_ACTION_SONARQUBE_SCAN_COMMIT','e805d875275f728fac1885b413934be6d7c63f65')):
+                    with self.subTest(retired=name):
+                        _,retired=self.parse_fixture(fixture,source+name+'="'+value+'"\n')
+                        _,errors=CHECKER.canonical_ci_group_inventory(retired)
+                        self.assertTrue(any('retired workflow-only pin fields' in error and name in error for error in errors))
 
     def test_modsecurity_v3_release_blocks_missing_or_malformed_immutable_anchor(self):
         source_lines = [

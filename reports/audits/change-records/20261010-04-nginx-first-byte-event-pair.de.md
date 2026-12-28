@@ -46,17 +46,17 @@ Nur vorhandene First-Byte-Felder werden vom Barrier übernommen. Entscheidung/St
 | Offline genuine AB proposed-regression.py | 1 | Bisheriger Collector: zwei echte Positivfehler (RED) | nginx-full97-followup-20261010T084822Z/first-byte-two-event |
 | Offline proposed-regression.py --proposed | 0 | Fünf Tests; echte getrennte Records und Mismatch-Kontrollen | Dasselbe task-eigene Analyseverzeichnis |
 | Offline proposed-regression.py --proposed --native | 0 | Neun Tests: sechs vorgeschlagene native Methoden und drei bestehende Kontrollen | Dasselbe task-eigene Analyseverzeichnis |
-| Native test_no_crs_baseline.py SeparatedNginxFirstByteTest, nur Tests | 1 | Sechs Methoden, 22 rote Assertionfehler, 0.854s | versioned-red.log im selben Verzeichnis |
-| Native test_no_crs_baseline.py SeparatedNginxFirstByteTest, nach Implementierung | 0 | Sechs Methoden, 7.019s | versioned-green.log |
+| Native test_no_crs_baseline.py SeparatedNginxFirstByteTest, nur Tests | 1 | Sechs Methoden, 22 rote Assertionfehler | versioned-red.log im selben Verzeichnis |
+| Native test_no_crs_baseline.py SeparatedNginxFirstByteTest, nach Implementierung | 0 | Sechs Methoden | versioned-green.log |
 | Native Mixed-Transaction-Legacyregression, vor Korrektur | 1 | Ein echter Matching-Barrier-Fehler | versioned-mixed-tx-red.log |
-| Native SeparatedNginxFirstByteTest, finale Korrektur | 0 | Sechs Methoden, 7.445s, keine Skips | versioned-final-green.log |
-| make test-no-crs-contract, erste Integration | 0 | 421 Tests, 181.889s, keine Skips | versioned-suite.log |
-| make test-no-crs-contract, finale Mixed-Transaction-Korrektur | 0 | 421 Tests, 179.669s, keine Skips | versioned-suite-final.log |
+| Native SeparatedNginxFirstByteTest, finale Korrektur | 0 | Sechs Methoden, keine Skips | versioned-final-green.log |
+| make test-no-crs-contract, erste Integration | 0 | 421 Tests, keine Skips | versioned-suite.log |
+| make test-no-crs-contract, finale Mixed-Transaction-Korrektur | 0 | 421 Tests, keine Skips | versioned-suite-final.log |
 | make check-documentation test-change-record-contract, erster Lauf | 2 | Change-ID ohne Dateinamensuffix; beide IDs korrigiert | versioned-docs.log |
 | make check-documentation test-change-record-contract, korrigiert | 0 | Alle Dokumentationsprüfungen und vier CR-Vertragstests | versioned-docs-final.log |
 | AST-Parse beider geänderter Pythondateien; git diff --check | 0 | Syntax und Whitespace nach finaler Sourcekorrektur gültig | RTK-Befehlsreceipts |
 | Offline genuine AB proposed-regression.py, integrierte Source | 0 | Beide echten Records und Schemas gültig; drei Tests ausgeführt, zwei Proposal-only-Kontrollen übersprungen | Dieselben unveränderten Inputs; native Kontrollen separat ausgeführt |
-| RTK-gewrapptes natives make lint, eingefrorene Implementierung auf Basis1bfc | 0 | 604 Ausführungen in19 Suites, keine Skips, 1246.181s; Python-Source-/Testhashes unverändert | checks/firstbyte_framework_lint_workingtree.* im Task-Analyseverzeichnis |
+| RTK-gewrapptes natives make lint, eingefrorene Implementierung auf Basis1bfc | 0 | 604 Ausführungen in19 Suites, keine Skips; Python-Source-/Testhashes unverändert | checks/firstbyte_framework_lint_workingtree.* im Task-Analyseverzeichnis |
 
 ## Sicherheitsauswirkung
 

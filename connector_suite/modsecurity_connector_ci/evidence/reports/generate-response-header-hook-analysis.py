@@ -177,7 +177,7 @@ def build_rows(
     framework_root: Path,
     remaining_module: Any,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    report_dir = connector_root / REPORT_DIR
+    report_dir = runtime_report_path(connector_root, REPORT_DIR)
     queue = read_json(report_path_from_root(report_dir, "connector_work_queue", "json"))
     entries = [entry for entry in queue.get("entries", []) if isinstance(entry, dict)]
     failure_rows = [
@@ -533,7 +533,7 @@ def table(headers: list[str], rows: list[list[Any]]) -> list[str]:
 
 
 def build_analysis(connector_root: Path, framework_root: Path) -> dict[str, Any]:
-    report_dir = connector_root / REPORT_DIR
+    report_dir = runtime_report_path(connector_root, REPORT_DIR)
     remaining_module = import_script(connector_root / "ci/evidence/reports/generate-remaining-failure-analysis.py", "remaining_failure_analysis")
     rows, controls = build_rows(connector_root, framework_root, remaining_module)
     queue_counts = classify_connector_queue(report_dir, rows, framework_root)
@@ -575,6 +575,10 @@ def build_analysis(connector_root: Path, framework_root: Path) -> dict[str, Any]
             "root_cause": "monolithic response_header_hook cluster is reduced to MRTS DetectionOnly overlay after backend setup and HAProxy Set-Cookie multi-value evidence are stabilized",
         },
     }
+
+
+from modsecurity_connector_ci.lib.generated_report_utils import runtime_report_path, relative_report_path, runtime_report_root, runtime_report_sources
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint, runtime_output_root, runtime_output_path, runtime_input_roots, resolve_output_dir
 
 
 def main() -> int:

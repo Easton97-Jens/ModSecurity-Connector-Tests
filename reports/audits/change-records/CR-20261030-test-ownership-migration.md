@@ -65,7 +65,7 @@ and `connector_error`; malformed-client HTTP 400 has separate coverage.
 Only those 2 exact expectations were corrected; all 11 methods and 53
 assertion/subtest calls in that module remain. A subsequent canonical direct-import
 run under the offline guard passed all 70 methods / 291 subtests with 0 failures,
-errors or skips in 24.515 seconds. This is fixture/contract evidence, not host
+errors or skips. This is fixture/contract evidence, not host
 runtime or actual UID1001 qualification.
 
 Source bindings and generated inventory/archive/map views are refreshed through
@@ -99,13 +99,13 @@ contains **2551 cases / 1133 executions**,
 with **522 Framework bindings / 235 Product paths**.
 Raw JSON / expanded UTF-8 path bytes: **1144468 / 1099374**;
 both retain the **2097152-byte (2 MiB)** bound. Inventory SHA-256:
-`242cacd401596e95a9f462755f0bfe60afcff205b5be1b2e4c0ec66d04840453`. All 4 new methods / 16 cases passed the actual guard with 0 selected effects, source writes or skips. The public run passed in 22.464 seconds; admission passed in 5.748 seconds and one aggregate missing-opt-in invocation returned the expected exit status 2 in 8.337 seconds. The full 66-method suite / 72 subtests, including 2 actual discovery controls, the mapped 7-method / 3-subtest suite and maintenance 36-method / 3-subtest suite passed without skips; separate full admission passed in 5.984 seconds. Strict C17 fixture checks passed 2 methods / 6 variants in 2.363 seconds and 7 event-contract methods in 0.830 seconds; actual UID 65534 execution was NOT_EXECUTED. The native 330-test suite passed in 162.131 seconds, the exact 38-file Ruff selection in 0.249 seconds and 19 Sonar contracts in 4.965 seconds. All 6 inventory/archive/map generation and check operations passed after the Parent cleanup.
+`242cacd401596e95a9f462755f0bfe60afcff205b5be1b2e4c0ec66d04840453`. All 4 new methods / 16 cases passed the actual guard with 0 selected effects, source writes or skips. The public run passed; admission passed and one aggregate missing-opt-in invocation returned the expected exit status 2. The full 66-method suite / 72 subtests, including 2 actual discovery controls, the mapped 7-method / 3-subtest suite and maintenance 36-method / 3-subtest suite passed without skips; separate full admission passed. Strict C17 fixture checks passed 2 methods / 6 variants and 7 event-contract methods; actual UID 65534 execution was NOT_EXECUTED. The native 330-test suite passed, the exact 38-file Ruff selection and 19 Sonar contracts. All 6 inventory/archive/map generation and check operations passed after the Parent cleanup.
 
 The earlier recorded N29 pair, Connector
 `47029a4d7ae6b0a9cc97d0a5f49b1db521854c20` / Framework
-`ed02c5bbe06c67493fe3c9671197a7b8a1484b72`, passed in **139.475 seconds**.
+`ed02c5bbe06c67493fe3c9671197a7b8a1484b72`, passed.
 Separate DEV acceptance selected Framework
-`78461314f5b1df294de02e1cb7c8a3fa00910bbb` in **139.831 seconds**.
+`78461314f5b1df294de02e1cb7c8a3fa00910bbb`.
 All **90 updater methods / 216 subtests** passed with **0 skips**. These receipts
 retain that pair's scope and do not qualify a future N30 revision. Actual UID 1001
 execution remains **NOT_EXECUTED**; an owner-policy model is not that runtime proof.
@@ -181,29 +181,27 @@ replacement. All 3 new methods / 10 cases passed actual guarded traces with zero
 
 The eight quality corrections preserve the old assertions and selection
 semantics. Four existing quality modules passed 84 methods with zero skips,
-across scoped runs of 13.783, 5.624, 1.847 and 0.918 seconds; strict C17 fixture
+across the scoped runs; strict C17 fixture
 probes also passed. Two NGINX fixture runners correct six moved-fixture
 references: 3 configure references and 3 hashing references. Their 2 version
 metadata fields now derive from the existing validated pin `nginx-1.31.6`,
-replacing stale `1.31.4` metadata without a dependency upgrade or host campaign. The new method passed both cases under the actual guard in 1.444 seconds; the entire 33-method module / 31 observed subtests passed in 1.591 seconds. All 32 old method ASTs remain exact. Actual content reads cover the 3 C fixtures and 3 configure files; the new trace binds 17 Framework source files and 0 Product files. These are source/path proofs, without a new native host run.
+replacing stale `1.31.4` metadata without a dependency upgrade or host campaign. The new method passed both cases under the actual guard; the entire 33-method module / 31 observed subtests passed. All 32 old method ASTs remain exact. Actual content reads cover the 3 C fixtures and 3 configure files; the new trace binds 17 Framework source files and 0 Product files. These are source/path proofs, without a new native host run.
 
 #### Evidence and remaining delivery work
 
-The public runner passed the first **18 new methods / 80 cases** in **81.195
-seconds**, with strict zero skips and missing-CLI-opt-in denial preserved. All
+The public runner passed the first **18 new methods / 80 cases**, with strict zero skips and missing-CLI-opt-in denial preserved. All
 six generator operations passed for that slice. These receipts precede the
 additional ShellCheck and NGINX selections; the later separate batch is recorded
 below, without relabelling them as one combined run. The existing **46 inventory methods**, **7 mapped-source methods** and
 **36 maintenance methods** passed. All **21 old Lighttpd context methods** also
 passed under the actual guard; the full class run included the 2 new methods,
 23 methods and 56 observed subtests, with zero skips, selected effects or source
-writes. The final 4 methods / 12 cases passed the public runner in 22.378 seconds with zero skips; one aggregate missing-opt-in control returned the expected exit status 2 in 5.367 seconds even with `ON_DEMAND_TESTS=1`. The earlier 18-method batch also had one aggregate control, returning the expected exit status 2 in 5.679 seconds. Final full admission passed in 5.794 seconds. Exact comparison of inventory `b12742fc5cf0e5addfec53b95ba18548789617957cb217f16629e2980618d5d6` against `04233fe7c0f6d5f885f8a6666e6d08352efbb7c9430e54bf566f7671fe780184` found zero differences in all selected decoded fields and bound source SHA-256 values for the first 18 methods / 80 cases. Their 81.195-second receipt therefore retains its source scope. The two actual batches cover all 22 new pure methods / 92 cases; no single combined run is claimed.
+writes. The final 4 methods / 12 cases passed the public runner with zero skips; one aggregate missing-opt-in control returned the expected exit status 2 even with `ON_DEMAND_TESTS=1`. The earlier 18-method batch also had one aggregate control, returning the expected exit status 2. Final full admission passed. Exact comparison of inventory `b12742fc5cf0e5addfec53b95ba18548789617957cb217f16629e2980618d5d6` against `04233fe7c0f6d5f885f8a6666e6d08352efbb7c9430e54bf566f7671fe780184` found zero differences in all selected decoded fields and bound source SHA-256 values for the first 18 methods / 80 cases. Their 81.195-second receipt therefore retains its source scope. The two actual batches cover all 22 new pure methods / 92 cases; no single combined run is claimed.
 
 Fresh real recorded-pair acceptance passed Connector
 `c2b6d0440c3f1b7742645d7f4409e4450920cae1` with Framework
-`78461314f5b1df294de02e1cb7c8a3fa00910bbb` in **119.129 seconds**. Separate explicit
-DEV acceptance selected `cb129a45ccfd033fa5aafd08ca0dc7d9ec731e49` in **120.986
-seconds**. All **90 updater methods / 216 subtests** passed. These receipts bind
+`78461314f5b1df294de02e1cb7c8a3fa00910bbb`. Separate explicit
+DEV acceptance selected `cb129a45ccfd033fa5aafd08ca0dc7d9ec731e49`. All **90 updater methods / 216 subtests** passed. These receipts bind
 the published pair, not the new uncommitted Framework follow-up. Actual UID 1001
 execution for this resumed pair is **NOT_EXECUTED**: the namespace probe was
 denied. Byte identity of the historical sealed bridge preserves its earlier
@@ -219,7 +217,7 @@ still pending at that readback. The eight quality corrections and three source
 boundary repairs require a new Framework head and fresh scanner results;
 uncertain findings remain open. No scanner rule, exclusion, warning, test,
 Quality Gate or merge protection is weakened. A future Parent pin starts another
-exact-head check cycle. Publication of the new Framework SHA and the dependent Parent gitlink/full workflow pins remains pending; no future commit SHA is asserted. The actual canonical native suite passed 330 CI-security tests in 165.842 seconds; the exact 38-file Ruff lint/format selection passed in 0.236 seconds and all 19 Sonar-contract methods passed in 5.0 seconds. These local contract results do not replace new-head hosted analysis or pair acceptance.
+exact-head check cycle. Publication of the new Framework SHA and the dependent Parent gitlink/full workflow pins remains pending; no future commit SHA is asserted. The actual canonical native suite passed 330 CI-security tests; the exact 38-file Ruff lint/format selection passed and all 19 Sonar-contract methods passed. These local contract results do not replace new-head hosted analysis or pair acceptance.
 
 
 All Connector tests and test infrastructure must move into the independent
@@ -330,14 +328,14 @@ the sixth argv case is separately registered. Collector metadata uses
 exact binding pairs separately from payload arguments; one new pure method
 declares five cases without adding a snapshot helper.
 
-Renewed real native capture compiled all 81 translation units in 39.790 seconds
+Renewed real native capture compiled all 81 translation units
 with actual SDK `ALL_INCS` and mapped header inputs, without source or SDK/header drift. Eight
 SDK admission controls before recipe import and 19 native Sonar-contract
 methods passed; the original 18 method ASTs remain exact. Four new fixed
 source bindings have precise physical Framework owners. The closure retains
 eight observed, two semantic and two public-entry dependencies; source
 bindings were not globally pruned. Fresh canonical security verification passed
-69 methods / 257 observed subcases in 10.939 seconds, with no skips or source
+69 methods / 257 observed subcases, with no skips or source
 drift, against working bridge SHA-256
 `1ef4d6fb021605f52c63fef3bf522a325736ceb40457d48c94c091b1e3efc5eb`.
 This includes the separately registered sixth surrogate-escaped argv case.
@@ -356,15 +354,15 @@ default was later removed while preserving the exact dispatch/call interface. Al
 passed, preserving 40 old methods and 114 assertions. Output validation passed
 39 methods and 13 filesystem checks. HAProxy ownership checks passed 39 methods,
 preserving 25 existing methods and every assertion. Bounded independent review
-passed 157 methods in 5.016 seconds without findings. Two C-fixture refinements
-passed three existing lifetime/mutation methods in 51.935 seconds; old/new UTF-8
+passed 157 methods without findings. Two C-fixture refinements
+passed three existing lifetime/mutation methods; old/new UTF-8
 smoke inputs compiled and produced byte-identical stdout. The actual native
 evaluator translation unit and Lighttpd's 59 canonical results retain parity
 with 40 old contracts. These are local proofs for the follow-up quality changes. The renewed native
-run passed 330 tests in 162.202 seconds (outer invocation: 165.353 seconds),
+run passed 330 tests,
 the exact 38-file workflow Ruff lint/format checks passed, and 19 Sonar-contract
-methods passed in 4.847 seconds. Indexed-inventory verification passed 61 methods /
-21 subcases in 18.843 seconds, plus two actual guarded child controls; the earlier fresh
+methods passed. Indexed-inventory verification passed 61 methods /
+21 subcases, plus two actual guarded child controls; the earlier fresh
 admission covered all 1149 execution definitions / 2461 cases, not execution of
 that whole catalog. All 20 new public methods / 47 expanded cases and 20 implicit-
 selection denials passed without skips across the initial 16 successful selectors
@@ -384,11 +382,10 @@ CI triage identified three separate migration causes: NGINX's second
 old Product path. The required repairs preserve the trusted Run ID across the
 second boundary, remove the duplicate without changing the strict parser, and
 use the selected Framework owner for both import-status operations. Bounded
-harness validation passed 42 methods in 9.615 seconds (14 NGINX, 28 Envoy): the
+harness validation passed 42 methods (14 NGINX, 28 Envoy): the
 closed second boundary preserves the ID and rejects malformed input; all three
 actual Envoy summary blocks contain one ID, and injected duplicates and
-mismatches fail closed. Seventeen existing native-generator methods passed in
-0.138 seconds. The actual selected Framework manifest reports 80 `former_xfail`
+mismatches fail closed. Seventeen existing native-generator methods passed. The actual selected Framework manifest reports 80 `former_xfail`
 and 10 `mapped_only` entries; read and fingerprint SHA-256 match, and private
 Framework/Product-decoy and existing `framework:` resolver controls passed.
 These are local boundary and generator proofs, without a live-host run.
@@ -403,7 +400,7 @@ manifest and exports the selected Framework revision. The C++ collector admits
 only the exact tracked regular, revision-bound Framework evaluator; eight
 existing methods, actual Bear C++ capture and public Parent Make passed.
 NGINX request-window/case-info handling binds the admitted logs root and supports
-its sibling layout: 62 existing methods passed in 30.853 seconds with strict
+its sibling layout: 62 existing methods passed with strict
 readers unchanged. Later hosted triage on `70ce` / `8ce` found two different
 causes: actionlint rejects the required reusable Lighttpd `on_demand` input's
 redundant `default: false`, and recursive HAProxy Make resolves a relative Python
@@ -421,7 +418,7 @@ mapped target rejects a Product decoy. All 18 module methods passed, including
 the new method's three named variants; public collector validation passed for
 6 connectors / 60 capability entries. This is source-contract validation,
 not a runtime host-capability proof. Renewed actual Apache, NGINX and HAProxy
-C17 compiler runs passed; the NGINX/HAProxy run took 8.615 seconds with reviewed
+C17 compiler runs passed; the NGINX/HAProxy run completed with reviewed
 cached header inputs. The earlier five source-owner oracles proved wiring,
 not full compilation. The new public capability method separately passed
 its 3 variants and 1 implicit-selection denial. The previous 20 methods /
@@ -429,8 +426,7 @@ its 3 variants and 1 implicit-selection denial. The previous 20 methods /
 21-method run is claimed. N28 hosted acceptance remains pending; the
 historical `8ce` analysis still has gate `ERROR` with 120 OPEN issues.
 
-One actual Parent `make quick-check` invocation passed with exit 0 in
-576.252 seconds, below its 600-second bound. It completed prerequisite lint,
+One actual Parent `make quick-check` invocation passed with exit 0, below its 600-second bound. It completed prerequisite lint,
 the canonical installed-actionlint module, lint's diff check, Framework
 normalizer/runner/CI Python compilation and the final quick-check diff check.
 All 510 source bindings remained unchanged without drift. The log contains
@@ -458,7 +454,7 @@ standalone modules retain their complete original ASTs apart from restored
 imports. Actual bounded native/file tests (9) and private export tests (52)
 passed. Five further complexity decompositions passed the same 119 existing
 methods before and after, preserving guards and assertions. Native Git object
-authentication passed 28 methods in 144.687 seconds, 16 named probes and an
+authentication passed 28 methods, 16 named probes and an
 offline-import boundary check, using the exact verified local SHA1_DC backend.
 These are scoped local/source proofs, not public host qualification. Fresh
 default-suite, next-committed-pair and hosted new-head acceptance remain separate.
@@ -486,10 +482,10 @@ explicit variants. All 37 actual source/effect traces passed with guards active
 before imports: 35 pure methods had zero effects; the 2 native methods use the
 explicit process boundary. There are 111 pure extension controls and 157
 process-bearing rows across 13 explicitly allowlisted modules. Standard selection
-remains capped at 100. The actual public runner passed all 37 new methods / 79 cases in 166.939 seconds;
+remains capped at 100. The actual public runner passed all 37 new methods / 79 cases;
 The mandatory aggregate missing-CLI-opt-in control returned the expected exit status 2 with `ON_DEMAND_TESTS=1`.
-Public admission passed in 6.06 seconds. Final source bindings and all six generator operations passed after the later
-import repairs; fresh final admission passed in 5.327 seconds. Paired commit/push
+Public admission passed. Final source bindings and all six generator operations passed after the later
+import repairs; fresh final admission passed. Paired commit/push
 and hosted exact-head CI/Sonar verification remain pending.
 
 The five new source bindings come from observed canonical read closures. Two
@@ -506,9 +502,8 @@ The earlier 120 focused methods passed without skips, including the result-integ
 subset of 56 methods / 131 expanded variants and the closed path-policy subset
 of 9 methods / 32 expanded variants. Earlier scoped runs passed 136 focused portability methods,
 30 public API methods and 3 Makefile methods. Earlier local native Framework CI
-passed 330 tests in 163.868 seconds; the exact workflow Ruff lint/format checks
-passed all 38 files in 0.104 seconds, and 19 Sonar-contract methods passed in
-4.836 seconds. These local results do not establish hosted current-head gates. The complete native Framework documentation target passed.
+passed 330 tests; the exact workflow Ruff lint/format checks
+passed all 38 files, and 19 Sonar-contract methods passed. These local results do not establish hosted current-head gates. The complete native Framework documentation target passed.
 
 Seven repaired default case IDs passed through the public runner. The actual
 public CLI foreign-UID/GID control passed both subcases in explicitly authorized
@@ -683,22 +678,18 @@ header test result. The probe requires installed Git, Make, a compatible Python
 and `cc`, plus existing private external output storage. Uncommitted source edits
 are not copied into the pair. The committed clean pair Connector
 `70cefa5706b1a8339046f3f3d1f77ea9493f3cd0` / Framework
-`8ce35c1108d753986b11cb011d24fc99f262f112` passed in 125.528 seconds in recorded-pin
+`8ce35c1108d753986b11cb011d24fc99f262f112` passed in recorded-pin
 mode with `standard_combination=true`, both checkouts clean before/after, and
 the actual Parent Make → Common C1 test passing.
 
 A distinct explicit DEV run passed for the same Connector with selected
-Framework `e52d7d44c81e997a296b7ffdfb33f12bf85455b9`, recorded gitlink `8ce35c1`,
-in 123.950 seconds, `mode=development` and `standard_combination=false`. Only the
+Framework `e52d7d44c81e997a296b7ffdfb33f12bf85455b9`, recorded gitlink `8ce35c1`,, `mode=development` and `standard_combination=false`. Only the
 expected Connector gitlink differed before/after; Framework remained clean.
 The real UID 1001 bridge exposed 11 exports, retained private output mode 0700
 and rejected the wrong pin with exit 77. All 90 updater methods / 216 subcases
-passed without skips across 39-method (90.988 seconds) and 51-method (77.711
-seconds) runs. These proofs concern that exact published pair, before the latest
+passed without skips across 39-method and 51-method runs. These proofs concern that exact published pair, before the latest
 interface, transport and indexed-inventory changes. They do not accept the next
-committed pair. Earlier `e77` / `4391` recorded/DEV proofs (126.317 / 123.559
-seconds), the rejected stale DEV attempt, and Apache H1 on `cfd5e49` / `e52d7d4`
-(28.625 seconds) retain their historical scope. Next-pin acceptance and current
+committed pair. Earlier `e77` / `4391` recorded/DEV proofs, the rejected stale DEV attempt, and Apache H1 on `cfd5e49` / `e52d7d4` retain their historical scope. Next-pin acceptance and current
 hosted Framework #142 / Connector #434 gates remain required. Evidence stays
 in private external storage; versioned records contain no customer payloads or credentials.
 
@@ -732,11 +723,9 @@ through the ordinary merge `8c7e8c44`. All 1993 latest-master baseline case
 objects exactly match their Framework counterparts. Initial immutable baseline
 identities remain separate from this later integration.
 
-The separately published MRTS-package correction `197df49` passed 99 methods
-in 73.152 seconds; independent definition walking and file-descriptor parity
+The separately published MRTS-package correction `197df49` passed 99 methods; independent definition walking and file-descriptor parity
 checks passed. This changes Framework packaging and guards, with `tools/MRTS`
-pinned and read-only. The latest native Framework CI run passed 339 methods in
-162.706 seconds. Actual bounded runs also passed 54 Common controls, 29 portable
+pinned and read-only. The latest native Framework CI run passed 339 methods. Actual bounded runs also passed 54 Common controls, 29 portable
 controls, 23 CRS controls and 13 launcher controls. These are separate suites;
 their counts are not added to unique inventory case totals.
 
@@ -745,7 +734,7 @@ retained full invocation and focused repairs/resumes. The original single full
 invocation remains recorded with exit 2; this is not one full green lint run.
 Separately, 66 security methods / 238 subcases passed without skips. Runtime-root
 ownership, missing run IDs and namespace fixes have a bounded 34-control
-HAProxy/Lighttpd PASS. The fresh Envoy suite passed all 28 original methods in 9.446 seconds,
+HAProxy/Lighttpd PASS. The fresh Envoy suite passed all 28 original methods,
 preserving every method ID and assertion count. After the minimal Product
 recipe-fallback correction, four actual `make -n` controls passed: default,
 `MS` fallback, explicit `RULES` precedence and companion conflicting `RULES`/`MS`. The Product status
@@ -760,7 +749,7 @@ transfer; later explicit C/Go refinements use the semantic proofs above.
 11 existing context tests and four CLI negative controls also passed. Configure
 success establishes this build/configuration layer, not a runtime lifecycle.
 The actual C-family capture completed twice after decomposition: 81 translation
-units produced 81 unique objects, passing in 38.241 and 37.935 seconds. These are
+units produced 81 unique objects, with both runs passing. These are
 translation units and objects, not test methods or extra selected case IDs.
 The exact standard distribution is 76 C17, 4 C++17 and 1 original smoke C99
 translation unit. Every compiler command retains `-Wall -Wextra -Werror` and no
@@ -769,7 +758,7 @@ maintained original translation units and exact Product extractions in actual
 tests and capture. All 28 existing builder test-method ASTs and native function
 bodies are preserved; five former comment markers now contain real includes.
 The final exact-source-hash capture after AST-identical formatting and admission
-repair also passed all 81 units in 36.126 seconds. Independent review passed
+repair also passed all 81 units. Independent review passed
 eight tests and reviewed all 81 objects.
 
 The Sonar workflow Product analysis input must use compatible published migration
@@ -777,10 +766,10 @@ commit `cfd5e49cada3fc793ef50993147e3796a0907443`. Pre-migration `ee134` contain
 duplicate test helpers and is unsuitable for this combined analysis. Selection
 does not use a Product submodule or a reverse Framework pin. Independent NGINX
 wrapper/secret-wiring review passed six tests. The fresh focused run passed all
-36 methods in 246.637 seconds. Six namespace-repair modules preserve 71 existing
+36 methods. Six namespace-repair modules preserve 71 existing
 methods and all 234 assertion ASTs. Their latest per-method outcomes are 71 PASS:
 the worker module first had six sandbox UID-mapping skips, then passed all 21
-methods in 20.519 seconds outside the Linux sandbox with unchanged guards,
+methods outside the Linux sandbox with unchanged guards,
 including the six actual Root/nobody descriptor cases. These observations are
 not one combined final-head suite run and introduce no case IDs. The named
 committed pair passed separately; acceptance after the next pins and hosted
@@ -889,7 +878,7 @@ The published Framework normal master merge
 This establishes neither the migration PR's current-head gate nor acceptance
 after subsequent pin changes.
 
-Earlier scoped validation also passed 18 Sonar-contract methods in 4.966 seconds
+Earlier scoped validation also passed 18 Sonar-contract methods
 and 39 pin-sensitive methods / 56 expanded variants. Formatting two existing CI
 test files preserved their ASTs; all 38 Ruff files passed. Local Pyright remains
 blocked by missing Node, with no installation performed; its hosted type gate is
@@ -897,7 +886,7 @@ required. The private candidate output cleanup was corrected with an exact priva
 external temporary root and child `CONNECTOR_TEST_OUTPUT_ROOT`, preserving all
 existing assertions and public evidence retention. The postpatch run passed
 50 methods / 160 subtests with one stale-source error; after binding refresh,
-the remaining integration method passed in 31.859 seconds without skips. All
+the remaining integration method passed without skips. All
 51 methods / 160 subtests therefore have passing observations across those
 runs, rather than one full green run.
 
@@ -969,10 +958,9 @@ The separate result-runner group had six reproduced preexisting failures before
 the fixture repair and three clean-Framework-prerequisite skips on the dirty
 tree. Those skips are not PASS, and no whole-group or full on-demand campaign
 PASS is claimed. Separately, the public runner passed the 37 new methods /
-79 cases in 166.939 seconds, the aggregate missing-CLI-opt-in control returned
+79 cases, the aggregate missing-CLI-opt-in control returned
 the expected exit status 2 even with `ON_DEMAND_TESTS=1`, and the 2 existing
-NGINX eager-import selections passed in
-15.578 seconds. Admission passed in 6.06 seconds. These receipts bind inventory
+NGINX eager-import selections passed. Admission passed. These receipts bind inventory
 `34f3e84ab90e69de85f0b9e042bebc965fde0f34af496f471c74bcde37583ea5`, before
 two later unrelated Product-import repairs. Exact reconstruction against final
 inventory `dc5980db497faa5ba6885f71552a8555c7bcd96f1ec759a0c4c786e76aec308e`
@@ -981,7 +969,7 @@ closures; every selected source/case field is identical. No repeat of those
 37 methods is inferred or required by that unrelated hash refresh. No old
 broader-suite skip is converted to PASS.
 
-The actual canonical Go/CGo native producer passed offline in 146.568 seconds,
+The actual canonical Go/CGo native producer passed offline,
 with 84 compilation units: 62 Product units and 22 context units, plus 73 Product
 headers. Captured input hashes remained stable. The 32-byte FIPS transition and
 build-ID replay matched the final artifact; this is not FIPS certification.
@@ -990,17 +978,17 @@ The native executable was not started; no host runtime or hosted Sonar PASS is
 inferred. After the selected Product-import and legacy/migrated-verifier marker
 repairs, all 11 old Go-version methods / 25 subcases and 4 old Capture/FIPS methods
 passed without skips. The 5 active Go-version row closures have zero gaps.
-The current canonical native CI passed 330 tests in 170.503 seconds. The exact
-38-file workflow Ruff lint/format selection passed in 0.324 seconds; 19 Sonar-
-contract methods passed in 5.139 seconds. Actual compilation of all 81 selected
-translation units passed in 40.57 seconds, including object production for all
+The current canonical native CI passed 330 tests. The exact
+38-file workflow Ruff lint/format selection passed; 19 Sonar-
+contract methods passed. Actual compilation of all 81 selected
+translation units passed, including object production for all
 4 changed Framework C fixtures under C17 with `-Wall -Wextra -Werror`. That run
 uses immutable Product input `cfd5e49cada3fc793ef50993147e3796a0907443`, rather
 than the whole current Product tree. Comparison of 223 Product inputs found one
 delta: the two existing status lines in
 `connectors/nginx/src/ngx_http_modsecurity_access.c`. That current translation
-unit separately passed strict C17 with `-Wall -Wextra -Werror` in 0.559 seconds
-and again in 0.666 seconds after snapshotting all 349 actual inputs. The repeated
+unit separately passed strict C17 with `-Wall -Wextra -Werror`
+and again after snapshotting all 349 actual inputs. The repeated
 object SHA is identical. Its 348 headers remained hash-stable: 6 current Product
 headers identical to the immutable input, 24 immutable Product headers,
 93 cached SDK/NGINX headers and 225 system headers, with zero context differences.
@@ -1012,13 +1000,12 @@ and 112 original function ASTs in the respective modules remain exact; no report
 was generated. No active row is affected; the one indirectly bound test hash
 has been refreshed. The 37 public source closures are unchanged by these
 unrelated corrections. All six final generator operations passed after that
-refresh, and fresh full admission passed in 5.327 seconds. Staging/Gitleaks,
+refresh, and fresh full admission passed. Staging/Gitleaks,
 paired commit/push and hosted exact-head CI/Sonar remain pending. These local results do not establish hosted exact-head
 gates or merge eligibility.
 
 Published Connector `1f213858ae059d77a84a4bf500b9e90f025e15fe` and Framework
-`cb129a45ccfd033fa5aafd08ca0dc7d9ec731e49` have separate real recorded-pin
-(151.690 seconds) and explicit DEV (151.493 seconds) acceptance. The recorded
+`cb129a45ccfd033fa5aafd08ca0dc7d9ec731e49` have separate real recorded-pin and explicit DEV acceptance. The recorded
 run used clean clones with `standard_combination=true`; DEV selected Framework
 `8ce35c1108d753986b11cb011d24fc99f262f112`, recorded
 `standard_combination=false` and retained only the expected gitlink difference.

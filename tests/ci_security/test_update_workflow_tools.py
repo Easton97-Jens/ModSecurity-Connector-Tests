@@ -192,12 +192,15 @@ class WorkflowToolUpdaterTests(unittest.TestCase):
     ) -> None:
         paths = (
             "modsecurity_test_framework/__init__.py",
-            "modsecurity_test_framework/sonar_diagnostics_contract.py",
+            "modsecurity_test_framework/workflow_payloads.py",
         )
+        workflow_paths = (".github/workflows/sonar-trusted-runtime.yml",)
+        self.assertEqual(paths, UPDATER.PROPOSED_PACKAGE_INPUT_PATHS)
+        self.assertEqual(workflow_paths, UPDATER.PROPOSED_READONLY_WORKFLOW_INPUT_PATHS)
         with tempfile.TemporaryDirectory() as directory:
             root = self.copied_update_root(Path(directory))
             ambient = Path(directory) / "ambient"
-            for relative in paths:
+            for relative in (*paths, *workflow_paths):
                 self.assertIn(relative, UPDATER.PROPOSED_VALIDATION_INPUT_PATHS)
                 self.assertNotIn(relative, UPDATER.ALLOWED_UPDATE_PATHS)
                 self.assertEqual(
@@ -219,7 +222,7 @@ class WorkflowToolUpdaterTests(unittest.TestCase):
                 UPDATER.regenerate_canonical_generated_views(root)
             self.assertFalse(sentinel.exists(), "hostile ambient package executed")
             with patch.dict(os.environ, {"PYTHONPATH": str(ROOT)}):
-                for relative in paths:
+                for relative in (*paths, *workflow_paths):
                     self.assert_package_input_denials(root, relative)
                 package = root / "modsecurity_test_framework"
                 original_package = root / "saved-package"
@@ -317,6 +320,16 @@ class WorkflowToolUpdaterTests(unittest.TestCase):
     def test_resolver_uses_only_release_and_tag_identity(self) -> None:
         _path, lock, _digest = UPDATER.load_lock(ROOT)
         record = lock["actions"]["actions/checkout"]
+        node = lock["actions"]["actions/setup-node"]
+        with patch.object(UPDATER, "latest_release") as frozen_release, patch.object(UPDATER, "release_tag_commit") as frozen_tag:
+            self.assertIsNone(UPDATER.action_candidate("actions/setup-node", node))
+            frozen_release.assert_not_called()
+            frozen_tag.assert_not_called()
+        for field in UPDATER.ACTION_MUTABLE_FIELDS:
+            mutant = dict(node)
+            mutant[field] = "unreviewed"
+            with self.subTest(frozen_baseline=field), self.assertRaises(UPDATER.UpdateError):
+                UPDATER.action_candidate("actions/setup-node", mutant)
         with (
             patch.object(
                 UPDATER,
@@ -617,6 +630,14 @@ class WorkflowToolUpdaterTests(unittest.TestCase):
         with self.assertRaisesRegex(UPDATER.UpdateError, "unapproved field"):
             UPDATER.validate_candidate_shape(candidate, lock, digest)
 
+        node = lock["actions"]["actions/setup-node"]
+        for field in UPDATER.ACTION_MUTABLE_FIELDS:
+            changed = {key: node[key] for key in UPDATER.ACTION_MUTABLE_FIELDS}
+            changed[field] = "v9.9.9" if field == "version" else "b" * 40 if field == "immutable_commit" else "https://github.com/actions/setup-node/releases/tag/v9.9.9"
+            with self.subTest(frozen_change=field), patch.object(UPDATER, "release_identity") as lookup:
+                with self.assertRaisesRegex(UPDATER.UpdateError, "frozen runtime"):
+                    UPDATER.validate_changed_record("actions", "actions/setup-node", node, changed)
+                lookup.assert_not_called()
         candidate["actions"] = {"actions/checkout": valid}
         candidate["lock_sha256"] = "0" * 64
         with self.assertRaisesRegex(UPDATER.UpdateError, "current trusted lock"):

@@ -45,7 +45,7 @@ Commands used the selected Framework-owned Python 3.15, explicit source roots an
 | Original-runner five real process controls | 1 | Five expected failures; guardian removed every group | `runner171-old-process-shadow-d40e78644403447fa2431623d1a55958` |
 | Repeated SIGTERM before SIG_IGN against first fix | 1 | Expected skipped cleanup and open listener | `runner171-before-ignore-shadow-17cef617e551443aaf98fba9a3508126` |
 | First SIGTERM during normal exit against idempotent-only candidate | 1 | Expected skipped cleanup; guardian removed group | `runner171-normal-exit-shadow-8039fa69c9734abd93cec6f77ff25dad` |
-| `rtk bypass "$PYTHON" -B -P -m unittest -v modsecurity_connector_tests.test_nginx_fzipi_runner` | 0 | 27 passed, no failures/errors/skips; 39.918 seconds | `runner171-final27-controls-72c5c570c1ab4840854d5299b83199ed` |
+| `rtk bypass "$PYTHON" -B -P -m unittest -v modsecurity_connector_tests.test_nginx_fzipi_runner` | 0 | 27 passed, no failures/errors/skips | `runner171-final27-controls-72c5c570c1ab4840854d5299b83199ed` |
 | Python `py_compile` for both changed files | 0 | Source unchanged; external bytecode cache | `runner171-python-qa-3fb91e9d36b24943904148b6d9c49a3b` |
 | Framework Python `-m ruff --version` and `-m pyright --version` | 1 each | Both modules unavailable; QA checks NOT_RUN | `runner171-python-qa-3fb91e9d36b24943904148b6d9c49a3b` |
 

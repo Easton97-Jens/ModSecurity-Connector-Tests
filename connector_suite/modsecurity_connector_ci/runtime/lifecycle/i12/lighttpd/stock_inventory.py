@@ -5,7 +5,8 @@ import json
 from pathlib import Path
 
 from modsecurity_connector_ci.runtime.lifecycle.i12.lighttpd.stock_packet import external_path, read, reference
-from modsecurity_connector_ci.runtime.lifecycle.i12.lighttpd.stock_qualification import FRAMEWORK, REPO
+from modsecurity_connector_ci.runtime.lifecycle.i12.lighttpd.stock_qualification import FRAMEWORK
+from modsecurity_connector_ci.runtime.lifecycle.i12.lighttpd import qualification as Q
 
 
 PREFERRED = ('benign-batch03', 'canonical-batch01', 'spool-batch01',
@@ -86,8 +87,7 @@ def unassembled_http(run):
 
 def inventory(run):
     run = external_path(run)
-    baseline = REPO / 'reports/testing/lighttpd-i12-20261015/lighttpd-stock-sidecar-cases.json'
-    original_rows = read(baseline)['rows']
+    original_rows, contract_ref = Q.normative_contract_rows()
     source_catalog = FRAMEWORK / 'tests/cases/no-crs-baseline/catalog.json'
     catalog = {row['case_id']: row for row in read(source_catalog)['cases']}
     proposals = packets(run / 'stock')
@@ -99,8 +99,7 @@ def inventory(run):
         selected = original['selected_requirement']
         row = {'run_scoped_case_id': case_id, 'original_row_sha256': original['original_row_sha256'],
             'original_selected_requirement': selected,
-            'baseline_reference': reference(baseline),
-            'baseline_status_preserved': original['status'],
+            'baseline_reference': dict(contract_ref),
             'full_lifecycle_qualified': False, 'root_qualification': None,
             'deprecated_alias_for': catalog.get(selected['case_id'], {}).get('deprecated_alias_for'),
             'request_fixture_reuse': catalog.get(selected['case_id'], {}).get('request', {}).get('reuses')}
@@ -133,7 +132,7 @@ def inventory(run):
     if len(results) != 153 or len({row['run_scoped_case_id'] for row in results}) != 153:
         raise ValueError('Original Stock153-ID inventory changed')
     return {'schema': 'lighttpd-stock-original-coverage-v1', 'qualification_authority': 'Root and existing central qualifier',
-        'baseline': reference(baseline), 'original_catalog': reference(source_catalog),
+        'baseline': dict(contract_ref), 'original_catalog': reference(source_catalog),
         'counts': dict(Counter(row['execution_kind'] or 'not_executed_current' for row in results)),
         'original_ids': len(results), 'distinct_current_client_executions': len(physical_executions),
         'rows': results}

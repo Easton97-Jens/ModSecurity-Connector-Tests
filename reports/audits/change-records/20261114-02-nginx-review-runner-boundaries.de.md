@@ -45,7 +45,7 @@ Die Befehle verwendeten ausgewähltes Framework-eigenes Python 3.15, explizite Q
 | Fünf echte Prozesskontrollen gegen ursprünglichen Runner | 1 | Fünf erwartete Fehler; Guardian entfernte jede Gruppe | `runner171-old-process-shadow-d40e78644403447fa2431623d1a55958` |
 | Wiederholtes SIGTERM vor SIG_IGN gegen erste Korrektur | 1 | Erwartetes übersprungenes Cleanup und offener Listener | `runner171-before-ignore-shadow-17cef617e551443aaf98fba9a3508126` |
 | Erstes SIGTERM beim normalen Ende gegen allein idempotenten Kandidaten | 1 | Erwartetes übersprungenes Cleanup; Guardian entfernte Gruppe | `runner171-normal-exit-shadow-8039fa69c9734abd93cec6f77ff25dad` |
-| `rtk bypass "$PYTHON" -B -P -m unittest -v modsecurity_connector_tests.test_nginx_fzipi_runner` | 0 | 27 bestanden, keine Fehler/Skips; 39.918 Sekunden | `runner171-final27-controls-72c5c570c1ab4840854d5299b83199ed` |
+| `rtk bypass "$PYTHON" -B -P -m unittest -v modsecurity_connector_tests.test_nginx_fzipi_runner` | 0 | 27 bestanden, keine Fehler/Skips | `runner171-final27-controls-72c5c570c1ab4840854d5299b83199ed` |
 | Python-`py_compile` für beide geänderten Dateien | 0 | Quelle unverändert; externer Bytecode-Cache | `runner171-python-qa-3fb91e9d36b24943904148b6d9c49a3b` |
 | Framework-Python `-m ruff --version` und `-m pyright --version` | Je 1 | Beide Module fehlen; QA-Prüfungen NOT_RUN | `runner171-python-qa-3fb91e9d36b24943904148b6d9c49a3b` |
 

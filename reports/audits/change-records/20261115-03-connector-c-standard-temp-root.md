@@ -47,12 +47,12 @@ The seven new tests exercise the real POSIX consumer with a compiler stub, actua
 | Command | Exit code | Concise result | Run ID or approved evidence path |
 | --- | --- | --- | --- |
 | Parent updater quick-check / result enforcement | 2 / 1 | Rejected missing `RUNNER_TEMP` at the C-standard consumer although the trusted namespace supplies private `TMPDIR`. | Parent run `43723917343` |
-| `"$PYTHON" -B -m unittest -v modsecurity_connector_tests.test_remaining_connectors_c_standard_temp`, before the fix | 1 | Seven tests: five passed, two failed in 7.173 seconds; explicit-`TMPDIR` and compiler-failure cases both stopped with missing-`RUNNER_TEMP` exit 2. | Local Framework validation |
-| Same regression command after the fix | 0 | All seven passed in 5.335 seconds. | Local Framework validation |
+| `"$PYTHON" -B -m unittest -v modsecurity_connector_tests.test_remaining_connectors_c_standard_temp`, before the fix | 1 | Seven tests: five passed, two failed; explicit-`TMPDIR` and compiler-failure cases both stopped with missing-`RUNNER_TEMP` exit 2. | Local Framework validation |
+| Same regression command after the fix | 0 | All seven passed. | Local Framework validation |
 | `sh -n` on the consumer | 0 | POSIX shell syntax passed. | Local Framework validation |
 | `update-inventory-bindings.py --check` | 0 | `INVENTORY_BINDINGS_VERIFIED`; inventory unchanged. | Local Framework validation |
 | Native archive generator and `update-test-archive.py --check` | 0 | Archive regenerated and verified; on-demand definitions 8469 to 8476, unchanged `inventory_sha256`. | Local Framework validation |
-| Six existing maintenance tests and one existing namespace-environment test | 0 | All seven passed in 0.079 seconds. | Local Framework validation |
+| Six existing maintenance tests and one existing namespace-environment test | 0 | All seven passed. | Local Framework validation |
 | `sonar analyze secrets` on source, tests and archive | 0 | Selected inputs passed; raw scanner output suppressed. | Local Framework validation |
 
 Checks used the Framework-owned virtual environment (`PYTHON`) on existing WSL Python `3.13.7`, Parent revision `ab7a32ab464a3dd8fe119b10d3936acd4b4ae557` and the native Framework base `03f50ce2f6854ad9a02227dfc5939ded23e838f6` plus task changes. `ON_DEMAND_TESTS=1`, explicit `TEST_ROOT`/`PYTHONPATH` and external temporary output storage selected the test context. Independent source review reported no findings. The historical failed run does not establish the result of this repair.

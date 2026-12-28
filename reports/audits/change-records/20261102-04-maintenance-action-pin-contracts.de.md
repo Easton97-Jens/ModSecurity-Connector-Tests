@@ -91,7 +91,7 @@ rtk bypass "$FRAMEWORK_PYTHON" -m unittest -v tests.ci_security.test_unified_com
 
 | Befehl oder dokumentiertes Verfahren | Exit-Code | Kurzes Ergebnis | Evidenzreferenz |
 | --- | --- | --- | --- |
-| Fokussierter Befehl oben | 0 | Fünf Methoden bestanden in 0.516s | Lokale Task-Evidenz |
+| Fokussierter Befehl oben | 0 | Fünf Methoden bestanden | Lokale Task-Evidenz |
 | `rtk bypass "$RUFF" check tests/ci_security` | 0 | CI-Sicherheitstestverzeichnis bestand Lint | Lokale Task-Evidenz |
 | `rtk bypass "$RUFF" format --check tests/ci_security` | 0 | 28 Dateien bereits formatiert | Lokale Task-Evidenz |
 | `rtk bypass env ON_DEMAND_TESTS=1 PYTHONPYCACHEPREFIX="$EXTERNAL_CACHE" TMPDIR="$EXTERNAL_TMP" "$FRAMEWORK_PYTHON" ci/tools/sync-maintenance-test-views.py --write --root "$FRAMEWORK_ROOT"` | 0 | Natives generiertes Archiv aktualisiert | Lokale Task-Evidenz |
@@ -102,7 +102,7 @@ rtk bypass "$FRAMEWORK_PYTHON" -m unittest -v tests.ci_security.test_unified_com
 | `rtk bypass git diff --check` | 0 | Whitespace-Prüfung bestanden | Lokale Task-Evidenz |
 | Offline natives `apply_safe_updates` mit unveränderlicher Basis und Originalplan; Netzwerk-Sockets im anwendenden Interpreter blockiert | 0 | 43 Updates über 24 erlaubte Pfade angewandt; native generierte Ansichten abgeglichen | Replay zu Run 41453911536 |
 | Ursprüngliche zwei fehlschlagende Methoden vor Testdatei-Overlay | 1 | Beide Fehler durch veraltete Pins reproduziert | Replay zu Run 41453911536 |
-| Auswahl aus vier Modulen nach Overlay und Cachekorrektur, Befehl oben | 0 | 67 Methoden bestanden in 44.098s; drei neue Methoden erklären den Anstieg von 64 | Replay zu Run 41453911536 |
+| Auswahl aus vier Modulen nach Overlay und Cachekorrektur, Befehl oben | 0 | 67 Methoden bestanden; drei neue Methoden erklären den Anstieg von 64 | Replay zu Run 41453911536 |
 
 Der Replay verwendete die Original-Artefakt-SHA-256
 `1660dda9911d20b979ace329a49608cb91b3473250438d6f0088b03ef97b665d`
@@ -116,7 +116,7 @@ Ein erster vollständiger Replay behielt 66 bestandene Tests und einen Fehler
 beim unveränderten FIFO-Start bei. Geerbtes `PYTHONDONTWRITEBYTECODE` hatte die
 Cachevorbereitung verhindert (null tatsächliche Bytecode-Dateien). Das Entfernen
 dieser Variable für den Vorbereitungsprozess erzeugte 209 externe Bytecode-Dateien.
-Der unveränderte FIFO-Test bestand anschließend in 1.145s, gefolgt vom oben
+Der unveränderte FIFO-Test bestand anschließend, gefolgt vom oben
 genannten erfolgreichen vollständigen Lauf mit 67 Methoden. Die ursprünglichen
 Fehler bleiben als Evidenz erhalten; kein Timeout, keine Assertion und kein
 FIFO-Quellcode wurden zum Erreichen des Erfolgs geändert.

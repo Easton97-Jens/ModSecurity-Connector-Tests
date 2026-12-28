@@ -46,7 +46,7 @@ Alle Projektbefehle laufen über RTK und den vorhandenen Framework-Interpreter. 
 | Vollständige Auth-Kontrollen nach Pfadkorrektur | Sechs PASS, ein ERROR: `Sealed Traefik profile differs`; `auth-controls-final.log` |
 | Artefakt-Regressionsmodul | PASS, neun Tests; `fifo-after.log` |
 | Kaltcache-Regressionen für Artefakte, Receipts und Fixture-Qualität | PASS, 27 Tests; `fifo-cold-after.log` |
-| Drei unabhängige Kaltcache-Messungen | Imports 0,82–0,88 Sekunden; FIFO-Ablehnung 0,00031–0,00035 Sekunden; `fifo-cold-measurements.json` |
+| Drei unabhängige Kaltcache-Messungen | Import- und FIFO-Ablehnungsproben abgeschlossen; `fifo-cold-measurements.json` |
 | Inventar-Digestgenerator und Standardauswahl | PASS; Digests verifiziert und genau 100 aktive Fälle; `bindings-final-check.log`, `inventory-final-default.log` |
 
 Der historische Timeout wurde auf diesem Host nicht reproduziert. Die Messungen bestätigen den dominierenden Interpreter-/Importanteil im bisherigen Watchdog; der neue Watchdog misst die Beobachtung in einem bereits geladenen Kind.

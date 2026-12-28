@@ -67,8 +67,7 @@ Produktvertrag verlangt HTTP 500 und `connector_error`; fehlerhaftes Client-HTTP
 hat getrennte Abdeckung. Nur diese 2 exakten Erwartungen wurden korrigiert;
 alle 11 Methoden und 53 Assertion-/Subtest-Aufrufe des Moduls bleiben erhalten.
 Ein anschließender kanonischer Lauf mit direkten Importen unter dem Offline-Guard
-bestand alle 70 Methoden / 291 Subtests mit 0 Failures, Errors oder Skips in
-24.515 Sekunden. Dies ist Fixture-/Vertragsevidenz, kein Host-Runtime- oder
+bestand alle 70 Methoden / 291 Subtests mit 0 Failures, Errors oder Skips. Dies ist Fixture-/Vertragsevidenz, kein Host-Runtime- oder
 tatsächlicher UID1001-Nachweis.
 
 Quellbindungen und generierte Inventar-/Archiv-/Map-Ansichten werden über ihre
@@ -104,13 +103,13 @@ enthält **2551 Fälle / 1133 Ausführungen**
 mit **522 Framework-Bindungen / 235 Produktpfaden**.
 JSON-Bytes / expandierte UTF-8-Pfadbytes: **1144468 / 1099374**;
 beide behalten die Grenze **2097152 Bytes (2 MiB)**. Inventar-SHA-256:
-`242cacd401596e95a9f462755f0bfe60afcff205b5be1b2e4c0ec66d04840453`. Alle 4 neuen Methoden / 16 Fälle bestanden den tatsächlichen Guard mit 0 ausgewählten Effekten, Quellschreibzugriffen oder Skips. Der öffentliche Lauf bestand in 22.464 Sekunden; die Zulassung bestand in 5.748 Sekunden und ein aggregierter Aufruf ohne Opt-in lieferte den erwarteten Exitstatus 2 in 8.337 Sekunden. Die vollständige Suite mit 66 Methoden / 72 Subtests einschließlich 2 tatsächlicher Discovery-Kontrollen, die gemappte Suite mit 7 Methoden / 3 Subtests und die Wartungssuite mit 36 Methoden / 3 Subtests bestanden ohne Skips; die separate vollständige Zulassung bestand in 5.984 Sekunden. Strenge C17-Fixtureprüfungen bestanden 2 Methoden / 6 Varianten in 2.363 Sekunden und 7 Eventvertragsmethoden in 0.830 Sekunden; tatsächliche UID-65534-Ausführung war NOT_EXECUTED. Die native Suite mit 330 Tests bestand in 162.131 Sekunden, die exakte Ruff-Auswahl mit 38 Dateien in 0.249 Sekunden und 19 Sonar-Verträge in 4.965 Sekunden. Alle 6 Inventar-/Archiv-/Map-Erzeugungs- und Prüfoperationen bestanden nach dem Parent-Cleanup.
+`242cacd401596e95a9f462755f0bfe60afcff205b5be1b2e4c0ec66d04840453`. Alle 4 neuen Methoden / 16 Fälle bestanden den tatsächlichen Guard mit 0 ausgewählten Effekten, Quellschreibzugriffen oder Skips. Der öffentliche Lauf bestand; die Zulassung bestand und ein aggregierter Aufruf ohne Opt-in lieferte den erwarteten Exitstatus 2. Die vollständige Suite mit 66 Methoden / 72 Subtests einschließlich 2 tatsächlicher Discovery-Kontrollen, die gemappte Suite mit 7 Methoden / 3 Subtests und die Wartungssuite mit 36 Methoden / 3 Subtests bestanden ohne Skips; die separate vollständige Zulassung bestand. Strenge C17-Fixtureprüfungen bestanden 2 Methoden / 6 Varianten und 7 Eventvertragsmethoden; tatsächliche UID-65534-Ausführung war NOT_EXECUTED. Die native Suite mit 330 Tests bestand, die exakte Ruff-Auswahl mit 38 Dateien und 19 Sonar-Verträge. Alle 6 Inventar-/Archiv-/Map-Erzeugungs- und Prüfoperationen bestanden nach dem Parent-Cleanup.
 
 Das frühere aufgezeichnete N29-Paar, Connector
 `47029a4d7ae6b0a9cc97d0a5f49b1db521854c20` / Framework
-`ed02c5bbe06c67493fe3c9671197a7b8a1484b72`, bestand in **139.475 Sekunden**.
+`ed02c5bbe06c67493fe3c9671197a7b8a1484b72`, bestand.
 Die getrennte DEV-Abnahme wählte Framework
-`78461314f5b1df294de02e1cb7c8a3fa00910bbb` in **139.831 Sekunden**.
+`78461314f5b1df294de02e1cb7c8a3fa00910bbb`.
 Alle **90 Updatermethoden / 216 Subtests** bestanden mit **0 Skips**. Diese Belege
 behalten ihren Paarumfang und qualifizieren keine künftige N30-Revision. Tatsächliche
 UID-1001-Ausführung bleibt **NOT_EXECUTED**; ein Owner-Policymodell ist kein Runtime-Beleg.
@@ -191,17 +190,16 @@ Werkzeugausführung und keinen Schutz gegen absichtlichen Austausch mit derselbe
 UID. Alle 3 neuen Methoden / 10 Fälle bestanden tatsächliche Guard-Traces ohne ausgewählte Effekte, Quellschreibzugriffe oder Skips; auch das vollständige Modul mit 18 Methoden bestand.
 
 Die acht Qualitätskorrekturen erhalten alte Assertions und Auswahlsemantik.
-Vier bestehende Qualitätsmodule bestanden 84 Methoden ohne Skips über begrenzte
-Läufe von 13.783, 5.624, 1.847 und 0.918 Sekunden; auch strenge C17-Fixtureprobes
+Vier bestehende Qualitätsmodule bestanden 84 Methoden ohne Skips über die begrenzten
+Läufe; auch strenge C17-Fixtureprobes
 bestanden. Zwei NGINX-Fixturerunner korrigieren sechs Referenzen auf verschobene
 Fixtures: 3 configure-Referenzen und 3 Hashing-Referenzen. Ihre 2 Versionsfelder
 werden nun vom bereits validierten Pin `nginx-1.31.6` abgeleitet und ersetzen
-veraltete Metadaten `1.31.4` ohne Abhängigkeitsupgrade oder Hostkampagne. Die neue Methode bestand beide Fälle unter dem tatsächlichen Guard in 1.444 Sekunden; das gesamte Modul mit 33 Methoden / 31 beobachteten Subtests bestand in 1.591 Sekunden. Alle 32 alten Methoden-ASTs bleiben exakt. Tatsächliche Inhaltslesezugriffe erfassen die 3 C-Fixtures und 3 configure-Dateien; der neue Trace bindet 17 Framework-Quelldateien und 0 Produktdateien. Dies sind Quell-/Pfadbelege ohne neuen nativen Hostlauf.
+veraltete Metadaten `1.31.4` ohne Abhängigkeitsupgrade oder Hostkampagne. Die neue Methode bestand beide Fälle unter dem tatsächlichen Guard; das gesamte Modul mit 33 Methoden / 31 beobachteten Subtests bestand. Alle 32 alten Methoden-ASTs bleiben exakt. Tatsächliche Inhaltslesezugriffe erfassen die 3 C-Fixtures und 3 configure-Dateien; der neue Trace bindet 17 Framework-Quelldateien und 0 Produktdateien. Dies sind Quell-/Pfadbelege ohne neuen nativen Hostlauf.
 
 #### Nachweise und verbleibende Lieferung
 
-Der öffentliche Runner bestand die ersten **18 neuen Methoden / 80 Fälle** in
-**81.195 Sekunden**, mit streng null Skips und erhaltener Ablehnung ohne
+Der öffentliche Runner bestand die ersten **18 neuen Methoden / 80 Fälle**, mit streng null Skips und erhaltener Ablehnung ohne
 CLI-Opt-in. Alle sechs Generatoroperationen bestanden für diesen Teilstand.
 Diese Belege liegen vor den zusätzlichen ShellCheck- und NGINX-Auswahlen; der
 spätere getrennte Batch steht unten, ohne sie als einen kombinierten Lauf
@@ -210,13 +208,12 @@ Inventarmethoden**, **7 Methoden für gemappte Quellen** und **36 Wartungsmethod
 bestanden. Auch alle **21 alten Lighttpd-Kontextmethoden** bestanden unter dem
 tatsächlichen Guard; der gesamte Klassenlauf enthielt die 2 neuen Methoden,
 23 Methoden und 56 beobachtete Subtests bei null Skips, ausgewählten Effekten
-oder Quellschreibzugriffen. Die finalen 4 Methoden / 12 Fälle bestanden den öffentlichen Runner in 22.378 Sekunden ohne Skips; eine aggregierte Kontrolle ohne Opt-in lieferte den erwarteten Exitstatus 2 in 5.367 Sekunden selbst mit `ON_DEMAND_TESTS=1`. Auch der frühere Batch mit 18 Methoden hatte eine aggregierte Kontrolle, die den erwarteten Exitstatus 2 in 5.679 Sekunden lieferte. Die finale vollständige Zulassung bestand in 5.794 Sekunden. Der exakte Vergleich von Inventar `b12742fc5cf0e5addfec53b95ba18548789617957cb217f16629e2980618d5d6` gegen `04233fe7c0f6d5f885f8a6666e6d08352efbb7c9430e54bf566f7671fe780184` fand null Unterschiede in allen ausgewählten dekodierten Feldern und gebundenen Quell-SHA-256-Werten der ersten 18 Methoden / 80 Fälle. Ihr Beleg über 81.195 Sekunden behält deshalb seinen Quellumfang. Die zwei tatsächlichen Batches erfassen alle 22 neuen reinen Methoden / 92 Fälle; ein einzelner kombinierter Lauf wird nicht behauptet.
+oder Quellschreibzugriffen. Die finalen 4 Methoden / 12 Fälle bestanden den öffentlichen Runner ohne Skips; eine aggregierte Kontrolle ohne Opt-in lieferte den erwarteten Exitstatus 2 selbst mit `ON_DEMAND_TESTS=1`. Auch der frühere Batch mit 18 Methoden hatte eine aggregierte Kontrolle, die den erwarteten Exitstatus 2 lieferte. Die finale vollständige Zulassung bestand. Der exakte Vergleich von Inventar `b12742fc5cf0e5addfec53b95ba18548789617957cb217f16629e2980618d5d6` gegen `04233fe7c0f6d5f885f8a6666e6d08352efbb7c9430e54bf566f7671fe780184` fand null Unterschiede in allen ausgewählten dekodierten Feldern und gebundenen Quell-SHA-256-Werten der ersten 18 Methoden / 80 Fälle. Ihr Beleg behält deshalb seinen Quellumfang. Die zwei tatsächlichen Batches erfassen alle 22 neuen reinen Methoden / 92 Fälle; ein einzelner kombinierter Lauf wird nicht behauptet.
 
 Die frische reale Recorded-Paarabnahme bestand Connector
 `c2b6d0440c3f1b7742645d7f4409e4450920cae1` mit Framework
-`78461314f5b1df294de02e1cb7c8a3fa00910bbb` in **119.129 Sekunden**. Die getrennte
-explizite DEV-Abnahme wählte `cb129a45ccfd033fa5aafd08ca0dc7d9ec731e49` in
-**120.986 Sekunden**. Alle **90 Updatermethoden / 216 Subtests** bestanden.
+`78461314f5b1df294de02e1cb7c8a3fa00910bbb`. Die getrennte
+explizite DEV-Abnahme wählte `cb129a45ccfd033fa5aafd08ca0dc7d9ec731e49`. Alle **90 Updatermethoden / 216 Subtests** bestanden.
 Diese Belege binden das veröffentlichte Paar, nicht den neuen uncommitteten
 Framework-Folgestand. Tatsächliche UID-1001-Ausführung für dieses fortgesetzte
 Paar ist **NOT_EXECUTED**: Die Namespace-Probe wurde abgelehnt. Byteidentität
@@ -235,7 +232,7 @@ Qualitätskorrekturen und drei Quellgrenzenreparaturen benötigen einen neuen
 Framework-Head und frische Scannerergebnisse; ungeklärte Findings bleiben offen.
 Keine Scannerregel, Exclusion, Warnung, Testanforderung, kein Quality Gate und
 kein Mergeschutz wird abgeschwächt. Ein künftiger Parent-Pin startet einen
-weiteren Prüfzyklus für den exakten Head. Veröffentlichung des neuen Framework-SHA und des abhängigen Parent-Gitlinks/der vollständigen Workflow-Pins stehen aus; kein künftiger Commit-SHA wird behauptet. Die tatsächliche kanonische native Suite bestand 330 CI-Security-Tests in 165.842 Sekunden; die exakte Ruff-Lint-/Format-Auswahl mit 38 Dateien bestand in 0.236 Sekunden und alle 19 Sonar-Vertragsmethoden bestanden in 5.0 Sekunden. Diese lokalen Vertragsbelege ersetzen weder gehostete Analyse noch Paarabnahme für den neuen Head.
+weiteren Prüfzyklus für den exakten Head. Veröffentlichung des neuen Framework-SHA und des abhängigen Parent-Gitlinks/der vollständigen Workflow-Pins stehen aus; kein künftiger Commit-SHA wird behauptet. Die tatsächliche kanonische native Suite bestand 330 CI-Security-Tests; die exakte Ruff-Lint-/Format-Auswahl mit 38 Dateien bestand und alle 19 Sonar-Vertragsmethoden bestanden. Diese lokalen Vertragsbelege ersetzen weder gehostete Analyse noch Paarabnahme für den neuen Head.
 
 
 Sämtliche Connector-Tests und Testinfrastruktur müssen ins unabhängige
@@ -350,15 +347,14 @@ der sechste argv-Fall ist separat registriert. Collector-Metadaten verwenden
 exakte Bindungspaare getrennt von Nutzargumenten; eine neue reine Methode
 deklariert fünf Fälle, ohne einen Snapshot-Helfer hinzuzufügen.
 
-Der erneuerte echte native Capture kompilierte alle 81 Übersetzungseinheiten in
-39.790 Sekunden mit tatsächlichen SDK-`ALL_INCS` und zugeordneten Header-
+Der erneuerte echte native Capture kompilierte alle 81 Übersetzungseinheiten mit tatsächlichen SDK-`ALL_INCS` und zugeordneten Header-
 Eingaben ohne Quell- oder SDK-/Header-Drift. Acht SDK-Zulassungskontrollen vor dem Recipe-Import
 und 19 native Sonar-Vertragsmethoden bestanden; die ASTs der ursprünglichen
 18 Methoden bleiben exakt erhalten. Vier neue feste Quellbindungen haben
 präzise physische Framework-Eigentümer. Die Closure erhält acht beobachtete,
 zwei semantische und zwei öffentliche Einstiegsabhängigkeiten; Quellbindungen
 wurden nicht global ausgedünnt. Die frische kanonische Security-Prüfung bestand
-69 Methoden / 257 beobachtete Teilfälle in 10.939 Sekunden ohne Skips oder
+69 Methoden / 257 beobachtete Teilfälle ohne Skips oder
 Quelldrift gegen Bridge-Arbeitsfassung mit SHA-256
 `1ef4d6fb021605f52c63fef3bf522a325736ceb40457d48c94c091b1e3efc5eb`.
 Dies umfasst den separat registrierten sechsten argv-Fall mit Surrogate-Escapes.
@@ -378,16 +374,16 @@ wurde später bei erhaltener exakter Dispatch-/Call-Schnittstelle entfernt. Alle
 bestanden unter Erhalt von 40 alten Methoden und 114 Assertions. Die Ausgabeprüfung
 bestand 39 Methoden und 13 Dateisystemprüfungen. HAProxy-Zuständigkeitsprüfungen
 bestanden 39 Methoden unter Erhalt von 25 bestehenden Methoden und allen Assertions.
-Ein begrenzter unabhängiger Review bestand 157 Methoden in 5.016 Sekunden ohne
+Ein begrenzter unabhängiger Review bestand 157 Methoden ohne
 Findings. Zwei C-Fixture-Verfeinerungen bestanden drei vorhandene Lebensdauer-/
-Mutationsmethoden in 51.935 Sekunden; alte/neue UTF-8-Smoke-Eingaben kompilierten
+Mutationsmethoden; alte/neue UTF-8-Smoke-Eingaben kompilierten
 und erzeugten bytegleiches stdout. Die tatsächliche native Evaluator-Übersetzungs-
 einheit und 59 kanonische Lighttpd-Ergebnisse behalten Parität zu 40 alten
 Verträgen. Dies sind lokale Nachweise für die Quality-Folgekorrekturen. Der erneuerte
-native Lauf bestand 330 Tests in 162.202 Sekunden (äußerer Aufruf: 165.353 Sekunden),
+native Lauf bestand 330 Tests,
 die exakten 38-Dateien-Workflow-Ruff-Lint-/Formatprüfungen bestanden und 19 Sonar-
-Vertragsmethoden bestanden in 4.847 Sekunden. Die Prüfung indizierter Inventare
-bestand 61 Methoden / 21 Teilfälle in 18.843 Sekunden sowie zwei tatsächliche
+Vertragsmethoden bestanden. Die Prüfung indizierter Inventare
+bestand 61 Methoden / 21 Teilfälle sowie zwei tatsächliche
 geschützte Kindprozesskontrollen; die frische Zulassung erfasste alle 1149
 Ausführungsdefinitionen / 2461 Fälle, nicht die Ausführung dieses Gesamtkatalogs.
 Alle 20 neuen öffentlichen Methoden / 47 expandierten Fälle und 20 impliziten
@@ -410,11 +406,11 @@ Importstatus wählen noch einen alten Produktpfad. Die erforderlichen Korrekture
 erhalten die vertrauenswürdige Run-ID über die zweite Grenze, entfernen das
 Duplikat bei unverändert strengem Parser und wählen für beide Importstatus-
 Operationen den ausgewählten Framework-Eigentümer. Die begrenzte Harness-Prüfung
-bestand 42 Methoden in 9.615 Sekunden (14 NGINX, 28 Envoy): Die geschlossene
+bestand 42 Methoden (14 NGINX, 28 Envoy): Die geschlossene
 zweite Grenze erhält die ID und lehnt fehlerhafte Eingaben ab; alle drei echten
 Envoy-Summary-Blöcke enthalten eine ID, injizierte Duplikate und abweichende IDs
 werden fail-closed abgelehnt. Siebzehn vorhandene native Generatormethoden
-bestanden in 0.138 Sekunden. Das tatsächliche ausgewählte Framework-Manifest
+bestanden. Das tatsächliche ausgewählte Framework-Manifest
 meldet 80 `former_xfail`- und 10 `mapped_only`-Einträge; Lese- und Fingerprint-
 SHA-256 stimmen überein. Private Framework-/Produkt-Decoy-Kontrollen und der
 bestehende `framework:`-Resolver bestanden. Dies sind lokale Grenz- und Generator-
@@ -429,8 +425,7 @@ die ausgewählte Framework-Revision. Der C++-Collector lässt nur den exakten
 getrackten regulären revisionsgebundenen Framework-Evaluator zu; acht vorhandene
 Methoden, tatsächlicher Bear-C++-Capture und öffentliches Parent-Make bestanden.
 NGINX-Request-Window-/Case-Info-Verarbeitung bindet die zugelassene Logs-Wurzel
-und unterstützt deren Geschwisterlayout: 62 vorhandene Methoden bestanden in
-30.853 Sekunden bei unveränderten strengen Lesern. Die spätere gehostete
+und unterstützt deren Geschwisterlayout: 62 vorhandene Methoden bestanden bei unveränderten strengen Lesern. Die spätere gehostete
 Triage auf `70ce` / `8ce` fand zwei andere Ursachen: actionlint lehnt das
 überflüssige `default: false` des verpflichtenden wiederverwendbaren Lighttpd-
 Inputs `on_demand` ab; rekursives HAProxy-Make löst einen relativen Pythonpfad im
@@ -451,8 +446,8 @@ Alle 18 Modulmethoden bestanden, einschließlich der drei benannten Varianten
 der neuen Methode; die öffentliche Collector-Prüfung bestand für 6 Connectors /
 60 Capability-Einträge. Dies prüft Quellverträge und belegt keine Laufzeit-
 Hostfähigkeit. Erneute tatsächliche C17-Compilerläufe für Apache, NGINX und
-HAProxy bestanden; der NGINX-/HAProxy-Lauf dauerte mit geprüften gecachten
-Header-Eingaben 8.615 Sekunden. Die früheren fünf Source-Owner-Orakel belegten
+HAProxy bestanden; der NGINX-/HAProxy-Lauf bestand mit geprüften gecachten
+Header-Eingaben. Die früheren fünf Source-Owner-Orakel belegten
 Verdrahtung, keine vollständige Kompilierung. Die neue öffentliche Capability-
 Methode bestand separat ihre 3 Varianten und 1 implizite Auswahlablehnung.
 Die bisherigen 20 Methoden / 47 Varianten und 20 Ablehnungen behalten ihre eigenen
@@ -460,8 +455,7 @@ quellgebundenen Belege; ein gemeinsamer Lauf mit 21 Methoden wird nicht behaupte
 Die gehostete N28-Abnahme bleibt ausstehend; die historische `8ce`-Analyse hat
 weiterhin Gate `ERROR` mit 120 OPEN-Issues.
 
-Ein tatsächlicher Parent-Aufruf `make quick-check` bestand mit Exit 0 in
-576.252 Sekunden innerhalb seiner 600-Sekunden-Grenze. Er erreichte das gesamte
+Ein tatsächlicher Parent-Aufruf `make quick-check` bestand mit Exit 0 innerhalb seiner 600-Sekunden-Grenze. Er erreichte das gesamte
 vorausgesetzte Lint, das kanonische Installed-actionlint-Modul, den Lint-Diffcheck,
 die Python-Kompilierung der Framework-Normalizer/-Runner-/CI-Quellen und den
 abschließenden Quick-check-Diffcheck. Alle 510 Quellbindungen blieben ohne Drift
@@ -493,7 +487,7 @@ abgesehen von wiederhergestellten Imports. Tatsächliche begrenzte native/
 Dateitests (9) und private Exporttests (52) bestanden. Fünf weitere Komplexitäts-
 zerlegungen bestanden dieselben 119 bestehenden Methoden vor und nach der
 Änderung bei erhaltenen Guards und Assertions. Native Gitobjekt-Authentifizierung
-bestand 28 Methoden in 144.687 Sekunden, 16 benannte Probes und eine Offline-
+bestand 28 Methoden, 16 benannte Probes und eine Offline-
 Importgrenzprüfung mit dem exakt geprüften lokalen SHA1_DC-Backend. Dies sind
 begrenzte lokale/Quellnachweise, keine öffentliche Hostqualifizierung. Frischer
 Standardlauf, nächstes committetes Paar und gehostete New-Head-Abnahme bleiben
@@ -524,11 +518,10 @@ Effekttraces bestanden mit vor Imports aktiven Guards: 35 reine Methoden hatten
 null Effekte; die 2 nativen Methoden nutzen die explizite Prozessgrenze.
 Es gibt 111 reine Erweiterungskontrollen und 157 Zeilen mit Prozessausführung
 über 13 explizit erlaubte Module. Die Standardauswahl bleibt auf 100 begrenzt.
-Der tatsächliche öffentliche Runner bestand alle 37 neuen Methoden / 79 Fälle
-in 166.939 Sekunden; die verpflichtende aggregierte Kontrolle ohne CLI-Opt-in
-lieferte den erwarteten Exitstatus 2 auch mit `ON_DEMAND_TESTS=1`. Die öffentliche Zulassung bestand in 6.06 Sekunden.
+Der tatsächliche öffentliche Runner bestand alle 37 neuen Methoden / 79 Fälle; die verpflichtende aggregierte Kontrolle ohne CLI-Opt-in
+lieferte den erwarteten Exitstatus 2 auch mit `ON_DEMAND_TESTS=1`. Die öffentliche Zulassung bestand.
 Finale Quellbindungen und alle sechs Generatoroperationen bestanden nach den
-späteren Importreparaturen; die frische finale Zulassung bestand in 5.327 Sekunden.
+späteren Importreparaturen; die frische finale Zulassung bestand.
 Commit/Push des Paars und gehostete CI-/Sonar-Prüfung für exakt diesen Stand
 stehen noch aus.
 
@@ -548,9 +541,9 @@ Ergebnisintegritäts-Teilmenge mit 56 Methoden / 131 expandierten Varianten und
 der geschlossenen Pfadregel-Teilmenge mit 9 Methoden / 32 expandierten Varianten.
 Frühere begrenzte Läufe bestanden 136 fokussierte Portabilitätsmethoden,
 30 öffentliche API-Methoden und 3 Makefile-Methoden. Die frühere lokale native
-Framework-CI bestand 330 Tests in 163.868 Sekunden; die exakten Workflow-Ruff-
-Lint-/Formatprüfungen bestanden alle 38 Dateien in 0.104 Sekunden, und 19 Sonar-
-Vertragsmethoden bestanden in 4.836 Sekunden. Diese lokalen Ergebnisse belegen
+Framework-CI bestand 330 Tests; die exakten Workflow-Ruff-
+Lint-/Formatprüfungen bestanden alle 38 Dateien, und 19 Sonar-
+Vertragsmethoden bestanden. Diese lokalen Ergebnisse belegen
 keine gehosteten Gates des aktuellen Heads.
 Das vollständige native Framework-Dokumentations-Target bestand.
 
@@ -745,23 +738,22 @@ Make, kompatibles Python und `cc` sowie vorhandenen privaten externen
 Ausgabespeicher. Uncommittete Quelländerungen werden nicht in das Paar kopiert.
 Das committete saubere Paar Connector
 `70cefa5706b1a8339046f3f3d1f77ea9493f3cd0` / Framework
-`8ce35c1108d753986b11cb011d24fc99f262f112` bestand in 125.528 Sekunden im Recorded-
+`8ce35c1108d753986b11cb011d24fc99f262f112` bestand im Recorded-
 Pin-Modus mit `standard_combination=true`, beiden Checkouts sauber vor/nach dem
 Lauf und bestandenem tatsächlichem Parent-Make → Common-C1-Test.
 
 Ein getrennter expliziter DEV-Lauf bestand mit demselben Connector und gewähltem
 Framework `e52d7d44c81e997a296b7ffdfb33f12bf85455b9`, eingetragenem Gitlink
-`8ce35c1`, in 123.950 Sekunden mit `mode=development` und
+`8ce35c1`, mit `mode=development` und
 `standard_combination=false`. Nur der erwartete Connector-Gitlink wich vor/nach
 dem Lauf ab; Framework blieb sauber. Die echte UID-1001-Bridge stellte 11 Exporte
 bereit, erhielt privaten Ausgabemodus 0700 und lehnte den falschen Pin mit Exit
 77 ab. Alle 90 Updater-Methoden / 216 Teilfälle bestanden ohne Skips über Läufe
-mit 39 Methoden (90.988 Sekunden) und 51 Methoden (77.711 Sekunden). Diese Belege
+mit 39 Methoden und 51 Methoden. Diese Belege
 gelten für genau dieses veröffentlichte Paar vor den neuesten Schnittstellen-,
 Transport- und Indexinventaränderungen. Sie nehmen das nächste committete Paar
-nicht ab. Frühere Recorded-/DEV-Belege für `e77` / `4391` (126.317 / 123.559
-Sekunden), der abgelehnte veraltete DEV-Versuch und Apache H1 auf `cfd5e49` /
-`e52d7d4` (28.625 Sekunden) behalten ihren historischen Umfang. Abnahme nach den
+nicht ab. Frühere Recorded-/DEV-Belege für `e77` / `4391`, der abgelehnte veraltete DEV-Versuch und Apache H1 auf `cfd5e49` /
+`e52d7d4` behalten ihren historischen Umfang. Abnahme nach den
 nächsten Pins und aktuelle gehostete Gates für Framework #142 / Connector #434
 bleiben erforderlich. Belege bleiben in privatem externem Speicher; versionierte
 Belege enthalten keine Kundennutzdaten oder Zugangsdaten.
@@ -796,11 +788,10 @@ Die aktuelle Integration übernimmt außerdem Connector-Master `ee134` aus
 Masters stimmen exakt mit ihren Framework-Gegenstücken überein. Ursprüngliche
 unveränderliche Baseline-Identitäten bleiben von dieser späteren Integration getrennt.
 
-Die separat veröffentlichte MRTS-Paketkorrektur `197df49` bestand 99 Methoden in
-73.152 Sekunden; unabhängige Definitionsdurchläufe und Prüfungen der
+Die separat veröffentlichte MRTS-Paketkorrektur `197df49` bestand 99 Methoden; unabhängige Definitionsdurchläufe und Prüfungen der
 Dateideskriptorparität bestanden. Dies ändert Framework-Paketierung und Guards;
 `tools/MRTS` bleibt gepinnt und schreibgeschützt. Der neueste native Framework-CI-
-Lauf bestand 339 Methoden in 162.706 Sekunden. Tatsächliche begrenzte Läufe
+Lauf bestand 339 Methoden. Tatsächliche begrenzte Läufe
 bestanden außerdem 54 Common-Kontrollen, 29 portable Kontrollen, 23 CRS-Kontrollen
 und 13 Launcher-Kontrollen. Dies sind getrennte Suiten; ihre Anzahlen erhöhen
 nicht die eindeutigen Inventarfallzahlen.
@@ -811,7 +802,7 @@ Der ursprüngliche einzelne Gesamtlauf bleibt mit Exit 2 dokumentiert; dies ist
 kein einzelner vollständig grüner Lint-Lauf. Getrennt davon bestanden 66
 Sicherheitsmethoden / 238 Teilfälle ohne Skips. Korrekturen an Runtime-Root-
 Ownership, fehlenden Run-IDs und Namespaces haben einen begrenzten PASS mit 34
-HAProxy-/Lighttpd-Kontrollen. Die frische Envoy-Suite bestand alle 28 ursprünglichen Methoden in 9.446 Sekunden;
+HAProxy-/Lighttpd-Kontrollen. Die frische Envoy-Suite bestand alle 28 ursprünglichen Methoden;
 alle Methoden-IDs und Assertion-Anzahlen bleiben erhalten. Nach der minimalen
 Produkt-Rezept-Fallback-Korrektur bestanden vier tatsächliche `make -n`-Kontrollen:
 Standard, `MS`-Fallback, explizite `RULES`-Priorität und widersprüchliche
@@ -827,8 +818,7 @@ betreffen den ersten Transfer; spätere explizite C-/Go-Verfeinerungen nutzen di
 oben genannten semantischen Nachweise. 11 bestehende Kontexttests und vier negative CLI-Kontrollen bestanden
 ebenfalls. Configure-Erfolg belegt diese Build-/Konfigurationsschicht, keinen
 Laufzeit-Lifecycle. Die tatsächliche C-Family-Erfassung wurde nach der Zerlegung zweimal abgeschlossen:
-81 Übersetzungseinheiten erzeugten 81 eindeutige Objekte; beide Läufe bestanden
-in 38.241 beziehungsweise 37.935 Sekunden. Dies sind Übersetzungseinheiten und
+81 Übersetzungseinheiten erzeugten 81 eindeutige Objekte; beide Läufe bestanden. Dies sind Übersetzungseinheiten und
 Objekte, keine Testmethoden oder zusätzlich ausgewählten Fall-IDs. Die exakte Standardverteilung beträgt 76 C17-, 4 C++17- und 1 ursprüngliche
 Smoke-C99-Übersetzungseinheit. Jeder Compileraufruf behält `-Wall -Wextra -Werror`
 ohne `-Wno`-Option; der ursprüngliche Smoke-Standard bleibt unverändert. Generierte HAProxy-/Lighttpd-Includes nutzen dieselben gepflegten
@@ -836,7 +826,7 @@ ursprünglichen Übersetzungseinheiten und exakten Produktextraktionen in tatsä
 Tests und Erfassung. Alle 28 bestehenden Builder-Testmethoden-ASTs und nativen
 Funktionskörper bleiben erhalten; fünf frühere Kommentarmarker enthalten nun echte
 Includes. Auch die finale Erfassung mit exakten Quellhashes nach AST-identischer
-Formatierung und Zulassungsreparatur bestand alle 81 Einheiten in 36.126 Sekunden.
+Formatierung und Zulassungsreparatur bestand alle 81 Einheiten.
 Die unabhängige Prüfung bestand acht Tests und prüfte alle 81 Objekte.
 
 Die Produktanalyse-Eingabe des Sonar-Workflows muss den kompatiblen veröffentlichten
@@ -845,11 +835,10 @@ Migrationscommit `cfd5e49cada3fc793ef50993147e3796a0907443` verwenden. Der Stand
 diese gemeinsame Analyse. Die Auswahl nutzt weder ein Produktsubmodul noch einen
 umgekehrten Framework-Pin. Die unabhängige Prüfung von NGINX-Wrapper und Secret-
 Verdrahtung bestand sechs Tests. Der neue fokussierte Lauf bestand alle
-36 Methoden in 246.637 Sekunden. Sechs Module mit Namespace-Reparaturen erhalten
+36 Methoden. Sechs Module mit Namespace-Reparaturen erhalten
 71 bestehende Methoden und alle 234 Assertion-ASTs. Ihre neuesten Ergebnisse je
 Methode sind 71 PASS: Das Worker-Modul hatte zunächst sechs Sandbox-UID-Mapping-
-Skips und bestand anschließend außerhalb der Linux-Sandbox alle 21 Methoden
-in 20.519 Sekunden mit unveränderten Guards, einschließlich der sechs tatsächlichen
+Skips und bestand anschließend außerhalb der Linux-Sandbox alle 21 Methoden mit unveränderten Guards, einschließlich der sechs tatsächlichen
 Root/nobody-Deskriptorfälle. Diese Beobachtungen sind kein gemeinsamer Final-Head-
 Suitenlauf und führen keine Fall-IDs ein. Das genannte committete Paar bestand
 separat; nach den nächsten Pins bleiben erneute Paarabnahme und gehostete Gates
@@ -962,8 +951,7 @@ und einen bestehenden eventabhängigen Skip. Der veröffentlichte reguläre Fram
 Dies belegt weder das Current-Head-Gate des Migrations-PRs noch die Abnahme nach
 späteren Pinänderungen.
 
-Frühere begrenzte Prüfungen bestanden außerdem 18 Sonar-Vertragsmethoden
-in 4.966 Sekunden und 39 pinabhängige Methoden / 56 expandierte Varianten.
+Frühere begrenzte Prüfungen bestanden außerdem 18 Sonar-Vertragsmethoden und 39 pinabhängige Methoden / 56 expandierte Varianten.
 Formatierung zweier bestehender CI-Testdateien erhielt deren ASTs; alle 38 Ruff-
 Dateien bestanden. Lokales Pyright bleibt wegen fehlendem Node blockiert, ohne
 Installation; sein gehostetes Typ-Gate bleibt erforderlich. Der Cleanup privater Kandidatenausgaben wurde mit einem exakten privaten
@@ -971,7 +959,7 @@ externen temporären Root und `CONNECTOR_TEST_OUTPUT_ROOT` im Kindprozess
 korrigiert; bestehende Assertions und öffentliche Evidence bleiben erhalten.
 Der Postpatch-Lauf bestand 50 Methoden / 160 Teilfälle bei einem veralteten
 Quellbindungsfehler; nach Bindungsaktualisierung bestand die verbleibende
-Integrationsmethode in 31.859 Sekunden ohne Skips. Damit liegen bestandene
+Integrationsmethode ohne Skips. Damit liegen bestandene
 Beobachtungen aller 51 Methoden / 160 Teilfälle über diese Läufe vor, kein
 einzelner vollständig grüner Lauf.
 
@@ -1053,10 +1041,10 @@ sechs reproduzierte bestehende Fehler und drei Skips wegen der Voraussetzung
 eines sauberen Frameworks im geänderten Worktree. Diese Skips sind kein PASS;
 ein PASS der gesamten Gruppe oder einer vollständigen On-demand-Kampagne wird
 nicht behauptet. Separat bestand der öffentliche Runner die 37 neuen Methoden /
-79 Fälle in 166.939 Sekunden. Die aggregierte Kontrolle ohne CLI-Opt-in lieferte
+79 Fälle. Die aggregierte Kontrolle ohne CLI-Opt-in lieferte
 den erwarteten Exitstatus 2 sogar mit `ON_DEMAND_TESTS=1`; die 2 bestehenden
 NGINX-Auswahlen mit sofortigem Import
-bestanden in 15.578 Sekunden. Die Zulassung bestand in 6.06 Sekunden. Diese
+bestanden. Die Zulassung bestand. Diese
 Belege binden Inventar
 `34f3e84ab90e69de85f0b9e042bebc965fde0f34af496f471c74bcde37583ea5` vor zwei
 späteren unabhängigen Produktimport-Reparaturen. Die exakte Rekonstruktion gegen
@@ -1068,8 +1056,7 @@ Hashaktualisierung wird weder eine Wiederholung der 37 Methoden abgeleitet noch
 eine solche erforderlich. Kein früherer Skip der breiteren Suite wird in PASS
 umgedeutet.
 
-Der tatsächliche kanonische Go/CGo-Native-Producer bestand offline in
-146.568 Sekunden mit 84 Übersetzungseinheiten: 62 Produkteinheiten und
+Der tatsächliche kanonische Go/CGo-Native-Producer bestand offline mit 84 Übersetzungseinheiten: 62 Produkteinheiten und
 22 Kontexteinheiten sowie 73 Produktheadern. Die erfassten Eingabehashes blieben
 stabil. Der 32-Byte-FIPS-Übergang und Build-ID-Replay entsprachen dem finalen
 Artefakt; dies ist keine FIPS-Zertifizierung. Die Validierung verzeichnet explizit
@@ -1078,19 +1065,17 @@ nicht gestartet; daraus folgt kein Host-Runtime- oder gehosteter Sonar-PASS.
 Nach den gewählten Produktimport- und Legacy-/Migriert-Verifier-Markerreparaturen
 bestanden alle 11 alten Go-Versionsmethoden / 25 Subcases und 4 alten
 Capture-/FIPS-Methoden ohne Skips. Die 5 aktiven Go-Versionszeilen haben keine
-Closure-Lücken. Die aktuelle kanonische native CI bestand 330 Tests in
-170.503 Sekunden. Die exakte Workflow-Auswahl für Ruff-Lint/-Format mit 38 Dateien
-bestand in 0.324 Sekunden; 19 Sonar-Vertragsmethoden bestanden in 5.139 Sekunden.
+Closure-Lücken. Die aktuelle kanonische native CI bestand 330 Tests. Die exakte Workflow-Auswahl für Ruff-Lint/-Format mit 38 Dateien
+bestand; 19 Sonar-Vertragsmethoden bestanden.
 Die tatsächliche Kompilierung aller 81 ausgewählten Übersetzungseinheiten
-bestand in 40.57 Sekunden, einschließlich erzeugter Objektdateien für alle
+bestand, einschließlich erzeugter Objektdateien für alle
 4 geänderten Framework-C-Fixtures unter C17 mit `-Wall -Wextra -Werror`.
 Dieser Lauf verwendet die unveränderliche Produkteingabe
 `cfd5e49cada3fc793ef50993147e3796a0907443`, statt den gesamten aktuellen
 Produktbaum. Der Vergleich von 223 Produkteingaben fand eine Abweichung: die
 zwei bestehenden Statuszeilen in
 `connectors/nginx/src/ngx_http_modsecurity_access.c`. Diese aktuelle
-Übersetzungseinheit bestand separat strenges C17 mit `-Wall -Wextra -Werror` in
-0.559 Sekunden und erneut in 0.666 Sekunden nach dem Snapshot aller 349
+Übersetzungseinheit bestand separat strenges C17 mit `-Wall -Wextra -Werror` und erneut nach dem Snapshot aller 349
 tatsächlichen Eingaben. Der wiederholte Objekt-SHA ist identisch. Ihre 348 Header
 blieben hashstabil: 6 aktuelle Produktheader identisch zur unveränderlichen
 Eingabe, 24 unveränderliche Produktheader, 93 gecachte SDK-/NGINX-Header und
@@ -1104,7 +1089,7 @@ jeweiligen Module bleiben exakt; kein Report wurde generiert. Keine aktive
 Zeile ist betroffen; der eine indirekt gebundene Testhash wurde aktualisiert.
 Die 37 öffentlichen Quell-Closures bleiben durch diese unabhängigen Korrekturen
 unverändert. Alle sechs finalen Generatoroperationen bestanden nach dieser
-Aktualisierung; die frische vollständige Zulassung bestand in 5.327 Sekunden.
+Aktualisierung; die frische vollständige Zulassung bestand.
 Staging/Gitleaks, Commit/Push des Paars und gehostete CI-/Sonar-Prüfung für exakt
 diesen Stand stehen aus. Diese lokalen
 Ergebnisse belegen weder gehostete Gates für exakt den aktuellen Head noch
@@ -1112,8 +1097,7 @@ Mergefähigkeit.
 
 Das veröffentlichte Paar Connector `1f213858ae059d77a84a4bf500b9e90f025e15fe`
 und Framework `cb129a45ccfd033fa5aafd08ca0dc7d9ec731e49` hat getrennte reale
-Abnahmen für Recorded-Pins (151.690 Sekunden) und expliziten DEV-Modus
-(151.493 Sekunden). Der Recorded-Lauf nutzte saubere Klone mit
+Abnahmen für Recorded-Pins und expliziten DEV-Modus. Der Recorded-Lauf nutzte saubere Klone mit
 `standard_combination=true`; DEV wählte Framework
 `8ce35c1108d753986b11cb011d24fc99f262f112`, verzeichnete
 `standard_combination=false` und behielt nur die erwartete Gitlink-Abweichung.

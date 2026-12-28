@@ -1046,6 +1046,13 @@ SCORECARD_JOB_REQUIREMENTS: dict[str, tuple[str, ...]] = {
 }
 
 
+def _workflow_contract():
+    from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
+    return trusted_workflow_contract(
+        "sonarqube.yml", "contracts/private-diagnostics.py",
+        "2ec098ab2af477400c3d333659c751052c8bcb53eb99e91f468940da58f6a368", job_id="sonarqube", step_id="support-payload")
+
+
 def load_yaml(path: Path) -> Any:
     try:
         return yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -1404,7 +1411,7 @@ def action_pin_errors(
         ]
 
     action, pin = details
-    record = actions.get(action)
+    record = actions.get(action) or _workflow_contract().readonly_action_pins().get(action)
     if record is None:
         return [f"{path}:{line_number}: {action} is absent from the action lock"]
 
@@ -1437,49 +1444,176 @@ def line_pin_errors(
     return action_pin_errors(path, line_number, reference, comment, actions)
 
 
-def private_sonar_reference(
-    path: Path, data: Any, actions: dict[str, dict[str, Any]]
-) -> str | None:
-    """Admit one complete frozen source role at its sole canonical job."""
-    if path.parts[-3:] != (".github", "workflows", "sonarqube.yml"):
-        return None
-    if not isinstance(data, dict):
-        return None
-    jobs = data.get("jobs")
-    job = jobs.get("sonarqube") if isinstance(jobs, dict) else None
-    steps = job.get("steps") if isinstance(job, dict) else None
-    if not isinstance(steps, list) or not steps:
-        return None
-    contract = runpy.run_path(
-        str(
-            Path(__file__).resolve().parents[3]
-            / "modsecurity_test_framework/sonar_diagnostics_contract.py"
-        )
-    )
-    reference = str(contract["REFERENCE"])
-    upstream = locked_action_details(str(contract["UPSTREAM"]))
-    if (
-        upstream is None
-        or actions.get(upstream[0], {}).get("immutable_commit") != upstream[1]
-    ):
-        return None
-    if list(parsed_uses_references(data)).count(reference) != 1:
-        return None
-    if steps[-1] != contract["scanner_step"]("framework"):
-        return None
-    return reference
+def private_sonar_reference(path: Path, data: Any, actions: dict[str, dict[str, Any]]) -> str | None:
+    """The reviewed runtime is a run step and grants no remote-Action exception."""
+    return None
 
 
-def pin_errors(path: Path, text: str, actions: dict[str, dict[str, Any]]) -> list[str]:
-    errors: list[str] = []
+def _workflow_literal_lines(text):
+    result, seen = set(), set()
+    def visit(node):
+        if id(node) in seen:
+            return
+        seen.add(id(node))
+        if isinstance(node, yaml.nodes.ScalarNode) and node.style in ("|", ">"):
+            result.update(range(node.start_mark.line + 1, node.end_mark.line))
+        elif isinstance(node, yaml.nodes.MappingNode):
+            for key,value in node.value:
+                visit(key); visit(value)
+        elif isinstance(node, yaml.nodes.SequenceNode):
+            for value in node.value:
+                visit(value)
     try:
-        approved = private_sonar_reference(path, yaml.safe_load(text), actions)
+        visit(yaml.compose(text, Loader=yaml.BaseLoader))
+    except yaml.YAMLError:
+        return set()
+    return result
+
+
+def _workflow_run_literal_lines(text):
+    """Return only literal/folded run bodies of actual workflow steps."""
+    def fields(node):
+        if not isinstance(node, yaml.nodes.MappingNode):
+            return {}
+        return {key.value: value for key,value in node.value
+                if isinstance(key, yaml.nodes.ScalarNode)}
+    try:
+        document = fields(yaml.compose(text, Loader=yaml.BaseLoader))
+        jobs = fields(document.get("jobs"))
+        result = set()
+        for job in jobs.values():
+            steps = fields(job).get("steps")
+            if not isinstance(steps, yaml.nodes.SequenceNode):
+                continue
+            for step in steps.value:
+                run = fields(step).get("run")
+                if isinstance(run, yaml.nodes.ScalarNode) and run.style in ("|", ">"):
+                    result.update(range(run.start_mark.line + 1, run.end_mark.line))
+        return result
+    except yaml.YAMLError:
+        return set()
+
+
+def _canonical_scanner_actions(actions):
+    values = load_canonical_ci_pins(Path(__file__).resolve().parents[3])
+    policy = _workflow_contract()
+    reviewed = policy.EXPECTED_FRAMEWORK["jobs"]["sonarqube"]["steps"]
+    approved_repositories = dict(zip(("CHECKOUT", "SETUP_PYTHON"),
+                                    (step["uses"].rsplit("@", 1)[0] for step in reviewed[:2])))
+    canonical = {}
+    for role in ("CHECKOUT", "SETUP_PYTHON"):
+        repository = canonical_action(values, role)
+        if repository != approved_repositories[role]:
+            raise ValueError("unexpected canonical workflow Action repository")
+        canonical[role] = repository + "@" + actions.get(repository, {}).get("immutable_commit", "")
+    return canonical
+
+
+def _workflow_document_identity(value):
+    """Preserve scalar and key types when matching one complete reviewed document."""
+    if type(value) is dict:
+        items = [(_workflow_document_identity(key), _workflow_document_identity(item))
+                 for key,item in value.items()]
+        return ("mapping", tuple(sorted(items, key=repr)))
+    if type(value) is list:
+        return ("sequence", tuple(_workflow_document_identity(item) for item in value))
+    if type(value) in (str, bool, int, type(None)):
+        return (type(value).__name__, value)
+    raise ValueError("workflow document contains an unsupported interpreted value")
+
+
+def _bootstrap_data_document_allowed(path, data, *, workflow_root=None, raw_text=None):
+    """Admit only the exact immutable data source at the selected canonical route."""
+    try:
+        base = Path(__file__).resolve().parents[3] if workflow_root is None else Path(workflow_root)
+        policy = _workflow_contract()
+        if (not base.is_absolute() or not path.is_absolute()
+                or path != base / policy.ACTION_PATH):
+            return False
+        captured = []
+        def read_source(selected_root, relative):
+            text = (selected_root / relative).read_text(encoding="utf-8")
+            captured.append(text)
+            return text
+        # The existing reviewed export enforces the complete FD/path/nlink/hash contract.
+        policy.validate_frozen_metadata(base, policy.ACTION_PATH, read_source)
+        if len(captured) != 1:
+            return False
+        text = captured[0]
+        if raw_text is not None and (type(raw_text) is not str or raw_text != text):
+            return False
+        observed = _workflow_document_identity(data)
+        references = (yaml.safe_load(text), yaml.load(text, Loader=yaml.BaseLoader))
+        return any(observed == _workflow_document_identity(reference) for reference in references)
+    except (OSError, ValueError, TypeError, KeyError, UnicodeError, RecursionError, yaml.YAMLError):
+        return False
+
+
+def private_sonar_contract_errors(
+    path, data, actions, *, check_document=True, workflow_root=None, raw_text=None
+):
+    """Require complete reviewed runtime or immutable data at their own canonical routes."""
+    if path.name == "sonar-trusted-runtime.yml":
+        if _bootstrap_data_document_allowed(path, data, workflow_root=workflow_root, raw_text=raw_text):
+            return []
+        return [f"{path}: complete immutable bootstrap data source differs or is outside its canonical route"]
+    canonical_path = tuple(path.parts[-3:]) == (".github", "workflows", "sonarqube.yml")
+    jobs = data.get("jobs", {}) if isinstance(data, dict) else {}
+    runtime_present = False
+    if isinstance(jobs, dict):
+        for job in jobs.values():
+            steps = job.get("steps", []) if isinstance(job, dict) else []
+            if not isinstance(steps, list):
+                continue
+            for step in steps:
+                if not isinstance(step, dict):
+                    continue
+                environment = step.get("env", {})
+                if (step.get("id") == "trusted-wrapper"
+                        or isinstance(environment, dict) and any(
+                            name in environment for name in ("SONAR_TOKEN", "TRUSTED_BOOTSTRAP_COMMIT"))):
+                    runtime_present = True
+    if not canonical_path:
+        return [f"{path}: reviewed scanner runtime is outside its canonical workflow"] if runtime_present else []
+    if not check_document:
+        return []
+    try:
+        if _workflow_contract().framework_document_allowed(data, canonical_actions=_canonical_scanner_actions(actions)):
+            return []
+    except (OSError, ValueError, TypeError, KeyError):
+        pass
+    return [f"{path}: complete reviewed parsed scanner/runtime workflow differs"]
+
+
+def pin_errors(
+    path: Path, text: str, actions: dict[str, dict[str, Any]], *, workflow_root: Path | None = None
+) -> list[str]:
+    errors: list[str] = []
+    if tuple(path.parts[-3:]) == (".github", "workflows", "sonarqube.yml"):
+        try:
+            canonical = _canonical_scanner_actions(actions)
+            accepted = _workflow_contract().framework_workflow_allowed(text, canonical_actions=canonical)
+        except (OSError, ValueError, TypeError, KeyError):
+            accepted = False
+        if not accepted:
+            errors.append(f"{path}: complete reviewed scanner/runtime workflow differs")
+    if tuple(path.parts[-3:]) == (".github", "workflows", "sonar-trusted-runtime.yml"):
+        if not _workflow_contract().validate_bootstrap_source(text):
+            errors.append(f"{path}: tokenless immutable runtime data differs")
+    try:
+        parsed = yaml.safe_load(text)
+        errors.extend(private_sonar_contract_errors(
+            path, parsed, actions, check_document=False, workflow_root=workflow_root, raw_text=text))
+        approved = private_sonar_reference(path, parsed, actions)
     except yaml.YAMLError:
         approved = None
     raw_references = [uses_reference_and_comment(line) for line in text.splitlines()]
     if sum(item is not None and item[0] == approved for item in raw_references) != 1:
         approved = None
+    literal_lines = _workflow_literal_lines(text)
     for line_number, line in enumerate(text.splitlines(), start=1):
+        if line_number - 1 in literal_lines:
+            continue
         parsed = uses_reference_and_comment(line)
         if approved is not None and parsed == (approved, ""):
             continue
@@ -1511,7 +1645,7 @@ def parsed_uses_references(node: Any, seen: set[int] | None = None) -> Iterable[
 
 
 def parsed_action_lock_errors(
-    path: Path, data: Any, actions: dict[str, dict[str, Any]]
+    path: Path, data: Any, actions: dict[str, dict[str, Any]], *, workflow_root: Path | None = None
 ) -> list[str]:
     """Bind every parsed external Action reference to the reviewed action lock.
 
@@ -1521,6 +1655,7 @@ def parsed_action_lock_errors(
     """
 
     errors: list[str] = []
+    errors.extend(private_sonar_contract_errors(path, data, actions, workflow_root=workflow_root))
     approved = private_sonar_reference(path, data, actions)
     for reference in parsed_uses_references(data):
         if approved is not None and reference == approved:
@@ -1538,7 +1673,7 @@ def parsed_action_lock_errors(
             )
             continue
         action, pin = details
-        record = actions.get(action)
+        record = actions.get(action) or _workflow_contract().readonly_action_pins().get(action)
         if record is None:
             errors.append(f"{path}: {action} is absent from the action lock")
         elif pin != record["immutable_commit"]:
@@ -1664,6 +1799,10 @@ def python_version_file_values(text: str) -> list[str]:
 
 
 def setup_python_errors(path: Path, text: str) -> list[str]:
+    # Block scalar bodies are script/data, not workflow Action declarations.
+    literal_lines = _workflow_run_literal_lines(text)
+    text = "".join("\n" if index in literal_lines else line
+                   for index,line in enumerate(text.splitlines(keepends=True)))
     if SETUP_PYTHON_REFERENCE not in text:
         return []
 
@@ -4730,8 +4869,8 @@ def validate(root: Path, lock_path: Path) -> list[str]:
         except ValueError as exc:
             errors.append(str(exc))
             continue
-        errors.extend(pin_errors(path, text, actions))
-        errors.extend(parsed_action_lock_errors(path, data, actions))
+        errors.extend(pin_errors(path, text, actions, workflow_root=root))
+        errors.extend(parsed_action_lock_errors(path, data, actions, workflow_root=root))
         errors.extend(workflow_contract_errors(path, text, data))
     return errors
 

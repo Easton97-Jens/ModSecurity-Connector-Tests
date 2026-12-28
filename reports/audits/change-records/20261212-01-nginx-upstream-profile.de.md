@@ -120,8 +120,8 @@ des tatsächlichen NGINX-/ModSecurity-Fallkorpus.
 
 | Befehl oder Prüfung | Exit-Code | Ergebnis |
 | --- | --- | --- |
-| `make test-upstream-nginx` in der isolierten Framework-Umgebung | 0 | Abschließendes Koordinatorergebnis nach der Prozessexit-Korrektur: 60/60 Tests in 0,508 Sekunden bestanden; 19 CLI-, 17 Inventar- und 24 Laufzeitadaptertests. Ausschließlich harmlose Fixtures und simuliertes Hostverhalten. |
-| Fokussierte Upstream-Profilsuite in der Primary-Laufzeit | 0 | Abschließendes ergänzendes Koordinatorergebnis: Dieselben 60/60 synthetischen/gemockten Tests bestanden in 1,067 Sekunden mit Python 3.12.16 und PyYAML 6.0.3. |
+| `make test-upstream-nginx` in der isolierten Framework-Umgebung | 0 | Abschließendes Koordinatorergebnis nach der Prozessexit-Korrektur: 60/60 Tests bestanden; 19 CLI-, 17 Inventar- und 24 Laufzeitadaptertests. Ausschließlich harmlose Fixtures und simuliertes Hostverhalten. |
+| Fokussierte Upstream-Profilsuite in der Primary-Laufzeit | 0 | Abschließendes ergänzendes Koordinatorergebnis: Dieselben 60/60 synthetischen/gemockten Tests bestanden mit Python 3.12.16 und PyYAML 6.0.3. |
 | Inventar-Quellbindungsprüfung mit `--check` | 0 | `INVENTORY_BINDINGS_VERIFIED`; bestehende Bindungen bleiben gültig. |
 | Gehosteter Lint-[Lauf 49021513526](https://github.com/Easton97-Jens/ModSecurity-test-Framework/actions/runs/49021513526) am veröffentlichten Implementierungs-Head | Fehlgeschlagen | Die Inventarbindungen bestanden. Der Schritt `Verify Connector inventory bindings and archive` stoppte vor dem eigentlichen Lint, weil das Spezialistenarchiv von seinen Inventar-/Quellgenerator-Eingaben abwich. |
 | `connector_suite/modsecurity_connector_ci/tools/update-test-archive.py`, anschließend `--check` | 0, 0 | Der kanonische Generator aktualisierte das Spezialistenarchiv. Die Prüfung bestätigte die Übereinstimmung mit dem aktuellen Inventar und den beibehaltenen Quelldefinitionen. Die Regeneration führte keine Host- oder Korpustests aus. |

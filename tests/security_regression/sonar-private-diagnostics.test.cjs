@@ -1,13 +1,23 @@
 'use strict';
 // Offline controls only: no scanner, network, real token or production Git write.
+// Scanner prose and counter literals below are normative parser inputs and expected values.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
-const api = require('../../.github/actions/sonar-private/main.cjs');
 const temporaryRoot = process.env.SONAR_DIAGNOSTIC_TEST_ROOT;
 assert.ok(temporaryRoot && path.isAbsolute(temporaryRoot));
+const {materialize} = require('../helpers/workflow-payloads.cjs');
+const sourceRoots = [path.resolve(__dirname, '../..')];
+if (process.env.CONNECTOR_ROOT) sourceRoots.push(path.resolve(process.env.CONNECTOR_ROOT));
+const runtime = materialize({
+  workflow: 'sonar-trusted-runtime.yml', job: 'bootstrap', step: 'trusted-wrapper',
+  expected: {".github/actions/sonar-private/action.yml": "bf21ecac2bdc30ef15db12be8acd42c69363223ca5f7f3a1a64d5ac3a4a5c500", ".github/actions/sonar-private/main.cjs": "173bd932685630418cdc2d9a0c294ea60d4fbddc59ee09f76bca38634faa0e24"}, parent: temporaryRoot, sourceRoots,
+});
+process.once('exit', () => runtime.close());
+const mainFile = runtime.path('.github/actions/sonar-private/main.cjs');
+const api = require(mainFile);
 const canary = ['CANARY', 'PRIVATE', 'DIAGNOSTIC'].join('_');
 const cacheName = 'cfamily-analysis-cache';
 const cfamilyVersion = '6.86.0.113840';
@@ -101,7 +111,7 @@ test('Framework original arguments accept; scope injection rejects', () => {
   const args = `-Dsonar.scm.revision=${revision} -Dsonar.working.directory=/private/framework-sonar-work -Dsonar.cfamily.compile-commands=/private/framework-sonar-native/compile_commands.json`;
   const expected = args + ' -Dsonar.log.level=DEBUG -Dsonar.verbose=true';
   assert.equal(api.validateArguments(args, '/private', revision), expected);
-  const env = {'INPUT_OWNER-MODE': 'framework', GITHUB_REPOSITORY: 'Easton97-Jens/ModSecurity-test-Framework',
+  const env = {'INPUT_OWNER-MODE': 'framework', GITHUB_REPOSITORY: 'Easton97-Jens/ModSecurity-Connector-Tests',
     CONNECTOR_REVISION: '1985ee990150e25d638ac3bb05c1249c47d3f0d8', SONAR_USER_HOME: '/private/framework-sonar-cache', INPUT_ARGS: args};
   assert.equal(api.profileArguments(env, '/private', revision).args, expected);
   for (const fixture of ['b75bce10cd96229a02223517d8d92e6f48f7680e', '050b50b7a5bf163738ce8ba652b3a4d0a6f0c08a', '8b668a00b5567fec1b86222e5283a3ea7da3227d', '6150f1825d34bb9c9d108df29e87aaa5c276d144', '9fb3b786949cb0be92cdec9b49c2dfba3ae34d01', 'd4d06a833d710fc15ebf01095945474f8bd49864', '5e74f798601182d689e8b6c8567a299b155222b2', '361cdfca9b96a093cd7dbe2474de2b18ba26b199', 'eef14ff1a99fb3d18e05f991d581115581861731', 'ad4b6b62073a647a1d9497525224836b8f06affa', 'cfd5e49cada3fc793ef50993147e3796a0907443', 'master', 'a'.repeat(40)]) {
@@ -122,17 +132,21 @@ test('Parent profiles retain exact AutoConfig/includes/std/project/wait without 
   const manifest = {revision, uncommitted_changes: false, includes: [includes], include_value: includes};
   fs.writeFileSync(path.join(context, 'manifest.json'), JSON.stringify(manifest));
   for (const standard of ['17', '20', '23']) {
-    const project = 'Easton97-Jens_ModSecurity-conector' + (standard === '17' ? '' : `_cpp${standard}_advisory`);
+    const project = 'Easton97-Jens_ModSecurity-Connectors' + (standard === '17' ? '' : `_cpp${standard}_advisory`);
     const inc = includes + ',/usr/include,/usr/include/apache2,/usr/include/apr-1.0';
     const args = `-Dsonar.projectKey=${project} -Dsonar.cfamily.reportingCppStandardOverride=c++${standard} ` +
       `-Dsonar.scm.revision=${revision} -Dsonar.working.directory=${root}/sonar-work ` +
       `-Dsonar.cfamily.customCIncludes=${inc} -Dsonar.cfamily.customCppIncludes=${inc} ` +
       '-Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=600';
-    const env = {'INPUT_OWNER-MODE': `parent-cpp${standard}`, GITHUB_REPOSITORY: 'Easton97-Jens/ModSecurity-conector', SONAR_USER_HOME: `${root}/sonar-cache`, INPUT_ARGS: args};
-    const valid = api.profileArguments(env, root, revision);
-    assert.equal(valid.configured_mode, 'AUTO_CONFIG');
-    assert.equal(valid.fixture_revision, null);
-    assert.equal(valid.args, args + ' -Dsonar.log.level=DEBUG -Dsonar.verbose=true');
+    const env = {'INPUT_OWNER-MODE': `parent-cpp${standard}`, GITHUB_REPOSITORY: 'Easton97-Jens/ModSecurity-Connectors', SONAR_USER_HOME: `${root}/sonar-cache`, INPUT_ARGS: args};
+    if (standard === '17') {
+      const valid = api.profileArguments(env, root, revision);
+      assert.equal(valid.configured_mode, 'AUTO_CONFIG');
+      assert.equal(valid.fixture_revision, null);
+      assert.equal(valid.args, args + ' -Dsonar.log.level=DEBUG -Dsonar.verbose=true');
+    } else {
+      assert.throws(() => api.profileArguments(env, root, revision));
+    }
     for (const modified of [args + ' -Dsonar.sources=common', args.replace('wait=true', 'wait=false'), args.replace('c++' + standard, 'c++99'),
       ...['-Dsonar.verbose=false', '-Dsonar.verbose=true', '-Dsonar.log.level=TRACE', '-Dsonar.log.level=DEBUG', '-X',
         '-Dsonar.cfamily.analysisCache.mode=server', '-Dsonar.cfamily.analysisCache.path=/outside'].map(value => args + ' ' + value)]) assert.throws(() => api.profileArguments({...env, INPUT_ARGS: modified}, root, revision));
@@ -191,7 +205,7 @@ test('a leader exit terminates inherited-group descendants with closed stdio', (
   } finally { if (pid && active(pid)) { try { process.kill(pid, 'SIGKILL'); } catch {} } }
 }));
 test('top-level exceptions do not replay private content', () => temporary(root => {
-  const result = spawnSync(process.execPath, [path.resolve(__dirname, '../../.github/actions/sonar-private/main.cjs')], {
+  const result = spawnSync(process.execPath, [mainFile], {
     env: {GITHUB_WORKSPACE: path.join(root, canary), RUNNER_TEMP: root}, encoding: 'utf8', timeout: 2000});
   assert.equal(result.status, 1);
   assert.ok(!result.stdout.includes(canary) && !result.stderr.includes(canary));
@@ -239,7 +253,7 @@ test('canonical include containment rejects lexical escapes and symlinks', () =>
   assert.throws(() => api.parentIncludes(root, revision));
 }));
 test('report identity exposes only an exact project and bounded CE task identifier', () => temporary(root => {
-  const project = 'Easton97-Jens_ModSecurity-test-Framework';
+  const project = 'Easton97-Jens_ModSecurity-Connector-Tests';
   const filename = path.join(root, 'report-task.txt');
   const task = 'AaG7YsANhQXxjEzKTonG';
   fs.writeFileSync(filename, `projectKey=${project}\nceTaskId=${task}\ndashboardUrl=https://example.invalid/${canary}\n`);
@@ -259,7 +273,7 @@ test('report identity exposes only an exact project and bounded CE task identifi
 }));
 test('checked-in literal project binding cannot silently disagree with owner', () => temporary(root => {
   const filename = path.join(root, 'sonar-project.properties');
-  const profile = {source_role: 'framework', project: 'Easton97-Jens_ModSecurity-test-Framework'};
+  const profile = {source_role: 'framework', project: 'Easton97-Jens_ModSecurity-Connector-Tests'};
   fs.writeFileSync(filename, `sonar.projectKey=${profile.project}\n`);
   api.validateProjectBinding(root, profile);
   fs.writeFileSync(filename, `sonar.projectKey=${profile.project}\nsonar.projectKey=other\n`);
@@ -275,7 +289,7 @@ test('fixed system Git ignores a hostile PATH and reads the actual repository', 
   assert.equal(fs.existsSync(sentinel), false);
 }));
 test('adversarial digit runs and property whitespace finish within a hard deadline without disclosure', () => temporary(root => {
-  const modulePath = path.resolve(__dirname, '../../.github/actions/sonar-private/main.cjs');
+  const modulePath = mainFile;
   const program = String.raw`
     const assert = require('node:assert/strict');
     const fs = require('node:fs');
@@ -293,7 +307,7 @@ test('adversarial digit runs and property whitespace finish within a hard deadli
     assert.equal(result.unmapped_counters, 1);
     assert.equal(result.counters.full_translation_units, 85);
     assert.equal(result.counters.partial_translation_units, 0);
-    const project = 'Easton97-Jens_ModSecurity-test-Framework';
+    const project = 'Easton97-Jens_ModSecurity-Connector-Tests';
     const filename = root + '/sonar-project.properties';
     fs.writeFileSync(filename, 'sonar.projectKey=' + ' '.repeat(60000) + project + '\n');
     api.validateProjectBinding(root, {source_role: 'framework', project});
@@ -771,7 +785,7 @@ test('document reset shapes retain only finite neutral enums without changing un
 test('linear long-space and newline rejection stays within a hard private deadline', () => temporary(root => {
   const program = String.raw`
     const assert = require('node:assert/strict');
-    const api = require(${JSON.stringify(path.resolve(__dirname, '../../.github/actions/sonar-private/main.cjs'))});
+    const api = require(${JSON.stringify(mainFile)});
     const spaces = ' '.repeat(60000);
     const result = api.emptyDiagnostics();
     for (let n = 0; n < 500; n++) {

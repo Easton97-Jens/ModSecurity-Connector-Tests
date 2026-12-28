@@ -46,17 +46,17 @@ Only existing First-Byte fields are projected from the barrier. Decision/status/
 | Offline genuine AB proposed-regression.py | 1 | Prior collector: two genuine positive failures (RED) | nginx-full97-followup-20261010T084822Z/first-byte-two-event |
 | Offline proposed-regression.py --proposed | 0 | Five tests; genuine separated records and mismatch controls | Same task-owned analysis directory |
 | Offline proposed-regression.py --proposed --native | 0 | Nine tests: six proposed native methods and three existing controls | Same task-owned analysis directory |
-| Native test_no_crs_baseline.py SeparatedNginxFirstByteTest, tests-only | 1 | Six methods, 22 RED assertion failures, 0.854s | versioned-red.log in the same directory |
-| Native test_no_crs_baseline.py SeparatedNginxFirstByteTest, after implementation | 0 | Six methods, 7.019s | versioned-green.log |
+| Native test_no_crs_baseline.py SeparatedNginxFirstByteTest, tests-only | 1 | Six methods, 22 RED assertion failures | versioned-red.log in the same directory |
+| Native test_no_crs_baseline.py SeparatedNginxFirstByteTest, after implementation | 0 | Six methods | versioned-green.log |
 | Native mixed-transaction legacy regression, before correction | 1 | One genuine matching-barrier failure | versioned-mixed-tx-red.log |
-| Native SeparatedNginxFirstByteTest, final correction | 0 | Six methods, 7.445s, no skips | versioned-final-green.log |
-| make test-no-crs-contract, initial integration | 0 | 421 tests, 181.889s, no skips | versioned-suite.log |
-| make test-no-crs-contract, final mixed-transaction correction | 0 | 421 tests, 179.669s, no skips | versioned-suite-final.log |
+| Native SeparatedNginxFirstByteTest, final correction | 0 | Six methods, no skips | versioned-final-green.log |
+| make test-no-crs-contract, initial integration | 0 | 421 tests, no skips | versioned-suite.log |
+| make test-no-crs-contract, final mixed-transaction correction | 0 | 421 tests, no skips | versioned-suite-final.log |
 | make check-documentation test-change-record-contract, initial | 2 | Change ID lacked filename suffix; both IDs corrected | versioned-docs.log |
 | make check-documentation test-change-record-contract, corrected | 0 | All documentation checks and four CR contract tests | versioned-docs-final.log |
 | AST parse of both changed Python files; git diff --check | 0 | Syntax and whitespace valid after final source correction | RTK command receipts |
 | Offline genuine AB proposed-regression.py, installed source | 0 | Both real records and schemas valid; three tests run, two proposal-only controls skipped | Same immutable inputs; native controls executed separately |
-| RTK-wrapped native make lint, frozen implementation on base1bfc | 0 | 604 executions in19 suites, no skips, 1246.181s; unchanged Python source/test hashes | checks/firstbyte_framework_lint_workingtree.* in the task analysis directory |
+| RTK-wrapped native make lint, frozen implementation on base1bfc | 0 | 604 executions in19 suites, no skips; unchanged Python source/test hashes | checks/firstbyte_framework_lint_workingtree.* in the task analysis directory |
 
 ## Security impact
 

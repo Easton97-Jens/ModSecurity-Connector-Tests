@@ -110,7 +110,7 @@ The combined current Framework contract suite also exited 0:
 rtk make test-no-crs-contract PYTHON="${FRAMEWORK_PYTHON}" FRAMEWORK_ROOT="${FRAMEWORK_ROOT}" CONNECTOR_ROOT="${FRAMEWORK_ROOT}" OUTPUT_ROOT="${FRAMEWORK_ROOT}" BUILD_ROOT="${VALIDATION_ROOT}/build" TMP_ROOT="${VALIDATION_ROOT}/tmp" LOG_ROOT="${VALIDATION_ROOT}/logs" MRTS_BUILD_ROOT="${VALIDATION_ROOT}/mrts" SOURCE_ROOT="${VALIDATION_ROOT}/source" EVIDENCE_ROOT="${VALIDATION_ROOT}/evidence" CI_ROOT="${FRAMEWORK_ROOT}/ci"
 ```
 
-It ran 410 tests in 165.181 seconds without FAIL, ERROR or SKIP markers.
+It ran 410 tests without FAIL, ERROR or SKIP markers.
 Its log SHA-256 is
 `076340b756dc78ea0c2b4a88c6174a1227ef2f1b0f409555f0b1a14980787739`.
 The separate 19-test runner invocation above directly covers this Phase-4

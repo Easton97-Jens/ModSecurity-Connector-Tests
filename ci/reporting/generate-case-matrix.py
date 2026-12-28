@@ -17,13 +17,13 @@ FRAMEWORK_ROOT = Path(__file__).resolve().parents[2]
 RUNNER_DIR = FRAMEWORK_ROOT / "tests" / "runners"
 LIB_DIR = FRAMEWORK_ROOT / "ci" / "lib"
 REPORTING_DIR = FRAMEWORK_ROOT / "ci" / "reporting"
-for path in (RUNNER_DIR, LIB_DIR, REPORTING_DIR):
+for path in (RUNNER_DIR, LIB_DIR, REPORTING_DIR, FRAMEWORK_ROOT / "connector_suite"):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
 from case_roots import all_report_case_files, infer_report_scope
 import coverage_summary_stamp
-from report_output_paths import (
+from modsecurity_connector_ci.lib.report_output_paths import (
     report_root_for as shared_report_root_for,
     resolve_allowed_output_root as shared_resolve_allowed_output_root,
     resolve_root,
@@ -62,6 +62,7 @@ CONNECTOR_REPORT_DIR = "reports/testing"
 GENERATED_DIR = "generated"
 LEGACY_FLAT_GENERATED_DIR = "docs/testing/generated"
 RUNTIME_SNAPSHOT_FILENAME = "runtime-validation-snapshot.json"
+RUNTIME_OBSERVATIONS_ENABLED = True
 OVERVIEW_FILENAME = "test-coverage-overview.md"
 ROOT_SUMMARY_FILENAME = "TEST-COVERAGE-SUMMARY.md"
 REPORT_ROOT = OUTPUT_ROOT / FRAMEWORK_REPORT_DIR
@@ -277,18 +278,21 @@ class ReportLayout:
     root_summary: Path | None
     generated_reports: dict[str, Path]
 
-    def write_generated(self, name: str, body: str) -> None:
+    def write_generated(self, name: str, body: str, *, german: bool = False) -> None:
         if name not in self.generated_reports:
             raise ValueError(f"unsupported generated report name: {name}")
-        self._write_known(self.generated_reports[name], body)
+        path = self.generated_reports[name]
+        self._write_known(path.with_name(generated_de_filename(path.name)) if german else path, body)
 
-    def write_overview(self, body: str) -> None:
-        self._write_known(self.overview, body)
+    def write_overview(self, body: str, *, german: bool = False) -> None:
+        path = self.overview
+        self._write_known(path.with_name(generated_de_filename(path.name)) if german else path, body)
 
-    def write_root_summary(self, body: str) -> None:
+    def write_root_summary(self, body: str, *, german: bool = False) -> None:
         if self.root_summary is None:
             return
-        self._write_known(self.root_summary, body)
+        path = self.root_summary
+        self._write_known(path.with_name(generated_de_filename(path.name)) if german else path, body)
 
     def _write_known(self, path: Path, body: str) -> None:
         if path not in self.allowed_outputs():
@@ -296,15 +300,17 @@ class ReportLayout:
         path.parent.mkdir(parents=True, exist_ok=True)
         rendered_body = REPORT_UTILS.portable_markdown_text(body) if REPORT_UTILS is not None else body
         text = "Generated file - do not edit manually.\n\n" + rendered_body.rstrip() + "\n"
-        if REPORT_UTILS is not None and path.name in GENERATED_REPORT_NAMES:
+        canonical_name = path.name.removesuffix(".de.md") + ".md" if path.name.endswith(".de.md") else path.name
+        if REPORT_UTILS is not None and canonical_name in GENERATED_REPORT_NAMES:
             generated_at = REPORT_UTILS.utc_now()
             metadata = REPORT_UTILS.build_metadata(
                 generated_by="framework:ci/reporting/generate-case-matrix.py",
                 make_target="generate-test-matrix",
                 connector_root=CONNECTOR_ROOT,
                 framework_root=FRAMEWORK_ROOT,
-                inputs=[IMPORT_STATUS, RUNTIME_SNAPSHOT],
+                inputs=([IMPORT_STATUS, RUNTIME_SNAPSHOT] if RUNTIME_OBSERVATIONS_ENABLED else [IMPORT_STATUS]),
                 generated_at=generated_at,
+                source_only=not RUNTIME_OBSERVATIONS_ENABLED,
             )
             metadata["output_name"] = path.name
             text = REPORT_UTILS.generated_markdown_text(rendered_body, metadata)
@@ -317,6 +323,7 @@ class ReportLayout:
         outputs = set(self.generated_reports.values()) | {self.overview}
         if self.root_summary is not None:
             outputs.add(self.root_summary)
+        outputs.update(path.with_name(generated_de_filename(path.name)) for path in tuple(outputs))
         return outputs
 
 
@@ -325,6 +332,7 @@ def resolve_allowed_output_root(output_root: str | Path | None) -> Path:
         output_root,
         framework_root=FRAMEWORK_ROOT,
         connector_root=CONNECTOR_ROOT,
+        allow_external=True,
     )
 
 
@@ -335,6 +343,7 @@ def report_root_for(output_root: Path) -> Path:
         connector_root=CONNECTOR_ROOT,
         framework_report_dir=FRAMEWORK_REPORT_DIR,
         connector_report_dir=CONNECTOR_REPORT_DIR,
+        allow_external=True,
     )
 
 
@@ -349,10 +358,11 @@ def build_safe_report_layout(output_root: Path, *, write_root_summary: bool = Tr
         )
         for name in GENERATED_REPORT_NAMES
     }
+    summary_root = FRAMEWORK_ROOT if output_root in {FRAMEWORK_ROOT, CONNECTOR_ROOT} else output_root
     root_summary = (
         resolve_under_root(
-            FRAMEWORK_ROOT,
-            FRAMEWORK_ROOT / ROOT_SUMMARY_FILENAME,
+            summary_root,
+            summary_root / ROOT_SUMMARY_FILENAME,
             label="framework coverage summary path",
         )
         if write_root_summary
@@ -431,6 +441,8 @@ def configure_paths(
 
 
 def load_json_dict(path: Path) -> dict:
+    if not RUNTIME_OBSERVATIONS_ENABLED:
+        return {}
     if not path.exists():
         return {}
     try:
@@ -1040,6 +1052,8 @@ def load_import_status() -> dict:
 
 
 def load_runtime_snapshot() -> dict:
+    if not RUNTIME_OBSERVATIONS_ENABLED:
+        return {}
     if not RUNTIME_SNAPSHOT.exists():
         return {}
     try:
@@ -1054,6 +1068,8 @@ def load_runtime_snapshot() -> dict:
 
 
 def report_doc(name: str) -> str:
+    if name == RUNTIME_SNAPSHOT_FILENAME and not RUNTIME_OBSERVATIONS_ENABLED:
+        return "<external-run>/reports/testing/" + RUNTIME_SNAPSHOT_FILENAME
     if REPORT_UTILS is not None and name.startswith("generated/"):
         try:
             rewritten = REPORT_UTILS.report_relpath_for_filename(Path(name).name).removeprefix("reports/testing/")
@@ -1168,7 +1184,7 @@ def render_gap_summary(cases: list[dict], import_status: dict) -> str:
     for key in ["connector_specific", "runtime_blocked", "mapped_only", "blocked"]:
         for item in import_status.get(key, []):
             if isinstance(item, dict):
-                rows.append(f"| {item.get('case') or item.get('source') or 'unknown'} | `framework:connector_suite/config/testing/import-status.json` | {key} | - | - | {item.get('source', 'unknown')} | {item.get('reason', '')} |")
+                rows.append(f"| {item.get('case') or item.get('source') or 'unknown'} | `framework:connector_suite/config/testing/import-status.json` | {key} | - | - | - | {item.get('source', 'unknown')} | {item.get('reason', '')} |")
     return "\n".join(rows)
 
 
@@ -1446,6 +1462,8 @@ def format_counter(counter: Counter) -> str:
 
 
 def render_mrts_source_summary_lines(cases: list[dict]) -> list[str]:
+    if not RUNTIME_OBSERVATIONS_ENABLED:
+        return []
     if not mrts_cases(cases):
         return []
     summary = mrts_source_summary(mrts_cases(cases))
@@ -3002,7 +3020,9 @@ def render_root_summary(
     haproxy_force_all_attempted = force_all_runtime_attempted_count(runtime_snapshot, "haproxy")
     runtime_executable_count = sum(1 for row in rt_rows if row["runtime_executable"] == "yes")
     force_all_executable_count = sum(1 for row in rt_rows if row["force_all_executable"] == "yes")
-    detail_docs = [OVERVIEW_FILENAME, *DETAIL_REPORT_DOCS, RUNTIME_SNAPSHOT_FILENAME]
+    detail_docs = [OVERVIEW_FILENAME, *DETAIL_REPORT_DOCS]
+    if RUNTIME_OBSERVATIONS_ENABLED:
+        detail_docs.append(RUNTIME_SNAPSHOT_FILENAME)
 
     lines = [
         "**Language:** English | [Deutsch](TEST-COVERAGE-SUMMARY.de.md)",
@@ -3168,7 +3188,9 @@ def render_overview(
     haproxy_force_all_attempted = force_all_runtime_attempted_count(runtime_snapshot, "haproxy")
     runtime_executable_count = sum(1 for row in rt_rows if row["runtime_executable"] == "yes")
     force_all_executable_count = sum(1 for row in rt_rows if row["force_all_executable"] == "yes")
-    detail_docs = [*DETAIL_REPORT_DOCS, RUNTIME_SNAPSHOT_FILENAME]
+    detail_docs = [*DETAIL_REPORT_DOCS]
+    if RUNTIME_OBSERVATIONS_ENABLED:
+        detail_docs.append(RUNTIME_SNAPSHOT_FILENAME)
 
     lines = [
         "**Language:** English | [Deutsch](test-coverage-overview.de.md)",
@@ -3266,7 +3288,111 @@ def render_overview(
     )
     return "\n".join(lines)
 
+def source_report_body(name: str, body: str, *, german: bool = False) -> str:
+    """Label source-derived tables without converting them into run evidence."""
+    body = body.replace("Verified runtime cases:", "Source declarations with runtime_verified=true:")
+    body = body.replace("Non-verified runtime cases:", "Source declarations without runtime_verified=true:")
+    if german:
+        replacements = {
+            "Generated Case Matrix": "Generierte Fallmatrix",
+            "Generated Coverage Summary": "Generierte Quellabdeckung",
+            "Generated XFAIL Summary": "Generierte XFAIL-Übersicht",
+            "Generated Former XFAIL Migration Summary": "Generierte Übersicht migrierter XFAIL-Fälle",
+            "Generated Connector Gap Summary": "Generierte Connector-Lückenübersicht",
+            "Generated Phase Coverage": "Generierte Phasenabdeckung",
+            "Total cases:": "Fallquellen insgesamt:",
+            "RESPONSE_BODY cases:": "Fälle mit RESPONSE_BODY:",
+            "Source declarations with runtime_verified=true:": "Quelldeklarationen mit runtime_verified=true:",
+            "Source declarations without runtime_verified=true:": "Quelldeklarationen ohne runtime_verified=true:",
+            "## By scope": "## Nach Umfang",
+            "## By source": "## Nach Quelle",
+            "## By status": "## Nach Quellstatus",
+            "## By variable/collection": "## Nach Variable/Sammlung",
+            "## By phase": "## Nach Phase",
+            "## Verification note": "## Hinweis zur Verifikation",
+            "Current XFAIL YAML cases:": "Aktuelle YAML-Fälle mit Quellstatus XFAIL:",
+            "Former XFAIL YAML cases tracked:": "Erfasste ehemalige XFAIL-Falldefinitionen:",
+            "Former XFAIL import manifest entries:": "Importmanifesteinträge ehemaliger XFAIL-Fälle:",
+            "## Current XFAIL Cases": "## Aktuelle XFAIL-Falldefinitionen",
+            "## Former XFAIL Cases": "## Ehemalige XFAIL-Falldefinitionen",
+            "No current XFAIL cases remain.": "Es verbleiben keine Falldefinitionen mit aktuellem Quellstatus XFAIL.",
+            "Generated summaries are reporting only and do not replace full runtime evidence from `make smoke-all`.": "Generierte Übersichten ersetzen keine vollständigen Laufzeitnachweise aus `make smoke-all`.",
+            "RESPONSE_BODY remains non-verified/non-promoted until stable full-smoke runtime evidence exists.": "RESPONSE_BODY bleibt ohne stabile vollständige Smoke-Laufzeitnachweise unverifiziert und nicht freigegeben.",
+            RESPONSE_BODY_EVIDENCE_NOTE: "RESPONSE_BODY bleibt unverifiziert und nicht freigegeben; historische begrenzte Stichproben und Pass-through-Zeilen belegen keine Unterstützung des ausgewählten Hosts.",
+        }
+        for original, translation in replacements.items():
+            body = body.replace(original, translation)
+        language = f"**Sprache:** [English]({name}) | Deutsch"
+        notice = "Quelldefinitionen und deklarierte Metadaten; keine aufgezeichneten Laufmessungen."
+    else:
+        language = f"**Language:** English | [Deutsch]({generated_de_filename(name)})"
+        notice = "Source definitions and declared metadata; no recorded runtime measurements."
+    return language + "\n\n> " + notice + "\n\n" + body
+
+
+def render_source_inventory(cases: list[dict], by_scope: Counter, by_phase: Counter, *,
+                            german: bool = False, root_summary: bool = False) -> str:
+    """Generate a source inventory without observed runtime or benchmark values."""
+    layout = active_report_layout()
+    destination = layout.root_summary if root_summary else layout.overview
+    if destination is None:
+        return ""
+    if german:
+        lines = [f"**Sprache:** [English]({destination.name}) | Deutsch", "",
+                 "# Inventar der ModSecurity-Testquellen", "",
+                 "Dieses generierte Inventar beschreibt die vorhandenen Falldefinitionen.",
+                 "Es enthält keine Messwerte, Laufresultate oder Produktionsfreigabe.",
+                 "Runtime-Berichte werden ausschließlich in einem ausdrücklich ausgewählten externen Laufverzeichnis erzeugt.",
+                 "", "## Falldefinitionen", f"- Definierte YAML-Fälle: {len(cases)}", "",
+                 "| Umfang | Falldefinitionen |", "| --- | ---: |"]
+    else:
+        lines = [f"**Language:** English | [Deutsch]({generated_de_filename(destination.name)})", "",
+                 "# ModSecurity Test Source Inventory", "",
+                 "This generated inventory describes the available case definitions.",
+                 "It contains no measurements, run results, or production acceptance.",
+                 "Runtime reports are generated only in an explicitly selected external run directory.",
+                 "", "## Case definitions", f"- Defined YAML cases: {len(cases)}", "",
+                 "| Scope | Case definitions |", "| --- | ---: |"]
+    lines.extend(f"| {scope} | {count} |" for scope, count in sorted(by_scope.items()))
+    lines.extend(["", "## Phasen" if german else "## Phases", "",
+                  "| Phase | Falldefinitionen |" if german else "| Phase | Case definitions |",
+                  "| --- | ---: |"])
+    lines.extend(f"| {phase} | {count} |" for phase, count in sorted(by_phase.items()))
+    lines.extend(["", "## Quelldetails" if german else "## Source details", ""])
+    for name in (CASE_MATRIX_REPORT, COVERAGE_SUMMARY_REPORT, XFAIL_SUMMARY_REPORT,
+                 CONNECTOR_GAP_SUMMARY_REPORT, PHASE_COVERAGE_REPORT):
+        target = layout.generated_reports[name]
+        if root_summary and layout.output_root != FRAMEWORK_ROOT:
+            target = FRAMEWORK_ROOT / FRAMEWORK_REPORT_DIR / GENERATED_DIR / GENERATED_REPORT_CATEGORIES[name] / name
+        if german:
+            target = target.with_name(generated_de_filename(target.name))
+        relative = os.path.relpath(target, destination.parent).replace(os.sep, "/")
+        lines.append(f"- [{target.name}]({relative})")
+    lines.extend(["", "`runtime_verified` und Statusfelder in Falldateien sind Quelldeklarationen, keine aktuelle Laufbeobachtung."
+                  if german else "`runtime_verified` and status fields in case files are source declarations, not current run observations.",
+                  "RESPONSE_BODY bleibt ohne die erforderlichen externen Nachweise unverifiziert und nicht freigegeben."
+                  if german else "RESPONSE_BODY remains non-verified and non-promoted without the required external evidence."])
+    return "\n".join(lines)
+
+
+def external_runtime_notice(name: str, *, german: bool = False) -> str:
+    if german:
+        return (f"**Sprache:** [English]({name}) | Deutsch\n\n"
+                "# Externe Laufartefakte\n\n"
+                "Messwerte und beobachtete Laufresultate werden außerhalb des Repositories gespeichert.\n"
+                "Den Matrixgenerator mit einer ausdrücklich ausgewählten privaten externen `--output-root` verwenden.\n"
+                "Die Runtime-Ausgabe benötigt dort ein vorhandenes privates Verzeichnis `reports/testing`.\n"
+                "Diese Quelldatei enthält keine Laufmessungen und belegt keine Hostabnahme.\n")
+    return (f"**Language:** English | [Deutsch]({generated_de_filename(name)})\n\n"
+            "# External run artifacts\n\n"
+            "Measurements and observed run results are stored outside the repository.\n"
+            "Run the matrix generator with an explicitly selected private external `--output-root`.\n"
+            "Runtime output requires an existing private `reports/testing` directory there.\n"
+            "This source file contains no run measurements and establishes no host acceptance.\n")
+
+
 def main(argv: list[str] | None = None) -> int:
+    global RUNTIME_OBSERVATIONS_ENABLED
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--framework-root", default=str(FRAMEWORK_ROOT))
     parser.add_argument("--connector-root", default=None)
@@ -3274,6 +3400,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skip-root-summary", action="store_true")
     args = parser.parse_args(argv)
     configure_paths(args.framework_root, args.connector_root, args.output_root, write_root_summary=not args.skip_root_summary)
+    RUNTIME_OBSERVATIONS_ENABLED = OUTPUT_ROOT not in {FRAMEWORK_ROOT, CONNECTOR_ROOT}
+    if not RUNTIME_OBSERVATIONS_ENABLED and RUNTIME_SNAPSHOT.exists():
+        raise ValueError("runtime snapshots belong in an explicit external run root, not in a source checkout")
     report_layout = active_report_layout()
     cleanup_legacy_framework_generated_reports()
 
@@ -3288,22 +3417,36 @@ def main(argv: list[str] | None = None) -> int:
     by_var = Counter(var for case in cases for var in case["variables"])
     response_body_count = sum(1 for case in cases if case["response_body"])
 
-    report_layout.write_generated(CASE_MATRIX_REPORT, render_case_matrix(cases))
-    report_layout.write_generated(COVERAGE_SUMMARY_REPORT, render_summary(cases, by_scope, by_status, by_runtime, by_phase, by_var, response_body_count))
-    report_layout.write_generated(XFAIL_SUMMARY_REPORT, render_xfail(cases, import_status))
-    report_layout.write_generated(CONNECTOR_GAP_SUMMARY_REPORT, render_gap_summary(cases, import_status))
-    report_layout.write_generated(PHASE_COVERAGE_REPORT, render_phase_coverage(cases))
-    report_layout.write_generated(RUNTIME_MATRIX_REPORT, render_runtime_matrix(cases, import_status, runtime_snapshot))
-    report_layout.write_generated(APACHE_RUNTIME_RESULTS_REPORT, render_connector_runtime_results(cases, runtime_snapshot, "apache"))
-    report_layout.write_generated(NGINX_RUNTIME_RESULTS_REPORT, render_connector_runtime_results(cases, runtime_snapshot, "nginx"))
-    report_layout.write_generated(HAPROXY_RUNTIME_RESULTS_REPORT, render_connector_runtime_results(cases, runtime_snapshot, "haproxy"))
-    report_layout.write_overview(
-        render_overview(cases, import_status, runtime_snapshot, by_scope, by_status, by_runtime, by_phase, by_var, response_body_count),
-    )
-    report_layout.write_root_summary(render_root_summary(cases, import_status, runtime_snapshot, by_scope, by_status, by_runtime, by_phase))
-    if report_layout.root_summary is not None:
-        # The English summary is regenerated here; its German companion is not.
-        coverage_summary_stamp.stamp_generated(report_layout.root_summary.parent)
+    source_reports = {
+        CASE_MATRIX_REPORT: render_case_matrix(cases),
+        COVERAGE_SUMMARY_REPORT: render_summary(cases, by_scope, by_status, by_runtime, by_phase, by_var, response_body_count),
+        XFAIL_SUMMARY_REPORT: render_xfail(cases, import_status),
+        CONNECTOR_GAP_SUMMARY_REPORT: render_gap_summary(cases, import_status),
+        PHASE_COVERAGE_REPORT: render_phase_coverage(cases),
+    }
+    for name, body in source_reports.items():
+        report_layout.write_generated(name, source_report_body(name, body))
+        report_layout.write_generated(name, source_report_body(name, body, german=True), german=True)
+    if RUNTIME_OBSERVATIONS_ENABLED:
+        report_layout.write_generated(RUNTIME_MATRIX_REPORT, render_runtime_matrix(cases, import_status, runtime_snapshot))
+        report_layout.write_generated(APACHE_RUNTIME_RESULTS_REPORT, render_connector_runtime_results(cases, runtime_snapshot, "apache"))
+        report_layout.write_generated(NGINX_RUNTIME_RESULTS_REPORT, render_connector_runtime_results(cases, runtime_snapshot, "nginx"))
+        report_layout.write_generated(HAPROXY_RUNTIME_RESULTS_REPORT, render_connector_runtime_results(cases, runtime_snapshot, "haproxy"))
+        report_layout.write_overview(
+            render_overview(cases, import_status, runtime_snapshot, by_scope, by_status, by_runtime, by_phase, by_var, response_body_count),
+        )
+        report_layout.write_root_summary(render_root_summary(cases, import_status, runtime_snapshot, by_scope, by_status, by_runtime, by_phase))
+    else:
+        for name in (RUNTIME_MATRIX_REPORT, APACHE_RUNTIME_RESULTS_REPORT,
+                     NGINX_RUNTIME_RESULTS_REPORT, HAPROXY_RUNTIME_RESULTS_REPORT):
+            report_layout.write_generated(name, external_runtime_notice(name))
+            report_layout.write_generated(name, external_runtime_notice(name, german=True), german=True)
+        for german in (False, True):
+            report_layout.write_overview(render_source_inventory(cases, by_scope, by_phase, german=german), german=german)
+            report_layout.write_root_summary(render_source_inventory(cases, by_scope, by_phase, german=german, root_summary=True), german=german)
+    if report_layout.root_summary is not None and not RUNTIME_OBSERVATIONS_ENABLED:
+        # Source-only summaries are generated as a pair; stamp their source inputs.
+        coverage_summary_stamp.stamp_generated(report_layout.root_summary.parent, generated_companion=True)
     normalize_localized_overview_report_links()
     return 0
 

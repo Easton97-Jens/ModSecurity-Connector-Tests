@@ -13,11 +13,11 @@ portable: false
 connector: nginx
 status: imported
 former_xfail: true
-former_xfail_reason: "Strict mode may abort the connection after headers are sent; current smoke schema asserts stable HTTP status and keeps this as NGINX-only former expected-failure evidence."
+former_xfail_reason: "Strict mode may abort the connection after headers are sent; the smoke schema asserts stable HTTP status and keeps this as a NGINX-only former expected-failure case definition."
 promoted_from_xfail_date: "2026-06-07"
 known_limitations:
   - The current smoke harness expects stable HTTP status codes; strict mode may abort after headers are sent.
-  - Normal runtime evidence now decides PASS/FAIL/BLOCKED/NOT_EXECUTABLE; strict abort still needs a dedicated empty-reply assertion.
+  - External runtime evidence determines PASS/FAIL/BLOCKED/NOT_EXECUTABLE; strict abort needs a dedicated empty-reply assertion.
 
 rules: |
   SecRuleEngine On

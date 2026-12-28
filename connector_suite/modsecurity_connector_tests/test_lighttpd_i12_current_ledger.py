@@ -1,6 +1,7 @@
 """Synthetic execution-index controls; these never qualify a real host case."""
 from modsecurity_test_framework.connector_context import connector_root, source_path, load_source
 import copy
+import io
 import json
 import os
 from pathlib import Path
@@ -21,6 +22,9 @@ with mock.patch.dict(os.environ, {"I12_TEST_ROOT": str(MODULE_EXTERNAL)}):
 
 class CurrentLedgerCoverageTests(unittest.TestCase):
     def setUp(self):
+        evidence_environment = mock.patch.dict(os.environ, {"I12_TEST_ROOT": str(C.Q.EXTERNAL_ROOT)})
+        evidence_environment.start()
+        self.addCleanup(evidence_environment.stop)
         directory = tempfile.TemporaryDirectory(
             prefix="lighttpd-current-ledger-control-", dir=C.Q.EXTERNAL_ROOT)
         self.addCleanup(directory.cleanup)
@@ -41,13 +45,34 @@ class CurrentLedgerCoverageTests(unittest.TestCase):
         self.index = {"schema": "lighttpd-i12-execution-index-v1", "reviewed_by": "root",
                       "independent_review": "Synthetic negative controls, never host proof.", "rows": [self.row]}
         self.path = self.root / "index.json"
+        self.baseline = self.root / "synthetic-external-baseline"
+        self.baseline.mkdir(mode=0o700)
+        for route in C.Q.ROUTES:
+            # Runtime-created input doubles, never retained historical evidence.
+            rows = []
+            if route == "lighttpd-stock-sidecar":
+                for identity in (self.identity, "I12::lighttpd-stock-sidecar::deny_header_marker_403",
+                                 "I12::lighttpd-stock-sidecar::log_only"):
+                    contract = C.Q.original_row(identity)
+                    rows.append({**contract, "status": None, "execution_observed": False,
+                                 "qualification_scope": None, "qualified_host_lifecycle_pass": False,
+                                 "qualified_full_case_pass": False})
+            common = {"schema": "lighttpd-i12-inherited-ledger-v1", "route": route,
+                      "synthetic_control": "Offline API input double; no historical credit or host proof."}
+            (self.baseline / (route + "-cases.json")).write_text(json.dumps({
+                **common, "rows": rows, "summary": {"unresolved_original_oracles": 0}}))
+            (self.baseline / (route + "-oracles.json")).write_text(json.dumps({
+                **common, "rows": []}))
 
     def save(self):
         self.path.write_text(json.dumps(self.index))
         return self.path
 
     def test_capture_is_executed_but_cannot_become_pass_or_resolve_oracle(self):
-        result = C.export([], {"synthetic": True}, self.root / "output", self.save())
+        with mock.patch.object(C.Q, "original_row", wraps=C.Q.original_row) as original:
+            result = C.export([], {"synthetic": True}, self.root / "output", self.save(),
+                              baseline_dir=self.baseline)
+        original.assert_any_call(self.identity, baseline_dir=self.baseline)
         summary = result["lighttpd-stock-sidecar"]
         self.assertEqual(summary["current_executed_original_ids"], 1)
         self.assertEqual(summary["current_unique_http_executions"], 1)
@@ -101,7 +126,8 @@ class CurrentLedgerCoverageTests(unittest.TestCase):
         copied.write_bytes(self.process.read_bytes())
         other["process_producers"] = [C.Q.reference(copied, "client_process")]
         self.index["rows"].append(other)
-        result = C.export([], {}, self.root / "output", self.save())["lighttpd-stock-sidecar"]
+        result = C.export([], {}, self.root / "output", self.save(),
+                          baseline_dir=self.baseline)["lighttpd-stock-sidecar"]
         self.assertEqual(result["current_executed_original_ids"], 2)
         self.assertEqual(result["current_unique_http_executions"], 1)
 
@@ -143,7 +169,7 @@ class CurrentLedgerCoverageTests(unittest.TestCase):
                        original_row_sha256=C.Q.original_row(identity)["original_row_sha256"],
                        process_producers=producers)
             self.index["rows"].append(row)
-        C.export([], {}, self.root / "grouped-output", self.save())
+        C.export([], {}, self.root / "grouped-output", self.save(), baseline_dir=self.baseline)
         result = json.loads((self.root / "grouped-output/lighttpd-stock-sidecar.json").read_text())
         self.assertEqual(result["summary"]["current_unique_http_executions"], 1)
         self.assertEqual(len(result["actual_executions"]), 1)
@@ -186,18 +212,19 @@ class CurrentLedgerCoverageTests(unittest.TestCase):
             "physical_transaction_review": "Synthetic packet remains incomplete.",
             "qualifier_source_sha256": C.Q.loaded_source_digests()}))
         destination = self.root / "partial-result"
-        result = C.Q.qualify(packet_path, oracle_path, review_path, destination)
+        result = C.Q.qualify(packet_path, oracle_path, review_path, destination, baseline_dir=self.baseline)
         saved = destination / "qualification.json"
-        self.assertEqual(C.current_result(saved)[0]["status"], "PARTIAL_HOST_MEASUREMENTS")
+        self.assertEqual(C.current_result(saved, baseline_dir=self.baseline)[0]["status"], "PARTIAL_HOST_MEASUREMENTS")
         result["status"] = "PASS"
         saved.write_text(json.dumps(result))
         with self.assertRaisesRegex(ValueError, "Saved status"):
-            C.current_result(saved)
+            C.current_result(saved, baseline_dir=self.baseline)
 
     def test_host_start_only_is_not_http_and_blocker_requires_source_evidence(self):
         self.row.update(status="HOST_START_ONLY", execution_observed=False,
                         execution_kind="host_start", process_producers=[])
-        result = C.export([], {}, self.root / "output", self.save())["lighttpd-stock-sidecar"]
+        result = C.export([], {}, self.root / "output", self.save(),
+                          baseline_dir=self.baseline)["lighttpd-stock-sidecar"]
         self.assertEqual(result["current_executed_original_ids"], 0)
         self.assertEqual(result["current_unique_http_executions"], 0)
         self.row.update(status="ENVIRONMENT_BLOCKED", capture_refs=[])
@@ -220,20 +247,45 @@ class CurrentLedgerCoverageTests(unittest.TestCase):
                 C.execution_inventory(path)
 
     def test_export_output_is_confined_and_rejects_traversal_and_symlink_parents(self):
+        with self.assertRaisesRegex(ValueError, "explicit external baseline"):
+            C.export([], {}, self.root / "missing-baseline")
+        argv = ["current_ledger.py", "--qualifications", "unused", "--revisions", "unused",
+                "--output", str(self.root / "missing-cli-baseline")]
+        with mock.patch("sys.argv", argv), mock.patch("sys.stderr", new_callable=io.StringIO):
+            with self.assertRaises(SystemExit) as caught:
+                C.main()
+        self.assertEqual(caught.exception.code, 2)
         outside = Path('/opt/i12-current-ledger-output-must-not-be-created')
-        with self.assertRaisesRegex(ValueError, "approved"):
-            C.export([], {}, outside)
+        with self.assertRaisesRegex(ValueError, "external"):
+            C.export([], {}, outside, baseline_dir=self.baseline)
         self.assertFalse(outside.exists())
         traversal = self.root / '..' / self.root.name / 'traversal-output'
-        with self.assertRaisesRegex(ValueError, "approved"):
-            C.export([], {}, traversal)
+        with self.assertRaisesRegex(ValueError, "external"):
+            C.export([], {}, traversal, baseline_dir=self.baseline)
         alias = self.root / 'alias'
         alias.symlink_to(self.root, target_is_directory=True)
         aliased = alias / 'output'
         with self.assertRaisesRegex(ValueError, "physical parents"):
-            C.export([], {}, aliased)
-        testing_output = C.Q.REPOSITORY / 'reports/testing/i12-output-guard-control'
-        self.assertEqual(C.export_output(testing_output), testing_output)
+            C.export([], {}, aliased, baseline_dir=self.baseline)
+        valid_output = self.root / 'fresh-external-output'
+        self.assertEqual(C.export_output(valid_output), valid_output)
+        for source_root in (C.Q.REPOSITORY, C.Q.test_root()):
+            with self.assertRaisesRegex(ValueError, "external"):
+                C.export_output(source_root / 'reports/testing/i12-output-guard-control')
+            with self.assertRaises(ValueError):
+                C.Q.external_baseline_directory(source_root)
+            for overlapping in (source_root, source_root.parent):
+                with mock.patch.object(C.Q, "EXTERNAL_ROOT", overlapping):
+                    with self.assertRaises(ValueError):
+                        C.export_output(overlapping / 'i12-output-guard-control')
+        normative = self.root / 'normative-is-not-historical-evidence'
+        normative.mkdir(mode=0o700)
+        contracts, _source_ref = C.Q.normative_contract_rows()
+        for suffix in ('cases', 'oracles'):
+            (normative / ('lighttpd-stock-sidecar-' + suffix + '.json')).write_text(json.dumps({
+                'schema': 'lighttpd-i12-acceptance-contracts-v1', 'rows': contracts}))
+        with self.assertRaisesRegex(ValueError, "Historical Cases/Oracle"):
+            C.route_export('lighttpd-stock-sidecar', {}, {}, baseline_dir=normative)
 
     def test_diagnostic_http_pass_does_not_claim_required_body_lifecycle(self):
         qualifier = {"full_lifecycle_qualified": True, "execution_observed": True, "outcome": "PASS",

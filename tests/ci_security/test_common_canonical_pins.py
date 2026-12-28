@@ -8,6 +8,8 @@ import tempfile
 import unittest
 import runpy
 
+from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
+
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOL = ROOT / "ci/tools/common_canonical_pins.py"
@@ -62,40 +64,71 @@ class DiagnosticSourceProvenanceTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.checker = runpy.run_path(str(ROOT / "ci/tools/check-common-versions.py"))
+        cls.contract = trusted_workflow_contract(
+            "sonarqube.yml", "contracts/private-diagnostics.py",
+            "2ec098ab2af477400c3d333659c751052c8bcb53eb99e91f468940da58f6a368", job_id="sonarqube", step_id="support-payload")
 
     def test_dedicated_source_owner_and_namespace_identity_are_distinct(self) -> None:
         checker = self.checker
         _lines, entries = checker["parse_common"](ROOT / "ci/lib/common.sh")
         names = set(checker["CI_DIAGNOSTIC_SOURCE_VARIABLES"])
         owners = [
-            item
-            for item in checker["COMPONENT_DEFINITIONS"]
+            item for item in checker["COMPONENT_DEFINITIONS"]
             if names.intersection(item.variables)
         ]
-        self.assertEqual(len(owners), 1)
-        self.assertEqual(set(owners[0].variables), names)
-        self.assertEqual(owners[0].update_policy, "manual_review")
+        # The immutable workflow role has no mutable common.sh component owner.
+        self.assertEqual(owners, [])
+        self.assertTrue(names.isdisjoint(entries))
         self.assertEqual(checker["_canonical_value_errors"](entries), [])
         values = checker["_canonical_pin_values"](ROOT / "ci/lib/common.sh")
-        self.assertNotIn("CI_SONAR_DIAGNOSTIC_REPOSITORY", values)
-        self.assertIn("CI_SONAR_DIAGNOSTIC_COMMIT", values)
-        self.assertIn("CI_SONAR_DIAGNOSTIC_SOURCE_REFERENCE", values)
+        self.assertFalse(any(name.startswith(("CI_SONAR_DIAGNOSTIC_", "CI_ACTION_SONARQUBE_SCAN_"))
+                             for name in values))
         self.assertIn("CI_ACTION_CHECKOUT_REPOSITORY", values)
+        contract = self.contract
+        self.assertEqual(contract.API_VERSION, 2)
+        self.assertEqual(contract.ACTION_PATH, ".github/workflows/sonar-trusted-runtime.yml")
+        self.assertEqual(contract.PARENT_REFERENCES, (contract.REFERENCE,))
+        self.assertEqual(contract.REFERENCE,
+                         contract.REPOSITORY + "/" + contract.ACTION_PATH + "@" + contract.COMMIT)
+        self.assertEqual(
+            contract.canonical_role({"repository": contract.REPOSITORY,
+                                     "workflow_path": contract.ACTION_PATH, "commit": contract.COMMIT}),
+            contract.REFERENCE)
+        self.assertEqual(contract.__file__, "canonical-workflow:sonarqube.yml:contracts/private-diagnostics.py")
 
     def test_source_tuple_corruption_and_unregistered_fields_fail(self) -> None:
-        from modsecurity_test_framework.sonar_diagnostics_contract import COMMIT
-
         checker = self.checker
+        contract = self.contract
+        role = {"repository": contract.REPOSITORY,
+                "workflow_path": contract.ACTION_PATH, "commit": contract.COMMIT}
+        for field,value in (("commit", "a" * 40),
+                            ("workflow_path", ".github/workflows/other-data.yml")):
+            with self.subTest(field=field):
+                altered = dict(role)
+                altered[field] = value
+                with self.assertRaisesRegex(ValueError, "reviewed immutable source"):
+                    contract.canonical_role(altered)
+        altered = dict(role)
+        altered["repository"] = "unreviewed/foreign"
+        with self.assertRaises(ValueError):
+            contract.canonical_role(altered)
+        with self.assertRaises(ValueError):
+            trusted_workflow_contract(
+                "sonarqube.yml", "contracts/private-diagnostics.py", "a" * 64,
+                job_id="sonarqube", step_id="support-payload")
+        with self.assertRaises(ValueError):
+            trusted_workflow_contract(
+                "sonarqube.yml", "contracts/other.py",
+                "2ec098ab2af477400c3d333659c751052c8bcb53eb99e91f468940da58f6a368",
+                job_id="sonarqube", step_id="support-payload")
         source = (ROOT / "ci/lib/common.sh").read_text(encoding="utf-8")
-        for old, new in (
-            (COMMIT, "a" * 40),
-            (".github/actions/sonar-private", ".github/actions/other-node"),
-        ):
-            with self.subTest(old=old):
-                self.assertIn(old, source)
-                lines = source.replace(old, new).splitlines()
-                entries = checker["parse_common_lines"](lines)
-                self.assertTrue(checker["canonical_contract_errors"](lines, entries))
+        # Reintroducing retired source fields is a negative fixture, never an alias.
+        for name,value in (("CI_SONAR_DIAGNOSTIC_REPOSITORY", contract.REPOSITORY),
+                           ("CI_SONAR_DIAGNOSTIC_ACTION_PATH", contract.ACTION_PATH),
+                           ("CI_SONAR_DIAGNOSTIC_COMMIT", contract.COMMIT)):
+            lines = source.splitlines() + [name + '="' + value + '"']
+            entries = checker["parse_common_lines"](lines)
+            self.assertTrue(checker["canonical_contract_errors"](lines, entries))
         lines = source.splitlines() + ['CI_SONAR_DIAGNOSTIC_VERSION="v1.0.0"']
         entries = checker["parse_common_lines"](lines)
         self.assertTrue(checker["canonical_contract_errors"](lines, entries))
@@ -109,23 +142,18 @@ class DiagnosticSourceProvenanceTest(unittest.TestCase):
             common.parent.mkdir(parents=True)
             common.write_bytes((ROOT / "ci/lib/common.sh").read_bytes())
             consumer = root / "ci/consumer.py"
-            consumer.write_text(
-                "project = 'Easton97-Jens/ModSecurity-test-Framework'\n",
-                encoding="utf-8",
-            )
+            namespace = "project = " + repr(self.contract.REPOSITORY) + "\n"
+            consumer.write_text(namespace, encoding="utf-8")
             self.assertEqual(checker["active_consumer_pin_literals"](common, root), [])
-            for name in (
-                "CI_SONAR_DIAGNOSTIC_SOURCE_REFERENCE",
-                "CI_SONAR_DIAGNOSTIC_COMMIT",
-                "CI_ACTION_CHECKOUT_REPOSITORY",
-            ):
+            candidates = {
+                "executable-reference": values["CI_ACTION_CHECKOUT_REPOSITORY"] + "@" + values["CI_ACTION_CHECKOUT_COMMIT"],
+                "commit": values["CI_ACTION_CHECKOUT_COMMIT"],
+                "repository": values["CI_ACTION_CHECKOUT_REPOSITORY"],
+            }
+            for name,value in candidates.items():
                 with self.subTest(name=name):
-                    consumer.write_text(
-                        "value = " + repr(values[name]) + "\n", encoding="utf-8"
-                    )
-                    self.assertTrue(
-                        checker["active_consumer_pin_literals"](common, root)
-                    )
+                    consumer.write_text(namespace + "value = " + repr(value) + "\n", encoding="utf-8")
+                    self.assertTrue(checker["active_consumer_pin_literals"](common, root))
 
 
 if __name__ == "__main__":

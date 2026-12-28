@@ -97,7 +97,7 @@ PYTHONNOUSERSITE=1
 | `-m unittest -v modsecurity_connector_tests.test_nginx_request_mapper_status` vor Korrektur | 1 | Ursprüngliche Authority-Deklarations-/Typfehler; Ran0tests |
 | Gleiches Modul nach Korrektur | 0 | Alle5Methoden PASS |
 | Natives `python_child` für jeden der fünf exakten Methodenselektoren, mit `CC='cc -DNGX_HTTP_V3=1'`, dann `=0` | je0 | Je Konfiguration:5Methoden,10Unterfälle,0Skips,0erwartete Fehler;14Probes |
-| `-m unittest -v` mit Extraktion, Headeriteration und vier Mapper-Adoptionsselektoren | 0 | Alle11Methoden PASS;28.336s |
+| `-m unittest -v` mit Extraktion, Headeriteration und vier Mapper-Adoptionsselektoren | 0 | Alle11Methoden PASS |
 | `connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --apply`, dann `--check` | je0 | Bestehende Bindungen VERIFIED; kein Inventar-Digestfeld geändert |
 | `connector_suite/modsecurity_connector_ci/tools/update-test-archive.py`, dann `--check` | je0 | Archiv generiert und verifiziert |
 | `connector_suite/modsecurity_connector_ci/tools/build-migration-map.py` | 0 | Baseline/Map nativ generiert; Zählungen und1993IDs erhalten |
@@ -205,7 +205,7 @@ Branch-/Worktree-/Evidenzlöschung angefordert.
 
 Frische Vorbereitungsprüfungen nach Basisauflösung bestanden: alle fünf Methoden
 in beiden V3-Modi (14 beobachtete Probe-Rückgaben und zehn benannte Unterfälle
-je Modus; keine Skips), elf angrenzende Methoden (28.133s), Generator-Check-Modi,
+je Modus; keine Skips), elf angrenzende Methoden, Generator-Check-Modi,
 100-Fälle-Admission, Dokumentation (360 Sprachpaare, 2167 Pfade), vier kanonische
 Pinprüfungen und redigierter Gitleaks auf dem finalen Sechs-Pfade-Diff. Eine
 erste Recordprüfung lehnte die neue Zwischenstandsüberschrift auf Ebene zwei

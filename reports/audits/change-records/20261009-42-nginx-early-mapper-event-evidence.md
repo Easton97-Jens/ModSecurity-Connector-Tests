@@ -65,7 +65,7 @@ and one sealed-bundle error at the old URI equality check (log SHA-256
 `2e09cc8e7a1c714aa0ae52ca7c7c29b490561404959a7d71be9b25c4af8c71b5`).
 Focused GREEN: 30 tests passed (log SHA-256
 `df74f19ecb390bc8010ead80d08e78c175943f899efc6123d49d8d9dfab873ed`).
-The complete no-CRS contract suite passed 405 tests in 163.603 seconds (log
+The complete no-CRS contract suite passed 405 tests (log
 SHA-256 `a52e74f27d55a938adc4cd89e73964ee4a2021ac1bbf16e07b31b143cd417e8d`).
 `make check-documentation` passed. The first broad `make lint` attempt stopped
 with exit 2 at the repository-root guard because an ambient `FRAMEWORK_ROOT`

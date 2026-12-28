@@ -17,7 +17,7 @@ ORACLES = load_source(SOURCE)
 
 class SourceOracleTests(unittest.TestCase):
     def setUp(self):
-        ledger = json.loads((source_path('reports/audits/apache-i12-20261015/case-ledger.json', root=ROOT)).read_text())
+        ledger = json.loads((source_path('config/testing/apache-i12-acceptance-contracts.json', root=ROOT)).read_text())
         self.inventory, self.plan, self.old = {'rows': []}, {'rows': []}, {'oracle_matrix': []}
         for original in ledger['rows']:
             contract = original['selected_requirement']

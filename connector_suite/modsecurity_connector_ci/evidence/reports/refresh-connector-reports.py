@@ -291,7 +291,7 @@ def prune_retired_markdown_rows(path: Path) -> bool:
 def prune_retired_freshness_report(connector_root: Path) -> bool:
     """Refresh the retained freshness view without invoking runtime producers."""
 
-    add_safe_roots(connector_root, connector_root / REPORT_DIR)
+    add_safe_roots(connector_root, runtime_report_path(connector_root, REPORT_DIR))
     json_path = safe_existing_file(report_path(connector_root, "report_freshness", "json"))
     if json_path is None:
         return False
@@ -428,7 +428,7 @@ def verified_commands_path(build_root: Path, connector_root: Path) -> Path:
 
 
 def make_catalog(connector_root: Path, framework_root: Path, build_root: Path, native_root: Path, python: str) -> list[ReportSpec]:
-    report_dir = connector_root / REPORT_DIR
+    report_dir = runtime_report_path(connector_root, REPORT_DIR)
     default_verified_run_root = Path.home() / ".cache" / "ModSecurity-conector" / "verified"
     verified_run_root = Path(os.environ.get("VERIFIED_RUN_ROOT", default_verified_run_root))
     component_cache_root = Path(
@@ -478,7 +478,7 @@ def make_catalog(connector_root: Path, framework_root: Path, build_root: Path, n
                 f"PYTHON={python}",
                 f"FRAMEWORK_ROOT={framework_root}",
                 f"CONNECTOR_ROOT={connector_root}",
-                f"OUTPUT_ROOT={connector_root}",
+                f"OUTPUT_ROOT={runtime_output_root()}",
                 "SKIP_ROOT_SUMMARY=1",
             ),
             requires_runtime=True,
@@ -611,7 +611,7 @@ def make_catalog(connector_root: Path, framework_root: Path, build_root: Path, n
                 "--framework-root",
                 str(framework_root),
                 "--output-root",
-                str(connector_root),
+                str(runtime_output_root()),
                 "--full-runtime-matrix",
                 str(report_path(connector_root, "full_runtime_matrix", "json")),
             ),
@@ -637,7 +637,7 @@ def make_catalog(connector_root: Path, framework_root: Path, build_root: Path, n
                 "--framework-root",
                 str(framework_root),
                 "--output-root",
-                str(connector_root),
+                str(runtime_output_root()),
                 "--connector-work-queue",
                 str(report_path(connector_root, "connector_work_queue", "json")),
                 "--phase-coverage",
@@ -668,7 +668,7 @@ def make_catalog(connector_root: Path, framework_root: Path, build_root: Path, n
                 "--native-root",
                 str(native_root),
                 "--output-root",
-                str(connector_root),
+                str(runtime_output_root()),
             ),
             requires_native_mrts=True,
             optional=True,
@@ -962,8 +962,7 @@ def resolve_input(raw: str, connector_root: Path, framework_root: Path, build_ro
 
 
 def resolve_output(raw: str, connector_root: Path) -> Path:
-    path = Path(raw)
-    return path if path.is_absolute() else connector_root / path
+    return runtime_report_path(connector_root, raw)
 
 
 SPEC_PRIMARY_OUTPUT_KEYS: dict[str, set[str]] = {
@@ -1101,7 +1100,7 @@ def retain_existing_output(
         german = german_markdown_companion(path)
         if german and german.is_file():
             mark_retained_markdown(german, status, reason)
-    print(f"refresh-connector-reports: retained historical output {path.relative_to(connector_root)}")
+    print(f"refresh-connector-reports: retained historical output {relative_report_path(path, connector_root)}")
     return True
 
 
@@ -2228,7 +2227,7 @@ def report_index_link_path(
     if not german or not output_path.endswith(".md") or connector_root is None:
         return output_path
     companion = output_path.removesuffix(".md") + GERMAN_MARKDOWN_SUFFIX
-    return companion if (connector_root / companion).is_file() else output_path
+    return companion if runtime_report_path(connector_root, companion).is_file() else output_path
 
 
 def report_index_row(
@@ -2305,18 +2304,19 @@ def render_report_index_md(
 
 def cleanup_legacy_flat_reports(connector_root: Path) -> list[str]:
     removed: list[str] = []
-    report_dir = connector_root / REPORT_DIR
+    report_dir = runtime_report_path(connector_root, REPORT_DIR)
     for filename in sorted(FILENAME_TO_KEY):
         path = report_dir / filename
         if not path.is_file():
             continue
         path.unlink()
-        removed.append(str(path.relative_to(connector_root)))
+        removed.append(str(relative_report_path(path, connector_root)))
     return removed
 
 
 def refresh_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--output-root", default=None, help="existing private external runtime report root; otherwise EVIDENCE_ROOT")
     parser.add_argument("--connector-root", default=".")
     parser.add_argument("--framework-root", default=None)
     parser.add_argument("--build-root", default=os.environ.get("BUILD_ROOT"))
@@ -2348,7 +2348,7 @@ def refresh_roots(args: argparse.Namespace) -> tuple[Path, Path, Path, Path, Pat
     else:
         build_root = build_root.resolve()
         native_root = native_root.resolve()
-    report_dir = connector_root / REPORT_DIR
+    report_dir = runtime_report_path(connector_root, REPORT_DIR)
     add_safe_roots(connector_root, framework_root, build_root, native_root, report_dir)
     add_report_roots(report_dir)
     return connector_root, framework_root, build_root, native_root, report_dir
@@ -2370,7 +2370,7 @@ def render_index_only(connector_root: Path) -> int:
             manifest_md_path.with_name(manifest_md_path.name.removesuffix(".md") + GERMAN_MARKDOWN_SUFFIX)
         )
     prune_retired_freshness_report(connector_root)
-    index_root = connector_root / "reports/testing"
+    index_root = runtime_report_path(connector_root, "reports/testing")
     write_text_file(index_root / "README.md", render_report_index_md(manifest, connector_root=connector_root))
     write_text_file(index_root / "README.de.md", render_report_index_md(manifest, german=True, connector_root=connector_root))
     print(f"refresh-connector-reports: rendered indexes from {manifest_path}")
@@ -2512,7 +2512,7 @@ def refresh_governance_reports(
     md_path = report_path_from_root(report_dir, "report_refresh_manifest", "md")
     write_text_file(json_path, generated_json_text(manifest, metadata))
     write_text_file(md_path, generated_markdown_text(render_manifest_md(manifest), metadata))
-    index_root = connector_root / "reports/testing"
+    index_root = runtime_report_path(connector_root, "reports/testing")
     write_text_file(index_root / "README.md", render_report_index_md(manifest, connector_root=connector_root))
     write_text_file(index_root / "README.de.md", render_report_index_md(manifest, german=True, connector_root=connector_root))
     removed_legacy = cleanup_legacy_flat_reports(connector_root)
@@ -2520,7 +2520,7 @@ def refresh_governance_reports(
         print("refresh-connector-reports: removed legacy flat reports: " + ", ".join(removed_legacy))
     sanitized_paths = sanitize_generated_markdown_tree(report_dir)
     if sanitized_paths:
-        print("refresh-connector-reports: normalized portable Markdown paths: " + ", ".join(str(path.relative_to(connector_root)) for path in sanitized_paths))
+        print("refresh-connector-reports: normalized portable Markdown paths: " + ", ".join(str(relative_report_path(path, connector_root)) for path in sanitized_paths))
     print(f"refresh-connector-reports: manifest={md_path}")
     return md_path
 
@@ -2682,7 +2682,7 @@ def bounded_smoke_report_status(reports: list[dict[str, Any]], run_id: str) -> i
 
 
 def bounded_smoke_snapshot_path(connector_root: Path) -> Path:
-    return connector_root / "reports/testing/runtime-validation-snapshot.json"
+    return runtime_report_path(connector_root, "reports/testing/runtime-validation-snapshot.json")
 
 
 def validate_bounded_smoke_snapshot(connector_root: Path, receipt: dict[str, Any], started_at_ns: int) -> None:
@@ -2722,7 +2722,7 @@ def refresh_bounded_smoke(connector_root: Path, framework_root: Path, build_root
     receipt = validate_bounded_smoke_inputs(connector_root, framework_root, build_root, variant, env)
     command = [sys.executable, str(framework_root / "ci/reporting/update-runtime-snapshot.py"),
                "--framework-root", str(framework_root), "--connector-root", str(connector_root),
-               "--output-root", str(connector_root), "--build-root", str(build_root),
+               "--output-root", str(runtime_output_root()), "--build-root", str(build_root),
                "--apache-exit-code", "0", "--nginx-exit-code", "0",
                "--apache-command", command_label,
                "--nginx-command", command_label]
@@ -2754,6 +2754,11 @@ def refresh_bounded_smoke(connector_root: Path, framework_root: Path, build_root
     return status
 
 
+from modsecurity_connector_ci.lib.generated_report_utils import runtime_report_path, relative_report_path, runtime_report_root, runtime_report_sources
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint, runtime_output_root, runtime_output_path, runtime_input_roots, resolve_output_dir
+
+
+@runtime_report_entrypoint
 def main() -> int:
     args = refresh_arguments()
     if args.profile == "bounded-smoke":

@@ -118,7 +118,7 @@ installation was performed for the configured Python-version mismatch.
 | Command or procedure | Result | External evidence |
 | --- | --- | --- |
 | Four unchanged NGINX H2 regression cases, before patch | 4 FAIL; native abort immediate, reset delayed until held-peer timeout | `h2/baseline-and-diagnosis.json` |
-| Independent raw TLS H2 frame experiment, with/without PING | Delayed unpatched RST; PING triggers queued output; patched no-PING RST about 0.015 seconds with healthy peer/follow-up | `h2/diagnosis.md` |
+| Independent raw TLS H2 frame experiment, with/without PING | Delayed unpatched RST; PING triggers queued output; patched no-PING RST with healthy peer/follow-up | `h2/diagnosis.md` |
 | Native fresh patched NGINX H2 and H3 builds | PASS; exact source/archive/patch identity retained | `h2/targeted-before-after.json` |
 | Same four H2 regression cases after patch | 4 PASS; all original reset/isolation assertions retained | `h2/targeted-before-after.json` |
 | Eight existing H2/H3 adjacent host cases | 8 PASS on fresh H3-capable build; owned cleanup verified | `h2/targeted-before-after.json` |

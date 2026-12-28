@@ -17,6 +17,11 @@ from typing import Any
 from modsecurity_connector_ci.lib.best_effort_evidence_readers import read_json_object as read_json, read_jsonl_objects as read_jsonl
 from modsecurity_connector_ci.lib.generated_report_utils import DATA_SOURCE_POLICY, GENERATED_REPORTS, build_metadata, current_verified_run_id, generated_json_text, generated_markdown_text, git_sha, report_path, sha256_file, utc_now
 from modsecurity_connector_ci.lib.runtime_path_utils import WORKER_BLOCKED_REASON, canonical_project_roots, ensure_safe_runtime_directory, ensure_safe_writable_runtime_paths, is_under_root_home, open_runtime_artifact_parent, read_runtime_artifact_text, require_regular_runtime_artifact, runtime_artifact_path, runtime_path_rows, verified_runtime_paths, write_runtime_artifact_text_atomic
+from modsecurity_connector_ci.lib.generated_report_utils import (
+    generated_root as report_generated_root, previous_runtime_report_run_id,
+    runtime_report_root, runtime_report_scope, runtime_report_sources,
+)
+from modsecurity_connector_ci.lib.report_path_safety import _external_guard, write_text_file
 from modsecurity_connector_ci.lib.verified_run_id import VerifiedRunIdError, validate_verified_run_id
 from modsecurity_connector_ci.lib.verified_full_matrix_receipt import AggregateReceiptError, aggregate_receipt_path, full_matrix_aggregate_receipt_record, seal_full_matrix_aggregate_receipt_record, validate_full_matrix_aggregate_receipt
 
@@ -472,7 +477,7 @@ def aggregate_receipt_manifest_record(
 
 
 def generated_output_records(connector_root: Path) -> list[dict[str, Any]]:
-    generated_root = connector_root / "reports/testing/generated"
+    generated_root = report_generated_root(connector_root)
     if not generated_root.is_dir():
         return []
     return [
@@ -1705,6 +1710,10 @@ def write_verified_manifest(
     payload["input_status"] = metadata.get("input_status", "unknown")
     json_path = report_path(connector_root, "verified_run_manifest", "json")
     md_path = report_path(connector_root, "verified_run_manifest", "md")
+    if runtime_report_root() is not None:
+        write_text_file(json_path, generated_json_text(payload, metadata))
+        write_text_file(md_path, generated_markdown_text(render_markdown(payload), metadata))
+        return
     json_path.parent.mkdir(parents=True, exist_ok=True)
     json_path.write_text(generated_json_text(payload, metadata), encoding="utf-8")
     md_path.write_text(generated_markdown_text(render_markdown(payload), metadata), encoding="utf-8")
@@ -1742,6 +1751,7 @@ def build_argument_parser() -> argparse.ArgumentParser:
     parser.add_argument("--connector-root", default=".")
     parser.add_argument("--framework-root", default=None)
     parser.add_argument("--build-root", default=os.environ.get("BUILD_ROOT"))
+    parser.add_argument("--output-root", default=None, help="existing private external runtime report root")
     parser.add_argument(
         "--phase",
         choices=(
@@ -1800,6 +1810,17 @@ def restore_current_verified_run_id(args: argparse.Namespace, current_run_file: 
     }
     if os.environ.get("VERIFIED_RUN_ID") or args.phase not in append_phases:
         return
+    selected_report_root = runtime_report_root()
+    if selected_report_root is not None:
+        sources = runtime_report_sources()
+        if sources is None:
+            raise ValueError("runtime report source identities are unavailable")
+        previous = previous_runtime_report_run_id(
+            selected_report_root, connector_root=sources[0], framework_root=sources[1]
+        )
+        if previous:
+            os.environ["VERIFIED_RUN_ID"] = previous
+            return
     # Validate directory ownership before accessing even the marker's metadata.
     # Keep a no-follow parent descriptor and nonblocking leaf open so a swapped
     # FIFO cannot block between path validation and the descriptor checks.
@@ -1942,7 +1963,10 @@ def prepare_verified_run_context(
     pending_run_id = initial_verified_run_id(parser)
     initial_runtime_paths = runtime_paths(dict(os.environ), build_root, pending_run_id)
     current_run_file = Path(initial_runtime_paths["VERIFIED_RUNS_ROOT"]) / "current-run-id"
-    restore_current_verified_run_id(args, current_run_file)
+    try:
+        restore_current_verified_run_id(args, current_run_file)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     verified_run_id = current_verified_run_id_or_error(parser, connector_root)
     os.environ["VERIFIED_RUN_ID"] = verified_run_id
     started_at = utc_now()
@@ -2401,32 +2425,43 @@ def finish_verified_run(
 def main() -> int:
     parser = build_argument_parser()
     args = parser.parse_args()
-    context = prepare_verified_run_context(parser, args)
-    plan = selected_command_plan(parser, args, context.timeout_budgets)
-    existing_payload, command_records, run_started_at = existing_command_state(context, args)
-    if args.manifest_only:
-        return rewrite_manifest_only(
+    connector_root, framework_root = canonical_roots_from_arguments(parser, args)
+    selected = (args.output_root if args.output_root is not None else
+                os.environ.get("RUNTIME_REPORT_OUTPUT_ROOT") or os.environ.get("EVIDENCE_ROOT"))
+    try:
+        if not selected:
+            raise ValueError("verified report runs require an explicit external report root")
+        report_root = _external_guard(selected, connector_root, framework_root)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    # ID restoration/validation happens before directories or runmarkers change.
+    with runtime_report_scope(report_root, connector_root, framework_root):
+        context = prepare_verified_run_context(parser, args)
+        plan = selected_command_plan(parser, args, context.timeout_budgets)
+        existing_payload, command_records, run_started_at = existing_command_state(context, args)
+        if args.manifest_only:
+            return rewrite_manifest_only(
+                args,
+                context,
+                existing_payload,
+                command_records,
+                run_started_at,
+            )
+        write_initial_run_artifacts(args, context, command_records, run_started_at)
+        aggregate_receipt_failed = execute_command_plan(
+            plan,
+            args=args,
+            context=context,
+            command_records=command_records,
+            run_started_at=run_started_at,
+        )
+        return finish_verified_run(
             args,
             context,
-            existing_payload,
             command_records,
             run_started_at,
+            aggregate_receipt_failed,
         )
-    write_initial_run_artifacts(args, context, command_records, run_started_at)
-    aggregate_receipt_failed = execute_command_plan(
-        plan,
-        args=args,
-        context=context,
-        command_records=command_records,
-        run_started_at=run_started_at,
-    )
-    return finish_verified_run(
-        args,
-        context,
-        command_records,
-        run_started_at,
-        aggregate_receipt_failed,
-    )
 
 if __name__ == "__main__":
     raise SystemExit(main())

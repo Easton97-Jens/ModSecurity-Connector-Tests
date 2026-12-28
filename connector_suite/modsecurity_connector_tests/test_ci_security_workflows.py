@@ -14,7 +14,12 @@ from hashlib import sha256
 from pathlib import Path
 
 import yaml
-from modsecurity_test_framework.sonar_diagnostics_contract import PARENT_REFERENCES as SONAR_PARENT_REFERENCES, scanner_allowed
+from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
+_SONAR_POLICY = trusted_workflow_contract(
+    "sonarqube.yml", "contracts/private-diagnostics.py",
+    "2ec098ab2af477400c3d333659c751052c8bcb53eb99e91f468940da58f6a368", job_id="sonarqube", step_id="support-payload")
+SONAR_PARENT_REFERENCES = _SONAR_POLICY.PARENT_REFERENCES
+scanner_allowed = _SONAR_POLICY.scanner_allowed
 from modsecurity_test_framework.workflow_sources import (
     WorkflowSourceError, expand_workflow_source, read_connector_workflow,
 )

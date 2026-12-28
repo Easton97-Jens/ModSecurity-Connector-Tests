@@ -80,7 +80,7 @@ externe Ausgabe-/Temp-Roots. Run: `pr348-test-migration-20261101.GnuEMR`.
 | Bestehendes Compilermodul vor Erwartungskorrektur | 1 | 20 bestanden, zwei veraltete Vertragsfehler | Gleicher Run, Befehlsnachweis des Koordinators |
 | `make check-apache-common-adoption ON_DEMAND_TESTS=1` vor Goldenwert-Korrektur | 2 | 21 bestanden, ein veralteter Goldenwert-Fehler | Gleicher Run, Befehlsnachweis des Koordinators |
 | Bestehendes Compilermodul plus acht echte Target-Kontrollen | 0 | Alle 22 Methoden; vier gültige Targets akzeptiert, vier ungültige Namen/Variable abgelehnt | `compiler-followup/compiler-tests-validation.md` enthält vollständigen expliziten Aufruf |
-| Kombinierte bestehende Compiler-/Apache-Module über `python -m unittest` | 0 | 44 Methoden bestanden, 27.660s | Gleicher Run, Befehlsnachweis des Koordinators |
+| Kombinierte bestehende Compiler-/Apache-Module über `python -m unittest` | 0 | 44 Methoden bestanden | Gleicher Run, Befehlsnachweis des Koordinators |
 | `make check-apache-common-adoption ON_DEMAND_TESTS=1` mit diesem Framework | 0 | Natives Target nach Korrektur bestanden | Gleicher Run, Befehlsnachweis des Koordinators |
 | Native Bindungs-/Archiv-/Map-Generierung und Prüfungen | 0 | Eine bestehende Bindung aktualisiert; Zahlen/IDs erhalten | Gleicher Run, Befehlsnachweis des Koordinators |
 | `python -m modsecurity_test_framework.connector --check` | 0 | Öffentliches Inventar zugelassen; keine Testausführung | Gleicher Run, Befehlsnachweis des Koordinators |
@@ -152,8 +152,7 @@ Hostkampagne ist erforderlich. Alle Nachweise des ersten Heads oben bleiben
 historisch; abgestimmte lokale Prüfungen und frische headgenaue Hosted-CI/Sonar
 sind vor Integration/Pinning erforderlich.
 
-Frische abgestimmte lokale Validierung bestanden: alle 44 bestehenden Methoden
-in 26.138s, Bindungs-/Archiv-/Map-Prüfungen, öffentliche Admission
+Frische abgestimmte lokale Validierung bestanden: alle 44 bestehenden Methoden, Bindungs-/Archiv-/Map-Prüfungen, öffentliche Admission
 (Inventar-SHA-256 `147ebacc795c634bd9d4b21cfbcd408e635dd55de8b757be2671d3b056ac1cb8`),
 354 zweisprachige Prüfungen, 2159 Pfadreferenzprüfungen ohne alte Pfade,
 Links/Record-Vertrag und alle vier kanonischen Pin-Prüfungen. Jeder Befehl endete

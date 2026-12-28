@@ -96,7 +96,7 @@ PYTHONNOUSERSITE=1
 | `-m unittest -v modsecurity_connector_tests.test_nginx_request_mapper_status` before repair | 1 | Original authority declaration/type compile errors; Ran0tests |
 | Same module after repair | 0 | All5methods PASS |
 | Native `python_child` for each of the five exact method selectors, with `CC='cc -DNGX_HTTP_V3=1'` and then `=0` | 0 each | Each configuration:5methods,10subtests,0skips,0expected failures;14probes |
-| `-m unittest -v` with extraction, header iteration and four focused mapper-adoption selectors | 0 | All11methods PASS;28.336s |
+| `-m unittest -v` with extraction, header iteration and four focused mapper-adoption selectors | 0 | All11methods PASS |
 | `connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --apply`, then `--check` | 0 each | Existing bindings VERIFIED; no inventory digest slots changed |
 | `connector_suite/modsecurity_connector_ci/tools/update-test-archive.py`, then `--check` | 0 each | Archive regenerated and verified |
 | `connector_suite/modsecurity_connector_ci/tools/build-migration-map.py` | 0 | Native baseline/map regenerated; counts and1993IDs preserved |
@@ -200,7 +200,7 @@ qualification. MRTS is unchanged; no branch/worktree/evidence deletion requested
 
 Fresh preparation checks after base resolution passed: all five methods in both
 V3 modes (14 observed probe returns and ten named subcases per mode; no skips),
-eleven adjacent methods (28.133s), generator check modes, 100-case admission,
+eleven adjacent methods, generator check modes, 100-case admission,
 documentation (360 language pairs, 2167 paths), four canonical pin checks and
 redacted Gitleaks on the six-path final diff. An initial record check rejected
 the new level-two checkpoint heading; changing only its heading level to the

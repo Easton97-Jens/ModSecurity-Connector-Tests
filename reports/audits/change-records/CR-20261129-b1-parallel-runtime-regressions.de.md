@@ -52,9 +52,9 @@ Die fokussierten Tests verwendeten explizite Werte für `TEST_ROOT`, `CONNECTOR_
 
 | Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
 | --- | --- | --- | --- |
-| `python -P -m unittest -v modsecurity_connector_tests.test_runtime_parallel_transactions` mit dem oben beschriebenen expliziten Kontext | 0 | 1 Test in 18,599 Sekunden bestanden; tatsächliche native Quellen mit Warnungen als Fehler kompiliert | Externer B1-Aufgabenausgabepfad |
-| Fünf angepasste C-Fixture-Module, saubere Parent-Basis `252991a5` | 0 | 43 Tests in 76,394 Sekunden bestanden | Externer B1-Aufgabenausgabepfad |
-| Fünf angepasste C-Fixture-Module, B1-Kandidat | 0 | 43 Tests in 59,720 Sekunden bestanden; letzte Korrektur des nativen Hilfsmoduls bestand 5 Tests in 5,408 Sekunden | Externer B1-Aufgabenausgabepfad |
+| `python -P -m unittest -v modsecurity_connector_tests.test_runtime_parallel_transactions` mit dem oben beschriebenen expliziten Kontext | 0 | 1 Test bestanden; tatsächliche native Quellen mit Warnungen als Fehler kompiliert | Externer B1-Aufgabenausgabepfad |
+| Fünf angepasste C-Fixture-Module, saubere Parent-Basis `252991a5` | 0 | 43 Tests bestanden | Externer B1-Aufgabenausgabepfad |
+| Fünf angepasste C-Fixture-Module, B1-Kandidat | 0 | 43 Tests bestanden; letzte Korrektur des nativen Hilfsmoduls bestand 5 Tests | Externer B1-Aufgabenausgabepfad |
 | Spezialisierte Envoy-Tests `TestCommonRuntime`, Basis und Kandidat | 0 | Beide bestanden; nur der neue Test zur unabhängigen Transaktionssperre wurde auf der Basis übersprungen | Externer B1-Build-/Cachepfad |
 | Fokussierter Envoy-`-race`-Lauf des Kandidaten | 0 | Bestanden; C/libModSecurity liegt außerhalb der Go-Race-Instrumentierung | Externer B1-Build-/Cachepfad |
 | Ausgewählte `common`-Inventargruppe gegen saubere Parent-Basis und B1-Kandidat | 0 | Jeweils 7/7 Ausführungen bestanden | Externer B1-Aufgabenausgabepfad |
@@ -64,7 +64,7 @@ Die fokussierten Tests verwendeten explizite Werte für `TEST_ROOT`, `CONNECTOR_
 
 Die nachfolgende Prüfung der nativen Compile-Erfassung bestand alle 10 `NativeAnalysisBoundaryTests` und kompilierte den tatsächlichen Probe gegen die ausgewählte Parent-B1-Quelle mit C17 und `-Wall -Wextra -Werror`. Das vollständige Offline-Vertragsmodul führte 21 Tests aus: 14 bestanden; sieben YAML-Tests konnten wegen fehlendem PyYAML in der Aufgaben-Testumgebung nicht ausgeführt werden. Ein lokaler Sonar-Scanner oder Vorbereitungslauf wurde nicht ausgeführt. Die entfernte CI-Erfassung und das Cloud-Gate müssen am nachfolgenden Head beobachtet werden.
 
-Nach der Kontrollflussbereinigung des Probes bestand der native Test auf Abruf erneut in 6,554 Sekunden gegen den ausgewählten Parent-B1-Kandidaten. Sein tatsächlicher C17-Build verwendete `-Wall -Wextra -Werror`; Überlappung, alle parallelen IDs, Ereignisverknüpfungen und Erhalt der aktiven Lease mit anschließender Freigabe blieben geprüft. Eine neue entfernte Analyse muss die Auflösung der Cloud-Befunde bestätigen.
+Nach der Kontrollflussbereinigung des Probes bestand der native Test auf Abruf erneut gegen den ausgewählten Parent-B1-Kandidaten. Sein tatsächlicher C17-Build verwendete `-Wall -Wextra -Werror`; Überlappung, alle parallelen IDs, Ereignisverknüpfungen und Erhalt der aktiven Lease mit anschließender Freigabe blieben geprüft. Eine neue entfernte Analyse muss die Auflösung der Cloud-Befunde bestätigen.
 
 Die Verantwortlichen der Teständerungen haben diese Ergebnisse beobachtet und während der koordinierten Aufgabe berichtet. Sechs Inventar-Wartungstests bestanden ebenfalls nach der Neuerzeugung.
 

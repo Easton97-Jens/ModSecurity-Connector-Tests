@@ -61,6 +61,12 @@ def _trusted_directory(path: Path) -> None:
 
 def _configured_roots() -> tuple[Path, ...]:
     roots = []
+    from modsecurity_connector_ci.lib.generated_report_utils import runtime_report_root, runtime_report_sources
+    selected = runtime_report_root()
+    if selected is not None:
+        from modsecurity_connector_ci.lib.report_path_safety import _external_guard
+        connector, framework = runtime_report_sources()
+        roots.append(_external_guard(selected, connector, framework))
     for variable in _ROOT_VARIABLES:
         value = os.environ.get(variable)
         if not value:
@@ -127,6 +133,10 @@ def _checkout_marker(directory: Path) -> bool:
 def output_path(value: Path | str) -> Path:
     """Authorize a destination independently of its caller-selected parent."""
     path = _canonical(value, exists=False)
+    from modsecurity_connector_ci.lib.generated_report_utils import runtime_report_root
+    selected = runtime_report_root()
+    if selected is not None and not _admitted(path, (selected,)):
+        raise ValueError("report output must remain below the named EVIDENCE_ROOT")
     if any(path.is_relative_to(root) for root in _source_roots()):
         raise ValueError("source checkouts are read-only evidence inputs")
     if any(_checkout_marker(directory) for directory in path.parents):

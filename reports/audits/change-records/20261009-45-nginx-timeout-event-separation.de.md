@@ -79,7 +79,7 @@ Der benachbarte Vertragsbefehl war:
 rtk proxy env PYTHONDONTWRITEBYTECODE=1 "${FRAMEWORK_PYTHON}" -m unittest tests.no_crs.test_nginx_engine_budget_sequence tests.no_crs.test_nginx_native_operation_projection tests.no_crs.test_nginx_native_operation_bundle tests.no_crs.test_nginx_lifecycle_sequence -q
 ```
 
-Er endete mit Exit 0 und 61 bestandenen Tests in 4,851 Sekunden. `rtk proxy
+Er endete mit Exit 0 und 61 bestandenen Tests. `rtk proxy
 git diff --check` endete mit Exit 0. `FRAMEWORK_PYTHON` bezeichnet den
 geprüften Framework-eigenen Interpreter; hostspezifische Pfade verbleiben im
 externen Task-Handoff.
@@ -108,7 +108,7 @@ Die Vertragssuite des zusammengesetzten Worktrees verwendete:
 rtk make test-no-crs-contract PYTHON="${FRAMEWORK_PYTHON}" FRAMEWORK_ROOT="${FRAMEWORK_WORKTREE}" CONNECTOR_ROOT="${FRAMEWORK_WORKTREE}" OUTPUT_ROOT="${FRAMEWORK_WORKTREE}" BUILD_ROOT="${TASK_ROOT}/build" TMP_ROOT="${TASK_ROOT}/tmp" LOG_ROOT="${TASK_ROOT}/logs" MRTS_BUILD_ROOT="${TASK_ROOT}/mrts" SOURCE_ROOT="${TASK_ROOT}/source" EVIDENCE_ROOT="${TASK_ROOT}/evidence" CI_ROOT="${FRAMEWORK_WORKTREE}/ci"
 ```
 
-Sie endete mit Exit 0 und 410 bestandenen Tests in 165,181 Sekunden. Der
+Sie endete mit Exit 0 und 410 bestandenen Tests. Der
 aufbewahrte Log enthält keine Fail-, Error- oder Skip-Marker und hat den
 SHA-256 `076340b756dc78ea0c2b4a88c6174a1227ef2f1b0f409555f0b1a14980787739`.
 

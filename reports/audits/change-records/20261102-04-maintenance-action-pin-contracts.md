@@ -87,7 +87,7 @@ rtk bypass "$FRAMEWORK_PYTHON" -m unittest -v tests.ci_security.test_unified_com
 
 | Command or recorded procedure | Exit code | Concise result | Evidence reference |
 | --- | --- | --- | --- |
-| Focused command above | 0 | Five methods passed in 0.516s | Local task evidence |
+| Focused command above | 0 | Five methods passed | Local task evidence |
 | `rtk bypass "$RUFF" check tests/ci_security` | 0 | CI security test directory passed lint | Local task evidence |
 | `rtk bypass "$RUFF" format --check tests/ci_security` | 0 | 28 files already formatted | Local task evidence |
 | `rtk bypass env ON_DEMAND_TESTS=1 PYTHONPYCACHEPREFIX="$EXTERNAL_CACHE" TMPDIR="$EXTERNAL_TMP" "$FRAMEWORK_PYTHON" ci/tools/sync-maintenance-test-views.py --write --root "$FRAMEWORK_ROOT"` | 0 | Native generated archive refreshed | Local task evidence |
@@ -98,7 +98,7 @@ rtk bypass "$FRAMEWORK_PYTHON" -m unittest -v tests.ci_security.test_unified_com
 | `rtk bypass git diff --check` | 0 | Whitespace check passed | Local task evidence |
 | Offline native `apply_safe_updates` using immutable baseline and original plan; network sockets blocked inside applying interpreter | 0 | 43 updates applied across 24 allowed paths; native generated views reconciled | Run 41453911536 replay |
 | Original two failing methods before test-file overlay | 1 | Both stale-pin failures reproduced | Run 41453911536 replay |
-| Four-module selection after overlay and cache correction, command above | 0 | 67 methods passed in 44.098s; three new methods explain increase from 64 | Run 41453911536 replay |
+| Four-module selection after overlay and cache correction, command above | 0 | 67 methods passed; three new methods explain increase from 64 | Run 41453911536 replay |
 
 Replay used the original artifact SHA-256
 `1660dda9911d20b979ace329a49608cb91b3473250438d6f0088b03ef97b665d`
@@ -111,7 +111,7 @@ were not edited.
 An initial full replay retained 66 passes and one unchanged FIFO startup failure.
 Inherited `PYTHONDONTWRITEBYTECODE` had prevented cache warming (zero actual
 bytecode files). Removing that variable for the warm process created 209
-external bytecode files. The unchanged FIFO test then passed in 1.145s, followed
+external bytecode files. The unchanged FIFO test then passed, followed
 by the passing full 67-method rerun above. Initial failures remain in evidence;
 no timeout, assertion, or FIFO source was changed to obtain the pass.
 

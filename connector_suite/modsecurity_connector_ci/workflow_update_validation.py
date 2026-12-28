@@ -278,13 +278,16 @@ def validate_proposed_tree(root: Path, candidate: dict[str, Any]) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--candidate-stdin", action="store_true", required=True)
-    parser.parse_args()
+    parser.add_argument("--frozen-sonar-policy-json")
+    args=parser.parse_args()
     context = ConnectorContext.from_environment()
     data = sys.stdin.buffer.read(2 * 1024 * 1024 + 1)
     if len(data) > 2 * 1024 * 1024:
         raise product.UpdateError("candidate exceeds bounded validation input")
     candidate = json.loads(data)
-    validate_proposed_tree(context.connector, candidate)
+    policy=product.parse_frozen_sonar_policy(args.frozen_sonar_policy_json,context.connector)
+    with product.frozen_sonar_policy(policy):
+        validate_proposed_tree(context.connector,candidate)
     return 0
 
 

@@ -131,7 +131,7 @@ These checks are not validation receipts for a committed follow-up SHA.
 | --- | --- | --- | --- |
 | Focused Native/classic MRC1 producer cleanup tests with a short external `TMPDIR` | 0 | 80/80 tests passed after the final producer integration fixes | `t07-full-closure-20261203` local worktree |
 | Focused collector helpers and direct Finalizer counterexamples | 0 | 24/24 tests passed: 22 collector tests and two Finalizer tests | Same local worktree |
-| `python -m unittest discover -s tests/no_crs -p test_no_crs_baseline.py -q` | 0 | 96/96 tests passed in 208.429 seconds | Same local worktree |
+| `python -m unittest discover -s tests/no_crs -p test_no_crs_baseline.py -q` | 0 | 96/96 tests passed | Same local worktree |
 | Explicit No-CRS shell-environment tests with on-demand selection | 0 | 6 tests passed | Same local worktree |
 | `python -m unittest discover -s tests/no_crs -p test_chat07_closure.py -q` | 0 | 10/10 tests passed | Same local worktree |
 | `python -m modsecurity_connector_ci.lib.active_test_inventory --check` | 0 | Final inventory admission passed with 100 active and 2630 on-demand cases after the producer cleanup fixes | Same local worktree |

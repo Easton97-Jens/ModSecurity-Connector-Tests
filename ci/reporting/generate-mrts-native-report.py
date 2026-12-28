@@ -722,6 +722,16 @@ def report_markdown(report: dict[str, Any]) -> str:
 
 
 
+# Canonical framework code supplies the runtime guard, independently of CLI inputs.
+_CANONICAL_FRAMEWORK = Path(__file__).resolve().parents[2]
+for _code_path in (_CANONICAL_FRAMEWORK, _CANONICAL_FRAMEWORK / "connector_suite"):
+    if str(_code_path) not in sys.path:
+        sys.path.insert(0, str(_code_path))
+from modsecurity_connector_ci.lib.generated_report_utils import runtime_report_path, relative_report_path, runtime_report_root, runtime_report_sources
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint, runtime_output_root, runtime_output_path, runtime_input_roots, resolve_output_dir
+
+
+@runtime_report_entrypoint
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--framework-root", default=Path(__file__).resolve().parents[2])
@@ -740,14 +750,7 @@ def main() -> int:
     configured_build_root = os.environ.get("BUILD_ROOT")
     build_root = Path(configured_build_root).resolve() if configured_build_root else default_state_home() / "ModSecurity-conector-build"
     native_root = Path(args.native_root).resolve() if args.native_root else Path(os.environ.get("MRTS_NATIVE_ROOT", str(build_root / "mrts-native"))).resolve()
-    if args.output_root is None:
-        output_root = connector_root
-    else:
-        requested_output = Path(args.output_root)
-        try:
-            output_root = require_under(connector_root, requested_output, "report output root")
-        except ValueError:
-            output_root = require_under(native_root, requested_output, "private native report output root")
+    output_root = runtime_output_root()
     report_dir = require_under(output_root, Path("reports/testing/generated"), "generated report directory")
     report_dir.mkdir(parents=True, exist_ok=True)
 

@@ -24,6 +24,130 @@ def load_case_matrix_module():
 
 
 class GenerateCaseMatrixSonarTests(unittest.TestCase):
+    def test_source_metadata_does_not_read_or_claim_a_verified_runtime_run(self):
+        import generated_report_utils as report_utils
+
+        with tempfile.TemporaryDirectory() as temporary, \
+             mock.patch.object(report_utils, "current_verified_run_id", side_effect=AssertionError("runtime input")):
+            root = Path(temporary)
+            source = root / "definitions.json"
+            source.write_text('{"cases": []}\n', encoding="utf-8")
+            metadata = report_utils.build_metadata(
+                generated_by="framework:ci/reporting/generate-case-matrix.py",
+                make_target="generate-test-matrix", connector_root=root, framework_root=root,
+                inputs=[source], source_only=True,
+            )
+            rendered = report_utils.generated_markdown_text("# Source definitions", metadata)
+        self.assertEqual(metadata["input_status"], "complete")
+        self.assertEqual(metadata["inputs"][0]["verified_run_id"], "not-applicable")
+        self.assertIn("source-definitions-only", rendered)
+        self.assertIn("Source scope: `case-definitions`", rendered)
+        self.assertNotIn("Verified run id:", rendered)
+
+    def test_generated_summary_pair_shares_current_source_provenance(self):
+        module = load_case_matrix_module()
+        stamp = module.coverage_summary_stamp
+        revision, tree = "a" * 40, "b" * 40
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name in stamp.SUMMARIES:
+                (root / name).write_text("Generated file - do not edit manually.\n\n# Source inventory\n", encoding="utf-8")
+            with mock.patch.object(stamp, "git", return_value=f"{revision} 2026-12-27"), \
+                 mock.patch.object(stamp, "head_cases_tree", return_value=tree):
+                stamp.stamp_generated(root, generated_companion=True)
+                for name in stamp.SUMMARIES:
+                    text = (root / name).read_text(encoding="utf-8")
+                    self.assertIn(stamp.render_stamp(revision, tree, "2026-12-27", "current"), text)
+                self.assertEqual(stamp.check(root), [])
+                stamp.stamp_generated(root)
+                german = (root / stamp.SUMMARIES[1]).read_text(encoding="utf-8")
+                self.assertIn("status=stale", german)
+
+    def test_source_generation_rejects_a_versioned_runtime_snapshot_before_writing(self):
+        module = load_case_matrix_module()
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            framework, connector = base / "framework", base / "connector"
+            framework.mkdir()
+            connector.mkdir()
+            report_dir = framework / "docs/testing"
+            report_dir.mkdir(parents=True)
+            (report_dir / module.RUNTIME_SNAPSHOT_FILENAME).write_text(
+                json.dumps({"runtime_smokes": [{"measured": "synthetic-private-result"}]}),
+                encoding="utf-8",
+            )
+            with mock.patch.object(module, "gather_cases") as gather:
+                with self.assertRaisesRegex(ValueError, "external run root"):
+                    module.main(["--framework-root", str(framework), "--connector-root", str(connector),
+                                 "--output-root", str(framework), "--skip-root-summary"])
+            gather.assert_not_called()
+            self.assertFalse((report_dir / "generated").exists())
+
+    def test_source_generation_keeps_runtime_observations_out_of_both_languages(self):
+        module = load_case_matrix_module()
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            framework, connector = base / "framework", base / "connector"
+            framework.mkdir()
+            connector.mkdir()
+            case_path = framework / "tests/cases/mrts/declared-case.yaml"
+            case_path.parent.mkdir(parents=True)
+            case_path.write_text(json.dumps({
+                "name": "declared-mrts-case", "source": "mrts",
+                "rules": 'SecRule ARGS "@contains test" "id:1234,phase:2,deny"',
+                "metadata": {"mrts_corpus": "upstream-config-tests"},
+            }), encoding="utf-8")
+            with mock.patch.dict(os.environ, {"EXTRA_CASE_ROOTS": "", "REFERENCE_CASE_ROOTS": ""}), \
+                 mock.patch.object(module, "load_import_status", return_value={}), \
+                 mock.patch.object(module, "mrts_reference_counts", side_effect=AssertionError("MRTS reference input")), \
+                 mock.patch.object(module, "mrts_golden_drift_counts", side_effect=AssertionError("MRTS runtime input")), \
+                 mock.patch.object(module, "render_runtime_matrix", side_effect=AssertionError("runtime render")), \
+                 mock.patch.object(module, "render_overview", side_effect=AssertionError("runtime overview")), \
+                 mock.patch.object(module, "render_root_summary", side_effect=AssertionError("runtime summary")):
+                self.assertEqual(module.main(["--framework-root", str(framework),
+                                             "--connector-root", str(connector),
+                                             "--output-root", str(framework), "--skip-root-summary"]), 0)
+            self.assertFalse(module.RUNTIME_OBSERVATIONS_ENABLED)
+            coverage = module.active_report_layout().generated_reports[module.COVERAGE_SUMMARY_REPORT]
+            for path in (coverage, coverage.with_name(module.generated_de_filename(coverage.name))):
+                text = path.read_text(encoding="utf-8")
+                self.assertIn("mrts: 1", text)
+                self.assertNotIn("Golden Drift", text)
+                self.assertNotIn("observed classifications", text)
+            matrix = module.active_report_layout().generated_reports[module.CASE_MATRIX_REPORT]
+            self.assertIn("declared-mrts-case", matrix.read_text(encoding="utf-8"))
+            for name in (module.RUNTIME_MATRIX_REPORT, module.APACHE_RUNTIME_RESULTS_REPORT,
+                         module.NGINX_RUNTIME_RESULTS_REPORT, module.HAPROXY_RUNTIME_RESULTS_REPORT):
+                path = module.active_report_layout().generated_reports[name]
+                self.assertIn("stored outside", path.read_text(encoding="utf-8"))
+                self.assertIn("außerhalb", path.with_name(module.generated_de_filename(name)).read_text(encoding="utf-8"))
+            self.assertFalse((framework / "docs/testing" / module.RUNTIME_SNAPSHOT_FILENAME).exists())
+            self.assertFalse((framework / module.ROOT_SUMMARY_FILENAME).exists())
+
+    @unittest.skipUnless(os.name == "posix", "private external report roots require POSIX descriptors")
+    def test_external_runtime_generation_does_not_modify_source_summaries(self):
+        module = load_case_matrix_module()
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            framework, connector, output = base / "framework", base / "connector", base / "run"
+            for path in (framework, connector, output, output / "reports", output / "reports/testing"):
+                path.mkdir(mode=0o700)
+            with mock.patch.object(module, "gather_cases", return_value=[]), \
+                 mock.patch.object(module, "load_import_status", return_value={}), \
+                 mock.patch.object(module, "load_runtime_snapshot", return_value={}), \
+                 mock.patch.object(module, "render_runtime_matrix", return_value="synthetic runtime rows"), \
+                 mock.patch.object(module, "render_connector_runtime_results", return_value="synthetic runtime rows"), \
+                 mock.patch.object(module, "render_overview", return_value="synthetic runtime overview"), \
+                 mock.patch.object(module, "render_root_summary", return_value="synthetic runtime summary"):
+                self.assertEqual(module.main(["--framework-root", str(framework),
+                                             "--connector-root", str(connector),
+                                             "--output-root", str(output), "--skip-root-summary"]), 0)
+            self.assertTrue(module.RUNTIME_OBSERVATIONS_ENABLED)
+            runtime = module.active_report_layout().generated_reports[module.RUNTIME_MATRIX_REPORT]
+            self.assertIn("synthetic runtime rows", runtime.read_text(encoding="utf-8"))
+            self.assertEqual(list(framework.iterdir()), [])
+            self.assertEqual(list(connector.iterdir()), [])
+
     @classmethod
     def setUpClass(cls):
         cls.module = load_case_matrix_module()

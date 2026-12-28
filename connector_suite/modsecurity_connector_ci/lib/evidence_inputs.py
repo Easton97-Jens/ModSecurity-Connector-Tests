@@ -17,6 +17,14 @@ from typing import Iterator, Any, Callable
 
 
 class EvidenceInputs:
+    @classmethod
+    def for_runtime_reports(cls, roots: Iterable[Path | str], *,
+                            files: Iterable[Path | str] = ()) -> "EvidenceInputs":
+        """Explicitly include the invoking report CLI's validated external runroot."""
+        from modsecurity_connector_ci.lib.generated_report_utils import runtime_report_root
+        root = runtime_report_root(required=True)
+        return cls((*roots, root), files=files)
+
     def __init__(self, roots: Iterable[Path | str], *, files: Iterable[Path | str] = ()) -> None:
         self.roots = tuple(self._absolute(value) for value in roots)
         self.files = tuple(self._absolute(value) for value in files)

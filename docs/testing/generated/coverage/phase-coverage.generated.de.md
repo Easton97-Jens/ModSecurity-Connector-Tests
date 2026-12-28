@@ -1,14 +1,37 @@
-Generierte Datei – nicht manuell bearbeiten.
+> Generated file - do not edit manually.
+>
+> Generated at: `2026-12-27T22:33:14Z`
+> Source scope: `case-definitions`
+> Data source policy: `source-definitions-only`
+> Generator: `framework:ci/reporting/generate-case-matrix.py`
+> Make target: `generate-test-matrix`
+> Owner: `source`
+> Severity: `informational`
+> Connector SHA: `2b6a6ca335d120ef0fe2184e2515ea52e7f66db1`
+> Framework SHA: `b47be2547801ee20c8ba59546936dcd22611cc28`
+> Input status: `complete`
+
+> Quelldefinitionen und deklarierte Metadaten; keine aufgezeichneten Laufmessungen.
 
 # Generierte Phasenabdeckung
 
 **Sprache:** [English](phase-coverage.generated.md) | Deutsch
 
-> Hinweis: Diese deutsche Datei ist eine übersetzte Begleitdatei zur generierten englischen Quelle. Maschinenlesbare Werte, Tabellen, IDs, Pfade und Metriken bleiben absichtlich unverändert. Bei einer Neuerzeugung der englischen Quelle muss diese Datei geprüft und aktualisiert werden.
-
 | phase | case_count | top_variables | status_distribution |
 |---|---:|---|---|
-| 1 | 105 | REQUEST_COOKIES_NAMES(19), REQUEST_COOKIES(15), ARGS(10), ARGS_NAMES(8), REQUEST_URI(7) | active:2, imported:34, pending:69 |
-| 2 | 192 | ARGS(34), ARGS_NAMES(22), ARGS:q(18), REQUEST_COOKIES(15), REQUEST_COOKIES_NAMES(15) | active:5, imported:69, pending:118 |
-| 3 | 114 | ARGS(16), ARGS_NAMES(16), REQUEST_COOKIES(15), REQUEST_COOKIES_NAMES(15), RESPONSE_HEADERS:Set-Cookie(4) | active:1, imported:11, pending:102 |
-| 4 | 126 | RESPONSE_BODY(24), ARGS(16), ARGS_NAMES(16), REQUEST_COOKIES(15), REQUEST_COOKIES_NAMES(15) | imported:20, pending:106 |
+| 1 | 38 | REQUEST_URI(7), REQUEST_HEADERS_NAMES(5), ARGS:a(4), REQUEST_COOKIES_NAMES(4), ARGS:param1(2) | active:2, imported:36 |
+| 2 | 77 | ARGS:q(18), REQUEST_BODY(10), ARGS_NAMES(6), ARGS:test(6), MULTIPART_FILENAME(4) | active:4, imported:73 |
+| 3 | 12 | RESPONSE_HEADERS:Set-Cookie(4), RESPONSE_HEADERS:Location(2), RESPONSE_HEADERS:Last-Modified(1), RESPONSE_HEADERS:Content-Type(1), RESPONSE_HEADERS:X-Missing(1) | active:1, imported:11 |
+| 4 | 28 | RESPONSE_BODY(28) | future:1, imported:20, pending:7 |
+
+## Data Sources
+
+| Value | Source | Source Hash | Verified Run ID | Status |
+|---|---|---|---|---|
+| Declared input | `connector_suite/config/testing/import-status.json` | `a1e93de8010a9f2a0da3e312ed88dd1c5bc7d9acf6164ef09323f09363dab04b` | `not-applicable` | present |
+
+## Data Availability / Missing Information
+
+| Input | Status | Notes |
+|---|---|---|
+| `connector_suite/config/testing/import-status.json` | present | input file available |

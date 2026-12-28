@@ -74,7 +74,7 @@ vergrößerte Deadline-Struktur explizit mit null.
   Sekunden offen blieb. Mit dem geänderten Parent-Kandidaten bestanden die
   gezielten Methoden für Reset und einseitigen Schluss (2/2).
 - Das vollständige Stock-Modul bestand unter privater externer Testwurzel
-  77/77 in 83,815 Sekunden ohne Skips. Die Service-UID-Methode bestand
+  77/77 ohne Skips. Die Service-UID-Methode bestand
   getrennt (1/1) in einem kurzlebigen, root-eigenen, nicht-sticky Runtime-
   Fixture. Damit bestanden alle 78 Methoden. Das Fixture wurde entfernt.
 - Ein früher breiter Versuch fand eine C-Harness-Initialisierung, die mit

@@ -156,6 +156,9 @@ def portable_path_reference(value: str | Path) -> str:
     """Render local runtime paths as portable documentation references."""
 
     raw = str(value)
+    root = _runtime_evidence_root()
+    if root is not None and (raw == str(root) or raw.startswith(str(root) + "/")):
+        return "$EVIDENCE_ROOT" + raw[len(str(root)):]
     parts = _absolute_posix_path_parts(raw)
     if parts is None:
         return raw
@@ -313,7 +316,8 @@ def current_verified_run_id(connector_root: Path) -> str:
     explicit = os.environ.get("VERIFIED_RUN_ID", "").strip()
     if explicit:
         return safe_verified_run_id(explicit)
-    snapshot = read_json_object(connector_root / "reports/testing/runtime-validation-snapshot.json")
+    report_root = _runtime_evidence_root() or connector_root
+    snapshot = read_json_object(report_root / "reports/testing/runtime-validation-snapshot.json")
     for key in ("verified_run_id", "run_id"):
         value = str(snapshot.get(key) or "").strip()
         if value:
@@ -333,12 +337,13 @@ def safe_verified_run_id(value: object) -> str:
     return candidate if SAFE_VERIFIED_RUN_ID_RE.fullmatch(candidate) else "invalid"
 
 
-def input_records(inputs: Iterable[Path | str], connector_root: Path, framework_root: Path) -> list[dict[str, Any]]:
+def input_records(inputs: Iterable[Path | str], connector_root: Path, framework_root: Path, *, source_only: bool = False) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for raw in inputs:
         path = Path(raw)
         if not path.is_absolute():
-            path = connector_root / path
+            root = _runtime_evidence_root() if path.parts[:2] in {("reports", "testing"), ("reports", "current")} else None
+            path = (root or connector_root) / path
         label = relative_label(path, connector_root, framework_root)
         if not path.exists():
             records.append(
@@ -368,7 +373,7 @@ def input_records(inputs: Iterable[Path | str], connector_root: Path, framework_
                 "path": label,
                 "status": "empty" if size == 0 else "present",
                 "source_hash": sha256_file(path) if size else "empty",
-                "verified_run_id": current_verified_run_id(connector_root),
+                "verified_run_id": "not-applicable" if source_only else current_verified_run_id(connector_root),
                 "notes": "input file available" if size else "input file is empty",
             }
         )
@@ -388,18 +393,18 @@ def input_status_summary(records: list[dict[str, Any]]) -> str:
     return "partial"
 
 
-def build_metadata(*, generated_by: str, make_target: str, connector_root: Path | str, framework_root: Path | str, inputs: Iterable[Path | str], generated_at: str | None = None) -> dict[str, Any]:
+def build_metadata(*, generated_by: str, make_target: str, connector_root: Path | str, framework_root: Path | str, inputs: Iterable[Path | str], generated_at: str | None = None, source_only: bool = False) -> dict[str, Any]:
     connector = Path(connector_root).resolve(strict=False)
     framework = Path(framework_root).resolve(strict=False)
-    records = input_records(inputs, connector, framework)
+    records = input_records(inputs, connector, framework, source_only=source_only)
     return {
         "generated_notice": GENERATED_NOTICE,
         "generated_at": generated_at or utc_now(),
-        "verified_run_id": current_verified_run_id(connector),
-        "data_source_policy": DATA_SOURCE_POLICY,
+        "verified_run_id": "not-applicable" if source_only else current_verified_run_id(connector),
+        "data_source_policy": "source-definitions-only" if source_only else DATA_SOURCE_POLICY,
         "generated_by": generated_by,
         "make_target": make_target,
-        "owner": "runtime",
+        "owner": "source" if source_only else "runtime",
         "severity": "informational",
         "connector_root": "<repository-root>",
         "framework_root": "<framework-root>",
@@ -437,6 +442,9 @@ def require_existing_file_under_approved_roots(candidate: Path | str, approved_r
 
 
 def metadata_path_label(path: Path, approved_root: Path, root_label: str) -> str:
+    runtime_root = _runtime_evidence_root()
+    if runtime_root is not None and path.is_relative_to(runtime_root):
+        approved_root, root_label = runtime_root, "$EVIDENCE_ROOT"
     resolved = path.resolve(strict=False)
     root = approved_root.resolve()
     try:
@@ -447,6 +455,7 @@ def metadata_path_label(path: Path, approved_root: Path, root_label: str) -> str
 
 
 def resolve_full_runtime_matrix_input(connector_root: Path, explicit_full_matrix: Path | None) -> Path:
+    connector_root = _runtime_evidence_root() or connector_root
     if explicit_full_matrix is not None:
         return require_existing_file_under_approved_roots(explicit_full_matrix, [connector_root], "full runtime matrix")
     return require_under(connector_root, FULL_RUNTIME_MATRIX_INPUT, "default full runtime matrix")
@@ -462,6 +471,11 @@ def connector_work_queue_output_path(output_dir: Path, suffix: str) -> Path:
     return report_path_from_root(output_dir, "connector_work_queue", suffix)
 
 def report_path_from_root(root: Path | str, name: str, suffix: str) -> Path:
+    runtime_root = _runtime_evidence_root()
+    if runtime_root is not None:
+        from modsecurity_connector_ci.lib.generated_report_utils import report_path_from_root as canonical_report_path
+        canonical = canonical_report_path(Path(root), name, suffix)
+        return require_under(runtime_root, canonical, f"runtime generated report {name}.{suffix}")
     filename = REPORT_OUTPUTS.get((name, suffix))
     if filename is None:
         raise ValueError(f"unsupported generated report output: {name}.{suffix}")
@@ -534,7 +548,9 @@ def generated_markdown_text(body: str, metadata: dict[str, Any]) -> str:
         f"> {GENERATED_NOTICE}",
         ">",
         f"> Generated at: `{metadata.get('generated_at', 'unknown')}`",
-        f"> Verified run id: `{safe_verified_run_id(metadata.get('verified_run_id', 'unknown'))}`",
+        ("> Source scope: `case-definitions`"
+         if metadata.get("data_source_policy") == "source-definitions-only"
+         else f"> Verified run id: `{safe_verified_run_id(metadata.get('verified_run_id', 'unknown'))}`"),
         f"> Data source policy: `{metadata.get('data_source_policy', DATA_SOURCE_POLICY)}`",
         f"> Generator: `{metadata.get('generated_by', 'unknown')}`",
         f"> Make target: `{metadata.get('make_target', 'unknown')}`",
@@ -610,3 +626,9 @@ def missing_information_section(metadata: dict[str, Any]) -> str:
             notes = portable_markdown_text(str(record.get("notes") or "-")).replace("|", "\\|")
             lines.append(f"| `{path}` | {status} | {notes} |")
     return "\n".join(lines)
+
+
+def _runtime_evidence_root() -> Path | None:
+    import sys
+    module = sys.modules.get("modsecurity_connector_ci.lib.generated_report_utils")
+    return None if module is None else module.runtime_report_root()

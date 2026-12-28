@@ -12,20 +12,45 @@ from unittest.mock import patch
 
 
 ROOT = connector_root()
-MAPPING = load_source(source_path('ci/checks/analysis/sonar-native-security/source_mapping.py', root=ROOT))
-GO_PROVENANCE = load_source(source_path('ci/checks/analysis/sonar-native-security/go_provenance.py', root=ROOT))
-BUILD_SPEC = importlib.util.spec_from_file_location(
-    "sonar_native_builder_control", source_path('ci/checks/analysis/sonar-native-security/build-target.py', root=ROOT))
-BUILDER = importlib.util.module_from_spec(BUILD_SPEC)
-with patch.dict(sys.modules, {"source_mapping": MAPPING, "go_provenance": GO_PROVENANCE}):
-    BUILD_SPEC.loader.exec_module(BUILDER)
+from contextlib import ExitStack
+from modsecurity_test_framework.storage import storage_root
+from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
+from modsecurity_test_framework.workflow_test_payloads import materialized_workflow_files
+
+_PAYLOAD_CONTRACT_SHA256 = '2ec098ab2af477400c3d333659c751052c8bcb53eb99e91f468940da58f6a368'
+_PAYLOAD_CONTRACT = trusted_workflow_contract(
+    "sonarqube.yml", "contracts/private-diagnostics.py", _PAYLOAD_CONTRACT_SHA256,
+    job_id="sonarqube", step_id="support-payload")
+_PAYLOAD_PATHS = {'ci/checks/analysis/sonar-native-security/go_provenance.py': 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/go_provenance.py', 'ci/checks/analysis/sonar-native-security/build-target.py': 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/build-target.py', 'ci/checks/analysis/sonar-native-security/validate.py': 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/validate.py', 'private-path-routing': 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar_support_paths.py'}
+_PAYLOAD_STACK = ExitStack()
+_PAYLOAD_TREE = _PAYLOAD_STACK.enter_context(materialized_workflow_files(
+    "sonarqube.yml", tuple(_PAYLOAD_PATHS.values()),
+    {**_PAYLOAD_CONTRACT.EXPECTED_PAYLOADS, "contracts/private-diagnostics.py": _PAYLOAD_CONTRACT_SHA256},
+    parent=storage_root(create=False)))
+_PAYLOAD_ROOT = _PAYLOAD_TREE.root
+unittest.addModuleCleanup(_PAYLOAD_STACK.close)
+
+
+def payload_source(logical):
+    """Return one explicitly selected workflow test input, never a product alias."""
+    return _PAYLOAD_ROOT / _PAYLOAD_PATHS[logical]
+
+
+from modsecurity_connector_ci.lib import native_source_mapping as MAPPING
+GO_PROVENANCE = _PAYLOAD_TREE.load_source(payload_source('ci/checks/analysis/sonar-native-security/go_provenance.py'))
+BUILDER = _PAYLOAD_TREE.load_source(payload_source(
+    'ci/checks/analysis/sonar-native-security/build-target.py'))
 
 
 class LighttpdRuntimeSourceNamesTest(unittest.TestCase):
     def test_native_lighttpd_producers_use_relative_runtime_names(self):
-        validator = load_source(source_path(
-            'ci/checks/analysis/sonar-native-security/validate.py', root=ROOT))
-        names = BUILDER.runtime_source_names(ROOT)
+        validator = _PAYLOAD_TREE.load_source(payload_source('ci/checks/analysis/sonar-native-security/validate.py'))
+        from modsecurity_test_framework.connector_context import test_root
+        framework = test_root()
+        with patch.object(BUILDER._PATHS, "framework_source", side_effect=lambda relative: framework / relative) as actual_source:
+            names = BUILDER.runtime_source_names(ROOT)
+        actual_source.assert_called_once_with(
+            "connector_suite/modsecurity_connector_ci/lib/common_runtime_source.py")
         self.assertIn("common/runtime/msconnector_runtime.c", names)
         for target in ("lighttpd-patched-module", "lighttpd-stock-sidecar"):
             with self.subTest(target=target):

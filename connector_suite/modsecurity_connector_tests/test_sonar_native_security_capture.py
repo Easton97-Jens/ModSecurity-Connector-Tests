@@ -14,7 +14,31 @@ from unittest.mock import patch
 
 
 ROOT = connector_root()
-CAPTURE = load_source(source_path('ci/checks/analysis/sonar-native-security/capture.py', root=ROOT))
+from contextlib import ExitStack
+from modsecurity_test_framework.storage import storage_root
+from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
+from modsecurity_test_framework.workflow_test_payloads import materialized_workflow_files
+
+_PAYLOAD_CONTRACT_SHA256 = '2ec098ab2af477400c3d333659c751052c8bcb53eb99e91f468940da58f6a368'
+_PAYLOAD_CONTRACT = trusted_workflow_contract(
+    "sonarqube.yml", "contracts/private-diagnostics.py", _PAYLOAD_CONTRACT_SHA256,
+    job_id="sonarqube", step_id="support-payload")
+_PAYLOAD_PATHS = {'ci/checks/analysis/sonar-native-security/capture.py': 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/capture.py', 'ci/checks/analysis/sonar-native-security/archive-capture.py': 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/archive-capture.py', 'ci/checks/analysis/sonar-native-security/go-tool-capture.py': 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/go-tool-capture.py'}
+_PAYLOAD_STACK = ExitStack()
+_PAYLOAD_TREE = _PAYLOAD_STACK.enter_context(materialized_workflow_files(
+    "sonarqube.yml", tuple(_PAYLOAD_PATHS.values()),
+    {**_PAYLOAD_CONTRACT.EXPECTED_PAYLOADS, "contracts/private-diagnostics.py": _PAYLOAD_CONTRACT_SHA256},
+    parent=storage_root(create=False)))
+_PAYLOAD_ROOT = _PAYLOAD_TREE.root
+unittest.addModuleCleanup(_PAYLOAD_STACK.close)
+
+
+def payload_source(logical):
+    """Return one explicitly selected workflow test input, never a product alias."""
+    return _PAYLOAD_ROOT / _PAYLOAD_PATHS[logical]
+
+
+CAPTURE = _PAYLOAD_TREE.load_source(payload_source('ci/checks/analysis/sonar-native-security/capture.py'))
 
 
 class NativeCompilerEnvironmentTest(unittest.TestCase):
@@ -33,7 +57,7 @@ class NativeCompilerEnvironmentTest(unittest.TestCase):
 
 class NativeArchiveArgumentTest(unittest.TestCase):
     def archive_fixture(self, output_name, input_name, operation="rcs"):
-        archive = load_source(source_path('ci/checks/analysis/sonar-native-security/archive-capture.py', root=ROOT))
+        archive = _PAYLOAD_TREE.load_source(payload_source('ci/checks/analysis/sonar-native-security/archive-capture.py'))
         with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as temporary:
             root = Path(temporary)
             captures = root / "captures"
@@ -75,7 +99,7 @@ class NativeArchiveArgumentTest(unittest.TestCase):
 
 class NativeGoOutputAuthorityTest(unittest.TestCase):
     def go_fixture(self):
-        module = load_source(source_path('ci/checks/analysis/sonar-native-security/go-tool-capture.py', root=ROOT))
+        module = _PAYLOAD_TREE.load_source(payload_source('ci/checks/analysis/sonar-native-security/go-tool-capture.py'))
         temporary = tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"])
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name)

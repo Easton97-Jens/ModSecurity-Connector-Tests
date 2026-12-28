@@ -402,5 +402,66 @@ check:
             self.assertTrue(any("full lowercase SHA" in error for error in errors))
 
 
+        # Literal payload text in a real run block is not an Action declaration.
+        # The noop does not establish Python setup for any subsequent command.
+        payload=("      - run: |\n"
+                 "          : <<'DECLARED_DATA'\n"
+                 "          uses: actions/setup-python@not-an-action-pin\n"
+                 "          with:\n"
+                 "            python-version: payload-literal\n"
+                 "          DECLARED_DATA\n")
+        prefix="check:\n  runs-on: ubuntu-latest\n  timeout-minutes: 5\n  steps:\n"
+        with tempfile.TemporaryDirectory() as temporary:
+            root=self.make_root(Path(temporary))
+            path=self.write_workflow(root,"payload.yml",
+                workflow("payload",prefix+payload+setup_step()+"      - run: python3 -m pip --version\n"))
+            self.assertEqual(CHECKER.workflow_errors(root,path,indirect_make_python=True),[])
+            path.write_text(workflow("payload-before-setup",prefix+payload+"      - run: python3 -VV\n"),encoding="utf-8")
+            errors=CHECKER.workflow_errors(root,path,indirect_make_python=True)
+            self.assertTrue(any("before reviewed" in error for error in errors))
+            self.assertFalse(any("adjacent vX.Y.Z" in error for error in errors))
+            # Folded/literal uses scalars must retain the real SHA/comment check,
+            # and a folded canonical version-file input remains ordinary setup.
+            plain="        uses: actions/setup-python@"+SETUP_SHA+" # v6.3.0\n"
+            for style in (">-","|-","|"):
+                declaration="        uses: "+style+" # v6.3.0\n          actions/setup-python@"+SETUP_SHA+"\n"
+                selected=setup_step().replace(plain,declaration).replace(
+                    '          python-version-file: ".python-version"\n',
+                    "          python-version-file: >-\n            .python-version\n")
+                path.write_text(workflow("scalar-setup",prefix+selected+"      - run: python3 -VV\n"),encoding="utf-8")
+                with self.subTest(valid_scalar=style):
+                    self.assertEqual(CHECKER.workflow_errors(root,path,indirect_make_python=True),[])
+            for label,declaration in (
+                ("short-folded","        uses: >- # v6.3.0\n          actions/setup-python@v6\n"),
+                ("missing-comment","        uses: >-\n          actions/setup-python@"+SETUP_SHA+"\n"),
+                ("literal-comment-is-data","        uses: >-\n          actions/setup-python@"+SETUP_SHA+" # v6.3.0\n"),
+                ("non-scalar","        uses: [actions/setup-python@v6]\n"),
+            ):
+                selected=setup_step().replace(plain,declaration)
+                path.write_text(workflow("bad-scalar-setup",prefix+selected+"      - run: python3 -VV\n"),encoding="utf-8")
+                with self.subTest(invalid_scalar=label):
+                    self.assertTrue(CHECKER.workflow_errors(root,path,indirect_make_python=True))
+            # An actual input key is forbidden even without any numeric version
+            # and even when YAML flow/block scalars make raw-line regexes miss it.
+            for options in (
+                "        with: {python-version: payload-literal, check-latest: false}\n",
+                "        with:\n          python-version: >-\n            payload-literal\n          check-latest: false\n",
+            ):
+                selected="      - uses: actions/setup-python@"+SETUP_SHA+" # v6.3.0\n"+options
+                path.write_text(workflow("actual-input",prefix+selected),encoding="utf-8")
+                with self.subTest(actual_with=options):
+                    errors=CHECKER.workflow_errors(root,path,indirect_make_python=True)
+                    self.assertTrue(any("python-version" in error for error in errors))
+            # The complete raw-version guard remains effective for executed Python,
+            # ordinary shell commands and even conservative literal payload text.
+            for run in ("python3 -c 'print(\"3.15.99\")'","echo 3.15.99"):
+                path.write_text(workflow("version-run",prefix+setup_step()+"      - run: "+run+"\n"),encoding="utf-8")
+                with self.subTest(actual_run=run):
+                    self.assertTrue(any("hard-coded" in error for error in CHECKER.workflow_errors(root,path,indirect_make_python=True)))
+            path.write_text(workflow("version-data",prefix+payload.replace("payload-literal","3.15.99")),encoding="utf-8")
+            self.assertTrue(any("hard-coded" in error for error in CHECKER.workflow_errors(root,path,indirect_make_python=True)))
+
+
+
 if __name__ == "__main__":
     unittest.main()

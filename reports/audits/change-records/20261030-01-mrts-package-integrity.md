@@ -86,11 +86,11 @@ scoped child and adjacent-loader fixes below. No global path alias was added.
 | Command | Result |
 | --- | --- |
 | `rtk bypass env … <Framework-python> -P -m unittest` with the eight new exact method selectors | Baseline: seven failures, existing runtime-guard binding passes |
-| `rtk bypass env … <Framework-python> -P -m unittest tests.security_regression.test_mrts_common_posix_reliability tests.security_regression.test_mrts_common_sonar tests.security_regression.test_mrts_package tests.security_regression.test_mrts_import_integrity tests.security_regression.test_import_mrts_cases_sonar tests.security_regression.test_mrts_definition_guard tests.security_regression.test_mrts_result_integrity -q` | 97 PASS, 65.251 seconds; 85 existing and twelve new methods |
+| `rtk bypass env … <Framework-python> -P -m unittest tests.security_regression.test_mrts_common_posix_reliability tests.security_regression.test_mrts_common_sonar tests.security_regression.test_mrts_package tests.security_regression.test_mrts_import_integrity tests.security_regression.test_import_mrts_cases_sonar tests.security_regression.test_mrts_definition_guard tests.security_regression.test_mrts_result_integrity -q` | 97 PASS; 85 existing and twelve new methods |
 | `rtk bypass env … <Framework-python> -P ci/checks/catalog/check-mrts-importer.py` | PASS, four importer fixtures |
 | `rtk bypass env … make PYTHON='<Framework-python> -P' FRAMEWORK_ROOT=<worktree> TEST_ROOT=<worktree> BUILD_ROOT=<task-root>/build TMP_ROOT=<task-root>/tmp OUTPUT_ROOT=<task-root>/output check-documentation` | PASS, links, bilingual variables, repository paths and Change Records |
 | Python AST audit of local imports from the bound preparation sources | PASS, 17 fixed seeds plus the complete bounded public Python namespace |
-| `rtk bypass env PYTHONSAFEPATH=1 … <Framework-python> -P -m unittest` with all seven MRTS modules | 99 PASS, 68.895 seconds; 85 original and fourteen new methods |
+| `rtk bypass env PYTHONSAFEPATH=1 … <Framework-python> -P -m unittest` with all seven MRTS modules | 99 PASS; 85 original and fourteen new methods |
 | `rtk bypass <locked-ruff> format --check` on the six owned Python files | PASS; complete module ASTs unchanged by formatting |
 | `rtk bypass <locked-ruff> check` on the same six files | Two baseline E402 diagnostics only; no new findings |
 | `rtk bypass git diff --check` | PASS |
@@ -159,4 +159,4 @@ Scoped patch preserves existing assertions and explicit on-demand selection.
 Separate Framework delivery and dependent Parent pin integration remain with
 the coordinating task; no default-branch write or automatic merge is authorized.
 
-Final Sonar follow-up validation: all 99 MRTS methods pass in 73.152 seconds. Independent old/new source-map comparisons (20 repeats), all five resource-limit rejection paths and descriptor-count checks confirm preserved behavior. Fresh exact-head hosted analysis remains required.
+Final Sonar follow-up validation: all 99 MRTS methods pass. Independent old/new source-map comparisons (20 repeats), all five resource-limit rejection paths and descriptor-count checks confirm preserved behavior. Fresh exact-head hosted analysis remains required.

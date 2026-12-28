@@ -129,7 +129,7 @@ wurde keine Toolchain installiert.
 | Befehl oder Verfahren | Ergebnis | Externe Evidenz |
 | --- | --- | --- |
 | Vier unveränderte NGINX-H2-Regressionsfälle vor dem Patch | 4 FAIL; nativer Abort sofort, Reset erst nach gehaltenem Peer-Timeout | `h2/baseline-and-diagnosis.json` |
-| Unabhängiges Raw-TLS-H2-Experiment mit/ohne PING | Ungepatchter RST verzögert; PING löst Ausgabe aus; gepatchter RST ohne PING nach etwa 0,015 Sekunden bei gesundem Peer/Folge-Request | `h2/diagnosis.md` |
+| Unabhängiges Raw-TLS-H2-Experiment mit/ohne PING | Ungepatchter RST verzögert; PING löst Ausgabe aus; gepatchter RST ohne PING bei gesundem Peer/Folge-Request | `h2/diagnosis.md` |
 | Frische native gepatchte NGINX-H2-/H3-Builds | PASS; genaue Quell-/Archiv-/Patch-Identität erhalten | `h2/targeted-before-after.json` |
 | Dieselben vier H2-Regressionsfälle nach dem Patch | 4 PASS; alle ursprünglichen Reset-/Isolationsassertions erhalten | `h2/targeted-before-after.json` |
 | Acht bestehende benachbarte H2-/H3-Hostfälle | 8 PASS am frischen H3-fähigen Build; eigenes Cleanup geprüft | `h2/targeted-before-after.json` |

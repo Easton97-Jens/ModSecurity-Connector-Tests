@@ -92,15 +92,19 @@ def stamp_summary(root: Path, relative: str, revision: str, tree: str, generated
     path.write_text(updated, encoding="utf-8")
 
 
-def stamp_generated(root: Path) -> None:
-    """Stamp the regenerated English summary current and its companion stale.
+def stamp_generated(root: Path, *, generated_companion: bool = False) -> None:
+    """Stamp generated summaries, preserving stale status for manual translations.
 
     The date is the commit date of ``HEAD`` so that regenerating one revision
     twice yields identical files.
     """
     revision, generated = git(root, "log", "-1", "--format=%H %cs", "HEAD").split()
-    stamp_summary(root, SUMMARIES[0], revision, head_cases_tree(root), generated, "current")
-    mark_stale(root, SUMMARIES[1:])
+    tree = head_cases_tree(root)
+    stamp_summary(root, SUMMARIES[0], revision, tree, generated, "current")
+    if generated_companion:
+        stamp_summary(root, SUMMARIES[1], revision, tree, generated, "current")
+    else:
+        mark_stale(root, SUMMARIES[1:])
 
 
 def mark_stale(root: Path, summaries: tuple[str, ...] = SUMMARIES) -> None:

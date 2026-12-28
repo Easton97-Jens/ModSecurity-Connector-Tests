@@ -527,6 +527,14 @@ class CommonVersionAtomicProvenanceTests(unittest.TestCase):
         self.assertEqual(result.updates, [])
 
     def test_manual_git_release_requires_the_tag_peeled_commit_to_match(self):
+        # Retain this legacy selector while asserting the current automatic,
+        # fixed-repository, atomic tag/peeled-commit descriptor contract.
+        definition = CHECKER.COMPONENT_DEFINITION_BY_NAME[CHECKER.MODSECURITY_V3_COMPONENT]
+        self.assertEqual(definition.update_policy, CHECKER.AUTOMATIC_UPDATE_POLICY)
+        self.assertEqual(
+            definition.atomic_group,
+            ("MODSECURITY_V3_RELEASE_TAG", "MODSECURITY_V3_APPROVED_COMMIT"),
+        )
         repository = "owasp-modsecurity/ModSecurity"
         current_tag = "v3.0.15"
         latest_tag = "v3.0.16"
@@ -562,11 +570,10 @@ class CommonVersionAtomicProvenanceTests(unittest.TestCase):
                 f"{base}/git/tags/{annotated_tag_object}": {
                     "object": {"type": "commit", "sha": current_commit},
                 },
-                f"{base}/releases/latest": {
-                    "tag_name": latest_tag,
-                    "draft": False,
-                    "prerelease": False,
-                },
+                f"{base}/releases?per_page=100": [
+                    {"tag_name": current_tag, "draft": False, "prerelease": False},
+                    {"tag_name": latest_tag, "draft": False, "prerelease": False},
+                ],
                 f"{base}/git/ref/tags/{latest_tag}": {
                     "object": {"type": "commit", "sha": latest_commit},
                 },
@@ -575,10 +582,50 @@ class CommonVersionAtomicProvenanceTests(unittest.TestCase):
 
         result = CHECKER.check_all(entries, client, ("ModSecurity v3",))[0]
 
-        self.assertEqual(CHECKER.STATUS_REVIEW_REQUIRED, result.status)
+        self.assertEqual(CHECKER.STATUS_OUTDATED, result.status)
         self.assertEqual(result.details["current_peeled_commit"], current_commit)
         self.assertEqual(result.details["latest_peeled_commit"], latest_commit)
-        self.assertEqual(result.updates, [])
+        self.assertEqual(
+            [(change.variable, change.old, change.new) for change in result.updates],
+            [
+                ("MODSECURITY_V3_RELEASE_TAG", current_tag, latest_tag),
+                ("MODSECURITY_V3_APPROVED_COMMIT", current_commit, latest_commit),
+            ],
+        )
+        self.assertEqual(result.official_sha256, latest_commit)
+        self.assertEqual(result.sha256_source, "peeled_git_tag_commit")
+        self.assertEqual(result.source, f"{base}/releases?per_page=100")
+        self.assertEqual(CHECKER.exit_code([result]), 1)
+        self.assertEqual(
+            CHECKER.exit_code([result], entries, defer_reviewed_provenance=True), 1
+        )
+        self.assertEqual(
+            client.urls,
+            [
+                f"{base}/git/ref/tags/{current_tag}",
+                f"{base}/git/tags/{annotated_tag_object}",
+                f"{base}/releases?per_page=100",
+                f"{base}/git/ref/tags/{latest_tag}",
+            ],
+        )
+
+        mismatched_client = FixtureClient(json_responses={
+            **client.json_responses,
+            f"{base}/git/tags/{annotated_tag_object}": {
+                "object": {"type": "commit", "sha": "e" * 40},
+            },
+        })
+        rejected = CHECKER.check_all(entries, mismatched_client, ("ModSecurity v3",))[0]
+        self.assertEqual(rejected.status, CHECKER.STATUS_UNKNOWN)
+        self.assertEqual(rejected.updates, [])
+        self.assertEqual(CHECKER.exit_code([rejected]), 2)
+        self.assertEqual(
+            mismatched_client.urls,
+            [
+                f"{base}/git/ref/tags/{current_tag}",
+                f"{base}/git/tags/{annotated_tag_object}",
+            ],
+        )
 
     def test_checksum_parser_rejects_html_malformed_and_ambiguous_entries(self):
         expected_name = "component-1.0.1.tar.gz"

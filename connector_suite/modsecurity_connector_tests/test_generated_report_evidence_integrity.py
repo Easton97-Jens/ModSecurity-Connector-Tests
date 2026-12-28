@@ -25,7 +25,7 @@ REFRESH = load_source(REFRESH_PATH)
 RUNNER_PATH = source_path('ci/runtime/lifecycle/run-verified-report-run.py', root=ROOT)
 RUNNER = load_source(RUNNER_PATH)
 RECEIPT_PATH = source_path('ci/lib/verified_full_matrix_receipt.py', root=ROOT)
-RECEIPT = load_source(RECEIPT_PATH)
+RECEIPT = load_source(RECEIPT_PATH, fresh=False)
 STAGER_PATH = source_path('ci/evidence/reports/stage-verified-full-matrix-evidence.py', root=ROOT)
 STAGER = load_source(STAGER_PATH)
 
@@ -76,6 +76,7 @@ class GeneratedReportEvidenceIntegrityTests(unittest.TestCase):
 
     def build_valid_run(self, root: Path) -> tuple[Path, Path, str]:
         connector_root = root / "connector"
+        (connector_root / "modules/ModSecurity-test-Framework").mkdir(parents=True, mode=0o700)
         build_root = root / "build"
         run_id = "verified-run-20260718"
         commands_path = build_root / "verified-runs" / run_id / "verified-commands.json"
@@ -534,13 +535,29 @@ class GeneratedReportEvidenceIntegrityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             connector_root, build_root, _, _ = self.prepare_staging_inputs(root)
-            stage_root = root / "staged-evidence"
+            evidence_root = root / "runtime-reports"
+            evidence_root.mkdir(mode=0o700)
+            source_manifests = connector_root / "reports/testing/generated/manifest"
+            report_manifests = evidence_root / "reports/testing/generated/manifest"
+            report_manifests.mkdir(parents=True, mode=0o700)
+            manifest_names = (
+                "verified-run-manifest.generated.json",
+                "report-freshness.generated.json",
+                "report-refresh-manifest.generated.json",
+            )
+            source_bytes = {name: (source_manifests / name).read_bytes() for name in manifest_names}
+            for name, content in source_bytes.items():
+                (report_manifests / name).write_bytes(content)
+            stage_root = evidence_root / "staged-evidence"
+            self.assertFalse(stage_root.exists())
             stdout = io.StringIO()
             with contextlib.redirect_stdout(stdout), mock.patch.object(
                 sys,
                 "argv",
                 [
                     str(STAGER_PATH),
+                    "--output-root",
+                    str(evidence_root),
                     "stage",
                     "--connector-root",
                     str(connector_root),
@@ -559,6 +576,8 @@ class GeneratedReportEvidenceIntegrityTests(unittest.TestCase):
                 "argv",
                 [
                     str(STAGER_PATH),
+                    "--output-root",
+                    str(evidence_root),
                     "verify",
                     "--connector-root",
                     str(connector_root),
@@ -569,24 +588,32 @@ class GeneratedReportEvidenceIntegrityTests(unittest.TestCase):
                 ],
             ):
                 self.assertEqual(STAGER.main(), 0)
+            for name, content in source_bytes.items():
+                self.assertEqual((source_manifests / name).read_bytes(), content)
+                self.assertEqual((report_manifests / name).read_bytes(), content)
 
     def test_stager_cli_rejects_legacy_github_output_parameter(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             connector_root, build_root, _, _ = self.prepare_staging_inputs(root)
+            evidence_root = root / "runtime-reports"
+            evidence_root.mkdir(mode=0o700)
+            stage_root = evidence_root / "staged-evidence"
             stderr = io.StringIO()
             with contextlib.redirect_stderr(stderr), mock.patch.object(
                 sys,
                 "argv",
                 [
                     str(STAGER_PATH),
+                    "--output-root",
+                    str(evidence_root),
                     "stage",
                     "--connector-root",
                     str(connector_root),
                     "--build-root",
                     str(build_root),
                     "--stage-root",
-                    str(root / "staged-evidence"),
+                    str(stage_root),
                     "--github-output",
                     str(root / "legacy-output"),
                 ],
@@ -596,7 +623,15 @@ class GeneratedReportEvidenceIntegrityTests(unittest.TestCase):
             self.assertEqual(raised.exception.code, 2)
             self.assertIn("--github-output", stderr.getvalue())
 
+            self.assertFalse(stage_root.exists())
+            self.assertFalse((root / "legacy-output").exists())
+            self.assertFalse(any(path.is_file() for path in evidence_root.rglob("*")))
+
     def test_valid_full_matrix_control_is_accepted(self) -> None:
+        self.assertIs(
+            CHECKER.AggregateReceiptError,
+            CHECKER.verified_command_receipt.__globals__["AggregateReceiptError"],
+        )
         with tempfile.TemporaryDirectory() as temporary:
             connector_root, build_root, _ = self.build_valid_run(Path(temporary))
             errors: list[str] = []
@@ -622,6 +657,10 @@ class GeneratedReportEvidenceIntegrityTests(unittest.TestCase):
             build_root = root / "build"
             connector_root.mkdir()
             build_root.mkdir()
+            framework_root = root / "framework"
+            framework_root.mkdir()
+            evidence_root = root / "runtime-reports"
+            evidence_root.mkdir(mode=0o700)
             with contextlib.ExitStack() as stack:
                 for name in (
                     "check_registry_paths",
@@ -646,14 +685,22 @@ class GeneratedReportEvidenceIntegrityTests(unittest.TestCase):
                     mock.patch.object(CHECKER, "verified_runtime_paths", return_value={"BUILD_ROOT": str(build_root)})
                 )
                 stack.enter_context(
-                    mock.patch.object(sys, "argv", ["check-generated-report-layout.py", "--connector-root", str(connector_root)])
+                    mock.patch.object(
+                        sys, "argv",
+                        ["check-generated-report-layout.py", "--connector-root", str(connector_root),
+                         "--framework-root", str(framework_root), "--report-root", str(evidence_root)],
+                    )
                 )
                 self.assertEqual(CHECKER.main(), 0)
+                self.assertEqual(list(evidence_root.iterdir()), [])
 
         expected = build_root.absolute()
         self.assertEqual(expected, check_manifest.call_args.kwargs["build_root"])
         self.assertEqual(expected, check_consistency.call_args.kwargs["build_root"])
         self.assertEqual(expected, check_chain.call_args.kwargs["build_root"])
+
+        self.assertTrue(check_manifest.call_args.kwargs["strict_evidence"])
+        self.assertTrue(check_consistency.call_args.kwargs["strict_evidence"])
 
     def test_paired_mutable_result_job_and_raw_forgery_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -1148,14 +1195,18 @@ class GeneratedReportEvidenceIntegrityTests(unittest.TestCase):
             job = json.loads(job_path.read_text(encoding="utf-8"))
             job["return_code"] = 1
             write_json(job_path, job)
+            evidence_root = root / "evidence"
+            evidence_root.mkdir(mode=0o700)
             argv = [
                 "generate-full-matrix-job-completeness.py",
                 "--connector-root",
                 str(connector_root),
                 "--build-root",
                 str(build_root),
+                "--output-root",
+                str(evidence_root),
                 "--output-dir",
-                str(root / "generated"),
+                str(evidence_root / "reports/testing/generated/manifest"),
                 "--verified-run-id",
                 "foreign-run",
                 "--rewrite-manifest",
@@ -1629,7 +1680,12 @@ class GeneratedReportEvidenceIntegrityTests(unittest.TestCase):
 
     def test_archive_governance_keeps_source_policy_and_strict_output_checks(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            workspace = Path(temporary)
+            root = workspace / "connector"
+            root.mkdir()
+            (root / "framework").mkdir(mode=0o700)
+            evidence_root = workspace / "runtime-reports"
+            evidence_root.mkdir(mode=0o700)
             testing = root / "reports/testing"
             testing.mkdir(parents=True)
             for filename in ("ARCHIVE.md", "ARCHIVE.de.md"):
@@ -1666,10 +1722,12 @@ class GeneratedReportEvidenceIntegrityTests(unittest.TestCase):
             self.assertIn("insecure repo URL protocol literal", output)
             readme.unlink()
 
-            status, output = check()
+            status, output = check("--report-root", str(evidence_root))
             self.assertEqual(status, 1, output)
             self.assertIn("registry output missing", output)
             self.assertNotIn("SKIP archived generated report outputs", output)
+
+            self.assertEqual(list(evidence_root.iterdir()), [])
 
     def test_orphan_german_generated_report_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

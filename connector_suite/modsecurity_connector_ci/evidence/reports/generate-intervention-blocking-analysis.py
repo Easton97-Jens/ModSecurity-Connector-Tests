@@ -661,19 +661,25 @@ def render_markdown(report: dict[str, Any]) -> str:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--output-root", default=None, help="existing private external runtime report root; otherwise EVIDENCE_ROOT")
     parser.add_argument("--connector-root", type=Path, default=Path.cwd())
     parser.add_argument("--framework-root", type=Path, default=None)
     parser.add_argument("--output-dir", type=Path, default=None)
     return parser.parse_args()
 
 
+from modsecurity_connector_ci.lib.generated_report_utils import runtime_report_path, relative_report_path, runtime_report_root, runtime_report_sources
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint, runtime_output_root, runtime_output_path, runtime_input_roots, resolve_output_dir
+
+
+@runtime_report_entrypoint
 def main() -> int:
     args = parse_args()
     connector_root = args.connector_root.resolve()
     framework_root = (args.framework_root or connector_root / "modules/ModSecurity-test-Framework").resolve()
-    output_dir = resolve_output_dir(connector_root, args.output_dir, REPORT_DIR)
-    add_safe_roots(connector_root, framework_root, connector_root / REPORT_DIR)
-    add_report_roots(connector_root / REPORT_DIR)
+    output_dir = resolve_output_dir(connector_root, args.output_dir, REPORT_DIR, runtime=True)
+    add_safe_roots(connector_root, framework_root, runtime_report_path(connector_root, REPORT_DIR))
+    add_report_roots(runtime_report_path(connector_root, REPORT_DIR))
     report = build_report(connector_root, framework_root)
     metadata = build_metadata(
         generated_by="ci/evidence/reports/generate-intervention-blocking-analysis.py",

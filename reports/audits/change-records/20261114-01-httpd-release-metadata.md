@@ -63,7 +63,7 @@ argv, environment selection and qualified offline receipts.
 
 | Command | Exit code | Concise result | Run ID or approved evidence path |
 | --- | --- | --- | --- |
-| `make test-httpd-source-recovery` | 0 | 20 methods passed, no failures, errors or skips; 93.596 seconds | HTTPD70 offline source validation, 2026-11-14 |
+| `make test-httpd-source-recovery` | 0 | 20 methods passed, no failures, errors or skips | HTTPD70 offline source validation, 2026-11-14 |
 | Production helper CLI, both print modes | 0 / 1 | Current tuple accepted; 16 mutated-tuple controls rejected with no stdout or cache writes | Same offline run; controls are inside the two new methods |
 | `ci/tools/sync-maintenance-test-views.py --write` then `--check` | 0 / 0 | Exact two generated postimages passed Secrets before freshness verification; 8327 definitions, 100 cases, 80 selectors | Same offline run |
 

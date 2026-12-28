@@ -13,3 +13,8 @@ __pycache__/
 /tests/mrts/**/native-logs/
 # Local state of the CTO Toolkit editor plugin; never part of the Framework.
 /.cto-toolkit/
+
+# Recorded measurements are external run artifacts, not versioned source data.
+/docs/testing/runtime-validation-snapshot.json
+/reports/testing/*-test-results*.md
+/connector_suite/modsecurity_connector_ci/runtime/lifecycle/i12/nginx/evidence-20261015.json

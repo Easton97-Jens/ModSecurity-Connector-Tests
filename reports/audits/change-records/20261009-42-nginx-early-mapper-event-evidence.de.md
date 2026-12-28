@@ -69,7 +69,7 @@ und ein versiegelter Bundle-Fehler an der alten URI-Gleichheitsprüfung
 `2e09cc8e7a1c714aa0ae52ca7c7c29b490561404959a7d71be9b25c4af8c71b5`).
 Fokussiertes GREEN: 30 Tests bestanden (Log-SHA-256
 `df74f19ecb390bc8010ead80d08e78c175943f899efc6123d49d8d9dfab873ed`).
-Die vollständige No-CRS-Contract-Suite bestand 405 Tests in 163,603 Sekunden
+Die vollständige No-CRS-Contract-Suite bestand 405 Tests
 (Log-SHA-256
 `a52e74f27d55a938adc4cd89e73964ee4a2021ac1bbf16e07b31b143cd417e8d`).
 `make check-documentation` bestand. Der erste breite `make lint`-Versuch endete

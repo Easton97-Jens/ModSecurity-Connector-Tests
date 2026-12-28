@@ -117,7 +117,7 @@ Exit 0:
 rtk make test-no-crs-contract PYTHON="${FRAMEWORK_PYTHON}" FRAMEWORK_ROOT="${FRAMEWORK_ROOT}" CONNECTOR_ROOT="${FRAMEWORK_ROOT}" OUTPUT_ROOT="${FRAMEWORK_ROOT}" BUILD_ROOT="${VALIDATION_ROOT}/build" TMP_ROOT="${VALIDATION_ROOT}/tmp" LOG_ROOT="${VALIDATION_ROOT}/logs" MRTS_BUILD_ROOT="${VALIDATION_ROOT}/mrts" SOURCE_ROOT="${VALIDATION_ROOT}/source" EVIDENCE_ROOT="${VALIDATION_ROOT}/evidence" CI_ROOT="${FRAMEWORK_ROOT}/ci"
 ```
 
-Sie führte 410 Tests in 165,181 Sekunden ohne FAIL-, ERROR- oder SKIP-Marker
+Sie führte 410 Tests ohne FAIL-, ERROR- oder SKIP-Marker
 aus. Ihr Log hat den SHA-256
 `076340b756dc78ea0c2b4a88c6174a1227ef2f1b0f409555f0b1a14980787739`.
 Die separate Runner-Invocation mit 19 Tests oben deckt diesen Phase-4-Helper

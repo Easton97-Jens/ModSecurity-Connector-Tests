@@ -10,10 +10,20 @@ from unittest import mock
 
 
 ROOT = connector_root()
-capture = load_source(source_path('ci/runtime/lifecycle/i12/lighttpd/stock_capture.py', root=ROOT))
+MODULE_DIRECTORY = tempfile.TemporaryDirectory(
+    prefix="lighttpd-stock-capture-module-", dir=os.environ.get("RUNNER_TEMP"))
+MODULE_EXTERNAL = Path(MODULE_DIRECTORY.name) / "evidence"
+MODULE_EXTERNAL.mkdir(mode=0o700)
+with mock.patch.dict(os.environ, {"I12_TEST_ROOT": str(MODULE_EXTERNAL)}):
+    capture = load_source(source_path('ci/runtime/lifecycle/i12/lighttpd/stock_capture.py', root=ROOT))
 
 
 class StockCaptureTests(unittest.TestCase):
+    def setUp(self):
+        evidence_environment = mock.patch.dict(os.environ, {"I12_TEST_ROOT": str(MODULE_EXTERNAL)})
+        evidence_environment.start()
+        self.addCleanup(evidence_environment.stop)
+
     def test_failed_process_launch_closes_both_log_descriptors(self):
         with tempfile.TemporaryDirectory(dir=capture.EXTERNAL) as temporary:
             before = len(list(Path('/proc/self/fd').iterdir()))

@@ -35,9 +35,7 @@ from modsecurity_connector_ci.lib.runtime_path_utils import (
 )
 
 
-verify_trusted_directory = load_tool(
-    "ci/checks/analysis/sonar-native-security/source_mapping.py"
-).verify_trusted_directory
+from modsecurity_connector_ci.lib.native_source_mapping import verify_trusted_directory
 
 
 _NGINX_ERROR_LOG_NAME = 'error.log'

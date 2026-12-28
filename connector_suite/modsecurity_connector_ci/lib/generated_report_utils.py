@@ -116,6 +116,11 @@ def portable_path_reference(value: str | Path) -> str:
     """
 
     raw = str(value)
+    root = runtime_report_root()
+    if root is not None:
+        reference = _portable_prefixed_reference(raw, ((str(root), "$EVIDENCE_ROOT"),))
+        if reference is not None:
+            return reference
     known_reference = _portable_prefixed_reference(
         raw,
         (
@@ -1006,7 +1011,7 @@ def report_key_for_filename(filename: str | Path) -> str:
 
 
 def generated_root(connector_root: Path) -> Path:
-    return connector_root / GENERATED_ROOT
+    return runtime_report_path(connector_root, GENERATED_ROOT)
 
 
 def report_filename(key: str, ext: str) -> str:
@@ -1019,7 +1024,7 @@ def report_relpath(key: str, ext: str) -> str:
 
 
 def report_path(connector_root: Path, key: str, ext: str) -> Path:
-    return connector_root / report_relpath(key, ext)
+    return runtime_report_path(connector_root, report_relpath(key, ext))
 
 
 def report_path_from_root(report_root: Path, key: str, ext: str) -> Path:
@@ -1044,7 +1049,7 @@ def legacy_report_relpath(key: str, ext: str) -> str:
 
 
 def legacy_report_path(connector_root: Path, key: str, ext: str) -> Path:
-    return connector_root / legacy_report_relpath(key, ext)
+    return runtime_report_path(connector_root, legacy_report_relpath(key, ext))
 
 
 def rewrite_generated_relpath(value: str | Path) -> str:
@@ -1091,7 +1096,7 @@ def registry_record(key: str) -> dict[str, Any]:
         "outputs": list(report_outputs(key)),
         "data_origin": report.data_origin,
         "data_kind": report.data_kind,
-        "commit_policy": report.commit_policy,
+        "commit_policy": ("local-only" if runtime_report_root() is not None and key != "connector_capabilities" else report.commit_policy),
         "runtime_required": report.requires_runtime,
         "full_matrix_required": report.requires_full_matrix,
         "native_mrts_required": report.requires_native_mrts,
@@ -1141,6 +1146,14 @@ def resolve_input_reference(
     build_root: Path | None = None,
 ) -> Path:
     text = str(raw)
+    evidence_prefix = "$EVIDENCE_ROOT/"
+    if text == "$EVIDENCE_ROOT" or text.startswith(evidence_prefix):
+        root = runtime_report_root(required=True)
+        suffix = "" if text == "$EVIDENCE_ROOT" else text.removeprefix(evidence_prefix)
+        if suffix and any(part in {"", ".", "..", ".git"} for part in suffix.split("/")):
+            raise ValueError("evidence reference must stay below the selected report root")
+        from modsecurity_connector_ci.lib.report_path_safety import runtime_input_path
+        return runtime_input_path(root / suffix)
     if text.startswith(_FRAMEWORK_REFERENCE_PREFIX) and framework_root is not None:
         return framework_root / text.removeprefix(_FRAMEWORK_REFERENCE_PREFIX)
     if text.startswith(_BUILD_ROOT_REFERENCE_PREFIX) and build_root is not None:
@@ -1149,7 +1162,7 @@ def resolve_input_reference(
     if path.is_absolute():
         return path
     rewritten = rewrite_generated_relpath(text)
-    return connector_root / rewritten
+    return runtime_report_path(connector_root, rewritten)
 
 
 def _report_status(path: Path, metadata: dict[str, Any]) -> str:
@@ -1700,3 +1713,126 @@ def read_report_metadata(path: Path) -> dict[str, Any]:
     if path.suffix == _MARKDOWN_SUFFIX:
         return _markdown_report_metadata(path)
     return {}
+
+
+# Runtime selection is explicit and scoped. Source callers retain their paths.
+from contextlib import contextmanager
+from contextvars import ContextVar
+
+_RUNTIME_REPORT_SCOPE: ContextVar[tuple[Path, Path, Path] | None] = ContextVar(
+    "runtime_report_scope", default=None
+)
+
+
+def runtime_report_root(*, required: bool = False) -> Path | None:
+    scope = _RUNTIME_REPORT_SCOPE.get()
+    if scope is None:
+        if required:
+            raise ValueError("runtime reports require --output-root or EVIDENCE_ROOT")
+        return None
+    return scope[0]
+
+
+def runtime_report_sources() -> tuple[Path, Path] | None:
+    scope = _RUNTIME_REPORT_SCOPE.get()
+    return None if scope is None else scope[1:]
+
+
+@contextmanager
+def runtime_report_scope(root: Path, connector_root: Path, framework_root: Path):
+    from modsecurity_connector_ci.lib.report_path_safety import _external_guard
+    root = _external_guard(root, connector_root, framework_root)
+    token = _RUNTIME_REPORT_SCOPE.set((root, connector_root, framework_root))
+    previous = os.environ.get("EVIDENCE_ROOT")
+    previous_report_root = os.environ.get("RUNTIME_REPORT_OUTPUT_ROOT")
+    os.environ["EVIDENCE_ROOT"] = str(root)
+    os.environ["RUNTIME_REPORT_OUTPUT_ROOT"] = str(root)
+    try:
+        yield root
+    finally:
+        _RUNTIME_REPORT_SCOPE.reset(token)
+        if previous is None:
+            os.environ.pop("EVIDENCE_ROOT", None)
+        else:
+            os.environ["EVIDENCE_ROOT"] = previous
+        if previous_report_root is None:
+            os.environ.pop("RUNTIME_REPORT_OUTPUT_ROOT", None)
+        else:
+            os.environ["RUNTIME_REPORT_OUTPUT_ROOT"] = previous_report_root
+
+
+def runtime_report_path(connector_root: Path, relative: Path | str) -> Path:
+    path = Path(relative)
+    root = runtime_report_root()
+    if path.is_absolute():
+        return path
+    if root is not None and path.parts[:2] in {("reports", "testing"), ("reports", "current")}:
+        # Capability declarations remain source reports.
+        key = FILENAME_TO_KEY.get(path.name)
+        if key != "connector_capabilities":
+            return root / path
+    return connector_root / path
+
+
+def relative_report_path(path: Path, connector_root: Path) -> Path:
+    root = runtime_report_root()
+    if root is not None:
+        try:
+            return path.relative_to(root)
+        except ValueError:
+            pass
+    return path.relative_to(connector_root)
+
+
+def previous_runtime_report_run_id(report_root: Path | str, *,
+                                   connector_root: Path,
+                                   framework_root: Path) -> str:
+    """Select a prior ID only from the caller's validated external run reports.
+
+    This selects an identifier; the existing strict receipt gate still owns
+    qualification. Missing reports return no ID, while unsafe/invalid data fail.
+    """
+    from modsecurity_connector_ci.lib.evidence_inputs import EvidenceInputs
+    from modsecurity_connector_ci.lib.i12_path_safety import MAXIMUM_BYTES, _read_admitted
+    from modsecurity_connector_ci.lib.report_path_safety import _external_guard
+
+    root = _external_guard(report_root, connector_root, framework_root)
+    path = root / "reports/testing/generated/manifest/verified-run-manifest.generated.json"
+    reader = EvidenceInputs((root,))
+
+    def fingerprint(details: os.stat_result) -> tuple[int, ...]:
+        return (details.st_dev, details.st_ino, details.st_size,
+                details.st_mtime_ns, details.st_ctime_ns, details.st_uid,
+                details.st_mode, details.st_nlink)
+
+    try:
+        initial = reader.stat(path)
+    except FileNotFoundError:
+        return ""
+    if (initial.st_uid != os.geteuid() or initial.st_mode & 0o022
+            or initial.st_nlink != 1):
+        raise ValueError("prior runtime manifest is not an owned receipt")
+    try:
+        content = _read_admitted(path, MAXIMUM_BYTES, require_owned_input=True)
+        final = reader.stat(path)
+    except FileNotFoundError as exc:
+        raise ValueError("prior runtime manifest disappeared while being read") from exc
+    if fingerprint(initial) != fingerprint(final):
+        raise ValueError("prior runtime manifest path changed while being read")
+    payload = json.loads(content.decode("utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("prior runtime manifest must be a JSON object")
+    metadata = payload.get("metadata", {})
+    if not isinstance(metadata, dict):
+        raise ValueError("prior runtime manifest metadata must be an object")
+    declared = payload.get("verified_run_id")
+    metadata_id = metadata.get("verified_run_id")
+    value = declared or metadata_id
+    if not isinstance(value, str) or not value:
+        raise ValueError("prior runtime manifest has no verified run ID")
+    selected = validate_verified_run_id(value)
+    if declared is not None and validate_verified_run_id(declared) != selected:
+        raise ValueError("prior runtime manifest run IDs disagree")
+    if metadata_id is not None and validate_verified_run_id(metadata_id) != selected:
+        raise ValueError("prior runtime manifest run IDs disagree")
+    return selected

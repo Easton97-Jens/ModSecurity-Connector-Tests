@@ -4,7 +4,7 @@
 The full external ledger remains the authority for physical proof. Observation
 candidates never change statuses, approve an oracle, or qualify a request here.
 """
-from modsecurity_test_framework.connector_context import connector_root, source_path
+from modsecurity_test_framework.connector_context import connector_root, test_root
 
 import argparse
 import hashlib
@@ -17,8 +17,14 @@ from pathlib import Path
 
 BASELINE_SHA256 = "a3a901db7d70884d2f491c95246629071cd55280ad94ee0fd86049c2e954c7ff"
 REPOSITORY_ROOT = connector_root()
-# Logical ID of the tracked machine artifact; the source map names its owner.
+FRAMEWORK_ROOT = test_root()
+# Fixed artifact identities are preserved only under the external run root.
 EVIDENCE_NAME = "ci/runtime/lifecycle/i12/nginx/evidence-20261015.json"
+REPORT_NAMES = (
+    (False, "docs/pr-410-i12-nginx-evidence-20261015.md"),
+    (True, "docs/pr-410-i12-nginx-evidence-20261015.de.md"),
+)
+PUBLICATION_NAMES = frozenset((EVIDENCE_NAME,) + tuple(name for _, name in REPORT_NAMES))
 JSON_FENCE = "```json"
 
 
@@ -30,6 +36,9 @@ def evidence_root():
     root = Path(value)
     if not root.is_absolute() or root.parent == root or root != root.resolve() or not root.is_dir():
         raise ValueError("Canonical existing CODEX_RUN_ROOT required")
+    if any(root.is_relative_to(source) or source.is_relative_to(root)
+           for source in (REPOSITORY_ROOT, FRAMEWORK_ROOT)):
+        raise ValueError("CODEX_RUN_ROOT must remain outside source checkouts")
     info = root.lstat()
     if info.st_uid not in (0, os.geteuid()) or info.st_mode & 0o022:
         raise ValueError("CODEX_RUN_ROOT must be operator-owned and protected")
@@ -63,15 +72,17 @@ def evidence_path(path):
 
 
 def output_path(path, tracked_name):
-    """Restrict publication to exactly this task's versioned report file."""
+    """Bind a fixed artifact identity to the explicit external run root."""
+    if tracked_name not in PUBLICATION_NAMES:
+        raise ValueError("Unknown NGINX report publication artifact")
     path = Path(path).absolute()
-    tracked = source_path(tracked_name)
-    if ".." in path.parts or path != tracked:
+    destination = evidence_root() / tracked_name
+    if ".." in path.parts or path != destination:
         raise ValueError("Output is outside the NGINX report publication boundary")
-    trusted_ancestry(path.parent)
-    if path.exists() or path.is_symlink():
-        trusted_ancestry(path, regular=True)
-    return tracked
+    trusted_ancestry(destination.parent)
+    if destination.exists() or destination.is_symlink():
+        trusted_ancestry(destination, regular=True)
+    return destination
 
 
 def select(value, keys):
@@ -404,11 +415,11 @@ def main():
     # CLI destinations are assertions of the fixed publication contract. Never
     # carry a caller-supplied path to a write, even after checking equality.
     machine = output_path(args.output, EVIDENCE_NAME)
-    reports = [(False, REPOSITORY_ROOT / "docs/pr-410-i12-nginx-evidence-20261015.md"),
-               (True, REPOSITORY_ROOT / "docs/pr-410-i12-nginx-evidence-20261015.de.md")]
-    for german, destination in reports:
+    reports = []
+    for german, name in REPORT_NAMES:
         suffix = ".de.md" if german else ".md"
-        output_path(Path(str(args.report_prefix) + suffix), str(destination.relative_to(REPOSITORY_ROOT)))
+        destination = output_path(Path(str(args.report_prefix) + suffix), name)
+        reports.append((german, destination))
     data = compact(read(args.ledger), args.ledger, args.observations, args.verification)
     machine.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     for german, path in reports:

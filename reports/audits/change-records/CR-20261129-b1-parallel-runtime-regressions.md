@@ -52,9 +52,9 @@ Focused tests used explicit `TEST_ROOT`, `CONNECTOR_ROOT`, `CONNECTOR_REVISION`,
 
 | Command | Exit code | Concise result | Run ID or approved evidence path |
 | --- | --- | --- | --- |
-| `python -P -m unittest -v modsecurity_connector_tests.test_runtime_parallel_transactions` with the explicit context above | 0 | 1 test passed in 18.599 seconds; actual native sources compiled with warnings treated as errors | External B1 task output root |
-| Five updated C fixture modules, clean Parent baseline `252991a5` | 0 | 43 tests passed in 76.394 seconds | External B1 task output root |
-| Five updated C fixture modules, B1 candidate | 0 | 43 tests passed in 59.720 seconds; final native-only helper correction passed 5 tests in 5.408 seconds | External B1 task output root |
+| `python -P -m unittest -v modsecurity_connector_tests.test_runtime_parallel_transactions` with the explicit context above | 0 | 1 test passed; actual native sources compiled with warnings treated as errors | External B1 task output root |
+| Five updated C fixture modules, clean Parent baseline `252991a5` | 0 | 43 tests passed | External B1 task output root |
+| Five updated C fixture modules, B1 candidate | 0 | 43 tests passed; final native-only helper correction passed 5 tests | External B1 task output root |
 | Envoy `TestCommonRuntime` specialist tests, baseline and candidate | 0 | Both passed; the new independent-gate test skipped only on the baseline | External B1 build/cache root |
 | Focused candidate Envoy `-race` slice | 0 | Passed; C/libModSecurity is outside Go race instrumentation | External B1 build/cache root |
 | Selected `common` inventory group against clean Parent baseline and B1 candidate | 0 | 7/7 executions passed on each | External B1 task output root |
@@ -64,7 +64,7 @@ Focused tests used explicit `TEST_ROOT`, `CONNECTOR_ROOT`, `CONNECTOR_REVISION`,
 
 Follow-up native-capture validation passed all 10 `NativeAnalysisBoundaryTests` and compiled the actual probe against the selected Parent B1 source with C17 and `-Wall -Wextra -Werror`. The complete offline contract module ran 21 tests: 14 passed and seven YAML tests could not execute because the task environment lacks PyYAML. No local Sonar scanner or preparation workflow was run. The remote CI capture and Cloud gate must be observed at the follow-up head.
 
-After the probe control-flow cleanup, the on-demand native test passed again in 6.554 seconds against the selected Parent B1 candidate. Its real C17 build used `-Wall -Wextra -Werror`; overlap, all concurrent IDs, event links and active-lease retention followed by expiry remained checked. A fresh remote analysis is required to confirm the Cloud findings are resolved.
+After the probe control-flow cleanup, the on-demand native test passed again against the selected Parent B1 candidate. Its real C17 build used `-Wall -Wextra -Werror`; overlap, all concurrent IDs, event links and active-lease retention followed by expiry remained checked. A fresh remote analysis is required to confirm the Cloud findings are resolved.
 
 The test-slice owners observed these results and reported them during the coordinated task. Six inventory maintenance tests also passed after regeneration.
 

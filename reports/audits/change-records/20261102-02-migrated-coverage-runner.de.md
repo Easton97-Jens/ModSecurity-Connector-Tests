@@ -85,11 +85,11 @@ sie über die bestehende Berichtsfunktion.
 | --- | --- | --- | --- |
 | `run-sonar-coverage.py --language go --on-demand --output-root <coverage>/after --temp-root "$TMP_ROOT"` über `run_measure.py go` | 0 | Vier ausgewählte Go-Gruppen mit tatsächlich zugelassenen Tests gemessen | `go.log`, `after/go/manifest.json` |
 | Derselbe Launcher und Optionen mit `--language native` | 0 | Native-Helper-Messung und echte Branch-Beobachtungen | `native.log`, `after/native/manifest.json` |
-| Derselbe Launcher und Optionen mit `--language python` | 1 | Benannte Stufe: 116 Tests bestanden; vollständige Offline-Stufe nach 56 bestandenen Ausführungen bei Ausführung 57 fehlgeschlagen; Timing-Teil nicht erreicht | `python.log`, `summary.json` |
+| Derselbe Launcher und Optionen mit `--language python` | 1 | Benannte Stufe: Tests bestanden; vollständige Offline-Stufe fehlgeschlagen; Timing-Teil nicht erreicht | `python.log`, `summary.json` |
 | `publish_focused.py`, Aufruf von `publish_python_report` mit erhaltenen Daten der benannten Stufe | 0 | Ausgewählte Parent-Python-XML publiziert; fehlgeschlagenes Offline-Assessment ausgeschlossen | `focused/python/selected-scope.json`, `focused/python/python.xml` |
 
-Der fokussierte Coverage-/Evidence-Security-Regressionslauf bestand 42 Tests.
-Der Koordinator beobachtete `Ran 42 tests in 9.933s` / `OK`, Exit 0
+Der fokussierte Coverage-/Evidence-Security-Regressionslauf bestand.
+Der Koordinator beobachtete `OK`, Exit 0
 (Tool-Session 20942), mit diesem Befehl (konfigurierte Roots und Interpreter als portable Variablen;
 expandierter Aufruf in der Task-Übergabe erhalten):
 
@@ -97,15 +97,10 @@ expandierter Aufruf in der Task-Übergabe erhalten):
 rtk bypass env ON_DEMAND_TESTS=1 CONNECTOR_ROOT="$CONNECTOR_ROOT" CONNECTOR_REVISION=430d3194fa04ca4aafcdaef6aeb256d21dc18f0c TEST_ROOT="$TEST_ROOT" FRAMEWORK_ROOT="$TEST_ROOT" PYTHONPATH="$TEST_ROOT:$TEST_ROOT/connector_suite" TMPDIR="$TMP_ROOT" "$PYTHON" -m unittest -v modsecurity_connector_tests.test_sonar_coverage modsecurity_connector_tests.test_evidence_input_security
 ```
 
-Die 116 benannten gemessenen Tests sind eine getrennte beobachtete Stufe und
+Die benannten gemessenen Tests sind eine getrennte beobachtete Stufe und
 kein Nachweis eines vollständig bestandenen Python-Runners.
 
-Beobachtete Messwerte: Go-Statement-Coverage Envoy 1104/3971, Traefik native
-586/959, composite 383/563 und observer 300/752. Native-Union: 2869/4290 Zeilen
-und 1903/3977 Branches. Ausgewähltes Parent-Python: 59/6552 Zeilen und 16/2240
-Branches über 33 Dateien. Native-Union verwendet Source-/Zeilen-/gcov-Branch-Identität;
-generierte Harnesses und Framework-Testhelfer sind ausgeschlossen. Go berichtet
-Statements, keine Branch-Coverage. `summary.json` und `provenance.json` binden
+Die Coverage-Erhebung umfasste die ausgewählten Go-, nativen und Parent-Python-Bereiche. Native-Union verwendet Source-/Zeilen-/gcov-Branch-Identität; generierte Harnesses und Framework-Testhelfer sind ausgeschlossen. Go berichtet Statements, keine Branch-Coverage. `summary.json` und `provenance.json` binden
 Messungen an Framework-Quellhashes und externe Parent-Basis
 `430d3194fa04ca4aafcdaef6aeb256d21dc18f0c`; dies sind keine Messungen des final gemergten Paars.
 
@@ -116,11 +111,11 @@ Die fokussierte historische Caller-Reparatur verwendet exakte Bytes aus Parent-C
 Das ausgewählte unveränderliche Broker-/Framework-Paar
 `8ae707d72f1a8acb25d239e55e28a73cbc7522b1` und
 `99a7985c1be92a2297b1b59208f64df6768f2cbf` bleibt erhalten. Der ursprüngliche
-Berechtigungstest scheiterte vor der Reparatur in drei Teilfällen und besteht
+Berechtigungstest scheiterte vor der Reparatur und besteht
 mit unveränderten Berechtigungsassertionen gegen die gültige Inline-Eingabe.
-Alle 22 Caller-Grenztests bestehen, einschließlich der expliziten Ablehnung
-des aktuellen delegierten Callers. Das vollständige Broker-Modul meldet 45/46
-bestandene Tests: Die unveränderte Assertion für den aktuellen Broker-Workflow
+Die Caller-Grenztests bestehen, einschließlich der expliziten Ablehnung
+des aktuellen delegierten Callers. Das vollständige Broker-Modul ist nicht vollständig bestanden:
+Die unveränderte Assertion für den aktuellen Broker-Workflow
 scheitert weiter, weil sein delegierter Wrapper kein `runs-on` besitzt.
 Evidenz: `broker-fixture-validation.json` und `broker-final.log` unter dem
 Coverage-Taskroot. Diese reine Testreparatur stellt die geschützte Runtime-Zulassung
@@ -128,10 +123,10 @@ nicht wieder her. Der neue Inkompatibilitätsfall ist explizit On-Demand;
 die 100 Standardfälle bleiben unverändert.
 
 Gehostetes SonarCloud-Feedback zu PR159 an624de56a meldete python:S3776 für
-`child_file_has_witness` (kognitive Komplexität16, maximal15). Ausschließlich
+`child_file_has_witness` (kognitive Komplexität über dem Maximum15). Ausschließlich
 die bestehende physische/logische Inventar-Dateinamenzuordnung wird in
 `is_inventory_source` ausgelagert; Regular-File-, Branch- und Witness-Guards
-sowie Auswertungsreihenfolge bleiben erhalten. Dieselben42 Coverage-/Evidence-
+sowie Auswertungsreihenfolge bleiben erhalten. Dieselben Coverage-/Evidence-
 Regressionen bestanden vor und nach der Folgekorrektur. Nachweise:
 Task `framework/sonar-S3776-before.log` und `framework/sonar-S3776-after.log`.
 Die gehostete Analyse des neuen Commits bleibt eine eigene Prüfung; lokale

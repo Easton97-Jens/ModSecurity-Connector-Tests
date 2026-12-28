@@ -55,6 +55,8 @@ CONNECTOR_ROOT := $(CURDIR)
 # connector subset for isolated diagnostics without editing the Makefile.
 NO_CRS_CONNECTORS ?= apache nginx haproxy envoy traefik lighttpd
 EVIDENCE_ROOT ?= $(VERIFIED_EVIDENCE_ROOT)/no-crs-evidence
+# Report output is an explicit existing private root, separate from raw evidence.
+RUNTIME_REPORT_OUTPUT_ROOT ?=
 RUNTIME_EVIDENCE_ROOT ?= $(VERIFIED_EVIDENCE_ROOT)/runtime-evidence
 CAPABILITY_PLAN_ROOT ?= $(BUILD_ROOT)/no-crs-capability-plans
 CAPABILITY_REPORT_EVIDENCE_ROOT ?= $(EVIDENCE_ROOT)
@@ -71,8 +73,11 @@ NO_CRS_PROTOCOL_CLIENT_ARTIFACT_DIR ?=
 # client observation, and host event passes the Framework's causal checks.
 NO_CRS_PROTOCOL_CLIENT ?= 0
 REQUESTED_VERIFIED_RUN_ID := $(VERIFIED_RUN_ID)
+# Append phases leave an absent explicit ID for the validated Runner to restore.
+RESUMED_VERIFIED_RUN_ID := $(REQUESTED_VERIFIED_RUN_ID)
 DEFAULT_VERIFIED_RUN_ID := $(shell date -u +%Y-%m-%dT%H-%M-%SZ)-$(shell git rev-parse --short=8 HEAD 2>/dev/null || printf unknown)
-EXISTING_VERIFIED_RUN_ID := $(shell "$(PYTHON)" -c 'import json,pathlib; p=pathlib.Path("reports/testing/generated/manifest/verified-run-manifest.generated.json"); d=json.loads(p.read_text()) if p.is_file() else {}; print(d.get("verified_run_id") or d.get("metadata", {}).get("verified_run_id") or "")' 2>/dev/null)
+# Never select a runtime identity from reports inside a source checkout.
+EXISTING_VERIFIED_RUN_ID :=
 VERIFIED_RUN_ID := $(if $(REQUESTED_VERIFIED_RUN_ID),$(REQUESTED_VERIFIED_RUN_ID),$(if $(EXISTING_VERIFIED_RUN_ID),$(EXISTING_VERIFIED_RUN_ID),$(DEFAULT_VERIFIED_RUN_ID)))
 FRESH_VERIFIED_RUN_ID := $(if $(REQUESTED_VERIFIED_RUN_ID),$(REQUESTED_VERIFIED_RUN_ID),$(DEFAULT_VERIFIED_RUN_ID))
 CONNECTOR_COMPONENT_CACHE ?= $(VERIFIED_COMPONENT_CACHE)
@@ -126,6 +131,7 @@ export RESULTS_DIR
 export FRAMEWORK_ROOT
 export CONNECTOR_ROOT
 export EVIDENCE_ROOT
+export RUNTIME_REPORT_OUTPUT_ROOT
 export RUNTIME_EVIDENCE_ROOT
 export CAPABILITY_PLAN_ROOT
 export NO_CRS_RUN_ID
@@ -322,7 +328,7 @@ endif
 check-framework-fixture-syntax: check-framework
 	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/checks/evidence/check-framework-fixture-syntax.py --framework-root "$(FRAMEWORK_ROOT)"
 
-prepare-runtime-components: check-framework
+prepare-runtime-components: check-runtime-report-root check-framework
 	@if [ "$(SKIP_RUNTIME_COMPONENT_PREPARE)" = "1" ]; then \
 		echo "prepare-runtime-components: skipped (SKIP_RUNTIME_COMPONENT_PREPARE=1)"; \
 	else \
@@ -444,19 +450,19 @@ check-doc-links: check-framework
 	$(PYTHON) $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/checks/documentation/check-repository-path-references.py
 	CONNECTOR_ROOT="$(CURDIR)" $(PYTHON) "$(FRAMEWORK_ROOT)/ci/checks/documentation/check-doc-links.py"
 
-refresh-connector-reports: check-framework
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/refresh-connector-reports.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --native-root "$(MRTS_NATIVE_ROOT)"
+refresh-connector-reports: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/refresh-connector-reports.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --native-root "$(MRTS_NATIVE_ROOT)"
 
-refresh-all-reports: check-framework
+refresh-all-reports: check-runtime-report-root check-framework
 	@framework_rc=0; \
 	$(MAKE) -C "$(FRAMEWORK_ROOT)" PYTHON="$(FRAMEWORK_PYTHON)" FRAMEWORK_ROOT="$(FRAMEWORK_ROOT)" CONNECTOR_ROOT="$(CURDIR)" OUTPUT_ROOT="$(FRAMEWORK_ROOT)" refresh-framework-reports || framework_rc=$$?; \
 	connector_rc=0; \
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/refresh-connector-reports.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --native-root "$(MRTS_NATIVE_ROOT)" --strict-inputs || connector_rc=$$?; \
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/refresh-connector-reports.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --native-root "$(MRTS_NATIVE_ROOT)" --strict-inputs || connector_rc=$$?; \
 	if [ "$$framework_rc" -ne 0 ]; then exit "$$framework_rc"; fi; \
 	exit "$$connector_rc"
 
-check-generated-report-layout: check-framework
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/checks/documentation/check-generated-report-layout.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+check-generated-report-layout: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/checks/documentation/check-generated-report-layout.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --report-root "$(RUNTIME_REPORT_OUTPUT_ROOT)"
 
 report-governance: check-framework
 	$(MAKE) check-runtime-path-policy
@@ -465,17 +471,17 @@ report-governance: check-framework
 verified-report-evidence-gate: check-generated-report-layout
 	@echo "verified-report-evidence-gate: strict generated-report evidence gate passed"
 
-generate-system-environment-proof: check-framework
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-system-environment-proof.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --output-dir "$(CURDIR)/reports/testing/generated/manifest"
+generate-system-environment-proof: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-system-environment-proof.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --output-dir "$(RUNTIME_REPORT_OUTPUT_ROOT)/reports/testing/generated/manifest"
 
-generate-verified-runtime-mismatch-analysis: check-framework
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-verified-runtime-mismatch-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --output-dir "$(CURDIR)/reports/testing/generated/manifest"
+generate-verified-runtime-mismatch-analysis: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-verified-runtime-mismatch-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --output-dir "$(RUNTIME_REPORT_OUTPUT_ROOT)/reports/testing/generated/manifest"
 
-generate-remaining-critical-batch-analysis: check-framework
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-remaining-critical-batch-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --output-dir "$(CURDIR)/reports/testing/generated/manifest"
+generate-remaining-critical-batch-analysis: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-remaining-critical-batch-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --output-dir "$(RUNTIME_REPORT_OUTPUT_ROOT)/reports/testing/generated/manifest"
 
-generate-native-semantics-comparison: check-framework
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-native-case-comparison.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --verified-run-root "$(VERIFIED_RUN_ROOT)" --output-dir "$(CURDIR)/reports/testing/generated/manifest" --report-only
+generate-native-semantics-comparison: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-native-case-comparison.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --verified-run-root "$(VERIFIED_RUN_ROOT)" --output-dir "$(RUNTIME_REPORT_OUTPUT_ROOT)/reports/testing/generated/manifest" --report-only
 
 prove-generated-reports:
 	$(MAKE) refresh-connector-reports
@@ -484,47 +490,43 @@ prove-generated-reports:
 	$(MAKE) quick-check
 	$(MAKE) generate-system-environment-proof
 
-verified-runtime-producers: check-framework
+verified-runtime-producers: check-runtime-report-root check-framework
 	$(if $(filter 1,$(ON_DEMAND_TESTS)),,$(error specialist catalog is archived; explicit ON_DEMAND_TESTS=1 authorization is required))
-	VERIFIED_RUN_ID="$(FRESH_VERIFIED_RUN_ID)" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-verified-report-run.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --phase runtime-producers
+	VERIFIED_RUN_ID="$(FRESH_VERIFIED_RUN_ID)" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-verified-report-run.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --phase runtime-producers
 
 verified-report-producers: verified-runtime-producers
 
-verified-report-refresh: check-framework
-	@run_id="$${VERIFIED_RUN_ID:-$$(cat "$(BUILD_ROOT)/verified-runs/current-run-id" 2>/dev/null || true)}"; \
-	if [ -z "$$run_id" ]; then run_id="$(FRESH_VERIFIED_RUN_ID)"; fi; \
-	VERIFIED_RUN_ID="$$run_id" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-verified-report-run.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --phase report-refresh
+verified-report-refresh: check-runtime-report-root check-framework
+	@run_id="$(RESUMED_VERIFIED_RUN_ID)"; \
+	VERIFIED_RUN_ID="$$run_id" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-verified-report-run.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --phase report-refresh
 
-verified-report-consumers: check-framework
-	@run_id="$${VERIFIED_RUN_ID:-$$(cat "$(BUILD_ROOT)/verified-runs/current-run-id" 2>/dev/null || true)}"; \
-	if [ -z "$$run_id" ]; then run_id="$(FRESH_VERIFIED_RUN_ID)"; fi; \
-	VERIFIED_RUN_ID="$$run_id" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-verified-report-run.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --phase report-refresh
+verified-report-consumers: check-runtime-report-root check-framework
+	@run_id="$(RESUMED_VERIFIED_RUN_ID)"; \
+	VERIFIED_RUN_ID="$$run_id" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-verified-report-run.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --phase report-refresh
 
-verified-report-checks: check-framework
-	@run_id="$${VERIFIED_RUN_ID:-$$(cat "$(BUILD_ROOT)/verified-runs/current-run-id" 2>/dev/null || true)}"; \
-	if [ -z "$$run_id" ]; then run_id="$(FRESH_VERIFIED_RUN_ID)"; fi; \
-	VERIFIED_RUN_ID="$$run_id" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-verified-report-run.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --phase checks
+verified-report-checks: check-runtime-report-root check-framework
+	@run_id="$(RESUMED_VERIFIED_RUN_ID)"; \
+	VERIFIED_RUN_ID="$$run_id" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-verified-report-run.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --phase checks
 
-verified-report-run: check-framework
+verified-report-run: check-runtime-report-root check-framework
 	$(if $(filter 1,$(ON_DEMAND_TESTS)),,$(error specialist catalog is archived; explicit ON_DEMAND_TESTS=1 authorization is required))
-	VERIFIED_RUN_ID="$(FRESH_VERIFIED_RUN_ID)" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-verified-report-run.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --mode strict
+	VERIFIED_RUN_ID="$(FRESH_VERIFIED_RUN_ID)" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-verified-report-run.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --mode strict
 
-verified-report-run-soft: check-framework
+verified-report-run-soft: check-runtime-report-root check-framework
 	$(if $(filter 1,$(ON_DEMAND_TESTS)),,$(error specialist catalog is archived; explicit ON_DEMAND_TESTS=1 authorization is required))
-	VERIFIED_RUN_ID="$(FRESH_VERIFIED_RUN_ID)" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-verified-report-run.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --mode soft
+	VERIFIED_RUN_ID="$(FRESH_VERIFIED_RUN_ID)" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-verified-report-run.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --mode soft
 
-verified-report-run-smoke: check-framework
+verified-report-run-smoke: check-runtime-report-root check-framework
 	$(if $(filter 1,$(ON_DEMAND_TESTS)),,$(error specialist catalog is archived; explicit ON_DEMAND_TESTS=1 authorization is required))
-	VERIFIED_RUN_ID="$(FRESH_VERIFIED_RUN_ID)" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-verified-report-run.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --mode soft --profile smoke
+	VERIFIED_RUN_ID="$(FRESH_VERIFIED_RUN_ID)" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-verified-report-run.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --mode soft --profile smoke
 
-verified-full-matrix-job: check-framework
+verified-full-matrix-job: check-runtime-report-root check-framework
 	$(if $(filter 1,$(ON_DEMAND_TESTS)),,$(error specialist catalog is archived; explicit ON_DEMAND_TESTS=1 authorization is required))
 	@test -n "$(CONNECTOR)" || { echo "CONNECTOR is required, e.g. CONNECTOR=nginx"; exit 2; }
 	@test -n "$(CRS)" || { echo "CRS is required, e.g. CRS=with-crs"; exit 2; }
 	@test -n "$(MRTS)" || { echo "MRTS is required, e.g. MRTS=with-mrts"; exit 2; }
-	@run_id="$${VERIFIED_RUN_ID:-$$(cat "$(BUILD_ROOT)/verified-runs/current-run-id" 2>/dev/null || true)}"; \
-	if [ -z "$$run_id" ]; then run_id="$(FRESH_VERIFIED_RUN_ID)"; fi; \
-	VERIFIED_RUN_ID="$$run_id" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-verified-report-run.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --phase full-matrix-job --connector "$(CONNECTOR)" --crs "$(CRS)" --mrts "$(MRTS)"
+	@run_id="$(RESUMED_VERIFIED_RUN_ID)"; \
+	VERIFIED_RUN_ID="$$run_id" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-verified-report-run.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --phase full-matrix-job --connector "$(CONNECTOR)" --crs "$(CRS)" --mrts "$(MRTS)"
 
 verified-case: check-framework
 	$(if $(filter 1,$(ON_DEMAND_TESTS)),,$(error specialist catalog is archived; explicit ON_DEMAND_TESTS=1 authorization is required))
@@ -536,10 +538,10 @@ verified-case: check-framework
 	case "$${EXPLAIN:-$(EXPLAIN)}$${VERIFIED_CASE_EXPLAIN:-$(VERIFIED_CASE_EXPLAIN)}" in ""|0|false|False) $(MAKE) prepare-runtime-components ;; *) explain_args="--explain" ;; esac; \
 	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-verified-case.py --connector "$(CONNECTOR)" --case "$(CASE)" --crs "$(CRS)" --mrts "$(MRTS)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --source-root "$(SOURCE_ROOT)" --tmp-root "$(TMP_ROOT)" --verified-run-root "$(VERIFIED_RUN_ROOT)" --python "$(FRAMEWORK_PYTHON)" $$explain_args
 
-verified-native-case: check-framework prepare-runtime-components
+verified-native-case: check-runtime-report-root check-framework prepare-runtime-components
 	$(if $(filter 1,$(ON_DEMAND_TESTS)),,$(error specialist catalog is archived; explicit ON_DEMAND_TESTS=1 authorization is required))
 	@test -n "$(CASE)" || { echo "CASE is required, e.g. CASE=unicode_whitespace_normalization_gap"; exit 2; }
-	$(WITH_RUNTIME_COMPONENTS) env PYTHON="$(FRAMEWORK_PYTHON)" CONNECTOR_ROOT="$(CURDIR)" FRAMEWORK_ROOT="$(FRAMEWORK_ROOT)" BUILD_ROOT="$(BUILD_ROOT)" VERIFIED_RUN_ROOT="$(VERIFIED_RUN_ROOT)" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-native-case-comparison.py --case "$(CASE)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --verified-run-root "$(VERIFIED_RUN_ROOT)" --output-dir "$(CURDIR)/reports/testing/generated/manifest"
+	$(WITH_RUNTIME_COMPONENTS) env PYTHON="$(FRAMEWORK_PYTHON)" CONNECTOR_ROOT="$(CURDIR)" FRAMEWORK_ROOT="$(FRAMEWORK_ROOT)" BUILD_ROOT="$(BUILD_ROOT)" VERIFIED_RUN_ROOT="$(VERIFIED_RUN_ROOT)" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-native-case-comparison.py --case "$(CASE)" --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --verified-run-root "$(VERIFIED_RUN_ROOT)" --output-dir "$(RUNTIME_REPORT_OUTPUT_ROOT)/reports/testing/generated/manifest"
 
 verified-nginx-case: check-framework prepare-runtime-components
 	$(if $(filter 1,$(ON_DEMAND_TESTS)),,$(error specialist catalog is archived; explicit ON_DEMAND_TESTS=1 authorization is required))
@@ -568,11 +570,10 @@ verified-haproxy-case: check-framework prepare-runtime-components
 	@test -n "$(MRTS)" || { echo "MRTS is required, e.g. MRTS=with-mrts"; exit 2; }
 	$(WITH_RUNTIME_COMPONENTS) env PYTHON="$(FRAMEWORK_PYTHON)" FRAMEWORK_ROOT="$(FRAMEWORK_ROOT)" CONNECTOR_ROOT="$(CURDIR)" SOURCE_ROOT="$${SOURCE_ROOT}" CRS_SOURCE_DIR="$${CRS_SOURCE_DIR}" BUILD_ROOT="$(BUILD_ROOT)" TMP_ROOT="$(BUILD_ROOT)/verified-haproxy-case/$(CRS)-$(MRTS)-haproxy/tmp" FORCE_ALL_CASES=1 MODSECURITY_TEST_VARIANT="$(CRS)" MODSECURITY_MRTS_VARIANT="$(MRTS)" TEST_CASE="$(CASE)" RUN_ONE_CASE=1 CASE_SCOPE=all RESULTS_DIR="$(BUILD_ROOT)/verified-haproxy-case/$(CRS)/$(MRTS)/results" LOG_ROOT="$(BUILD_ROOT)/verified-haproxy-case/$(CRS)-$(MRTS)-haproxy/logs" RUNTIME_BASE="$(BUILD_ROOT)/verified-haproxy-case/$(CRS)-$(MRTS)-haproxy/haproxy-runtime-cases" sh "$(FRAMEWORK_ROOT)/ci/runtime/run-haproxy-smoke.sh"
 
-verified-full-matrix-resume: check-framework
+verified-full-matrix-resume: check-runtime-report-root check-framework
 	$(if $(filter 1,$(ON_DEMAND_TESTS)),,$(error specialist catalog is archived; explicit ON_DEMAND_TESTS=1 authorization is required))
-	@run_id="$${VERIFIED_RUN_ID:-$$(cat "$(BUILD_ROOT)/verified-runs/current-run-id" 2>/dev/null || true)}"; \
-	if [ -z "$$run_id" ]; then run_id="$(FRESH_VERIFIED_RUN_ID)"; fi; \
-	VERIFIED_RUN_ID="$$run_id" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-verified-report-run.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --phase full-matrix-resume
+	@run_id="$(RESUMED_VERIFIED_RUN_ID)"; \
+	VERIFIED_RUN_ID="$$run_id" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-verified-report-run.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --phase full-matrix-resume
 
 smoke-common: check-framework prepare-runtime-components
 	$(if $(filter 1,$(ON_DEMAND_TESTS)),,$(error specialist catalog is archived; explicit ON_DEMAND_TESTS=1 authorization is required))
@@ -739,21 +740,21 @@ endif
 # inputs required by refresh-all-reports. Its own reports remain mandatory.
 .PHONY: test-smoke-sequential-no-crs test-smoke-sequential-with-crs
 ifeq ($(ON_DEMAND_TESTS),1)
-test-smoke-sequential-no-crs test-smoke-sequential-with-crs: check-framework prepare-runtime-components
+test-smoke-sequential-no-crs test-smoke-sequential-with-crs: check-runtime-report-root check-framework prepare-runtime-components
 	@set -eu; \
 	variant="$(patsubst test-smoke-sequential-%,%,$@)"; \
 	smoke_root=$$(mktemp -d "$(BUILD_ROOT)/bounded-smoke-$$variant.XXXXXX"); \
 	run_id=$$(basename "$$smoke_root"); \
-	VERIFIED_RUN_ID="$$run_id" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/refresh-connector-reports.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$$smoke_root" --profile bounded-smoke --variant "$$variant" --begin-bounded-smoke; \
+	VERIFIED_RUN_ID="$$run_id" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/refresh-connector-reports.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$$smoke_root" --profile bounded-smoke --variant "$$variant" --begin-bounded-smoke; \
 	runtime_rc=0; \
 	$(WITH_RUNTIME_COMPONENTS) env PYTHON="$(FRAMEWORK_PYTHON)" MODSECURITY_TEST_VARIANT="$$variant" MODSECURITY_RULE_PREAMBLE_FILE= RESULTS_DIR="$$smoke_root/results" CASE_SCOPE=all FORCE_ALL_CASES= TEST_CASE= SMOKE_CASES= NO_CRS_BASELINE= NO_CRS_SELECTED_CASE_IDS= RUN_ONE_CASE= sh -eu -c '. "$(FRAMEWORK_ROOT)/ci/lib/common.sh"; if [ "$$MODSECURITY_TEST_VARIANT" = with-crs ]; then . "$(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/prepare-fresh-crs-source.sh"; sh "$(FRAMEWORK_ROOT)/ci/provisioning/fetch-crs.sh"; sh "$(FRAMEWORK_ROOT)/ci/provisioning/prepare-crs.sh"; MODSECURITY_RULE_PREAMBLE_FILE="$$CRS_RUNTIME_DIR/modsecurity-crs-preamble.conf"; export MODSECURITY_RULE_PREAMBLE_FILE; fi; apache_rc=0; sh "$(FRAMEWORK_ROOT)/ci/runtime/run-apache-smoke.sh" || apache_rc=$$?; printf "%s\n" "$$apache_rc" > "$$RESULTS_DIR/apache.rc"; nginx_rc=0; "$(FRAMEWORK_PYTHON)" "$(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-bounded-nginx-cases.py" --variant "$$MODSECURITY_TEST_VARIANT" || nginx_rc=$$?; if [ "$$apache_rc" -ne 0 ]; then exit "$$apache_rc"; fi; exit "$$nginx_rc"' || runtime_rc=$$?; \
 	refresh_rc=0; \
-	VERIFIED_RUN_ID="$$run_id" MODSECURITY_TEST_VARIANT="$$variant" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/refresh-connector-reports.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$$smoke_root" --profile bounded-smoke --variant "$$variant" || refresh_rc=$$?; \
+	VERIFIED_RUN_ID="$$run_id" MODSECURITY_TEST_VARIANT="$$variant" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/refresh-connector-reports.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$$smoke_root" --profile bounded-smoke --variant "$$variant" || refresh_rc=$$?; \
 	if [ "$$runtime_rc" -ne 0 ]; then exit "$$runtime_rc"; fi; \
 	exit "$$refresh_rc"
 
 else
-test-smoke-sequential-no-crs test-smoke-sequential-with-crs:
+test-smoke-sequential-no-crs test-smoke-sequential-with-crs: check-runtime-report-root
 	$(error specialist smoke catalog is archived; explicit ON_DEMAND_TESTS=1 authorization is required)
 endif
 
@@ -843,66 +844,66 @@ full-matrix-resume-runtime: check-framework prepare-runtime-components
 	$(if $(filter 1,$(ON_DEMAND_TESTS)),,$(error specialist catalog is archived; explicit ON_DEMAND_TESTS=1 authorization is required))
 	$(WITH_RUNTIME_COMPONENTS) env PYTHON="$(FRAMEWORK_PYTHON)" FRAMEWORK_ROOT="$(FRAMEWORK_ROOT)" CONNECTOR_ROOT="$(CURDIR)" "$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/runtime/lifecycle/run-full-matrix-resume.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --job-timeout-seconds "$(VERIFIED_RUN_FULL_MATRIX_JOB_TIMEOUT_SECONDS)" --total-timeout-seconds "$(VERIFIED_RUN_FULL_MATRIX_TOTAL_TIMEOUT_SECONDS)"
 
-generate-full-runtime-matrix: check-framework
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-full-runtime-matrix.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --log-root "$(LOG_ROOT)"
+generate-full-runtime-matrix: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-full-runtime-matrix.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --log-root "$(LOG_ROOT)"
 
-generate-full-matrix-job-completeness: check-framework
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-full-matrix-job-completeness.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --output-dir "$(CURDIR)/reports/testing/generated/manifest" --rewrite-manifest
+generate-full-matrix-job-completeness: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-full-matrix-job-completeness.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --output-dir "$(RUNTIME_REPORT_OUTPUT_ROOT)/reports/testing/generated/manifest" --rewrite-manifest
 
-generate-nginx-mrts-http500-cluster-analysis: check-framework
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-nginx-mrts-http500-cluster-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --output-dir "$(CURDIR)/reports/testing/generated/manifest"
+generate-nginx-mrts-http500-cluster-analysis: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-nginx-mrts-http500-cluster-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --build-root "$(BUILD_ROOT)" --output-dir "$(RUNTIME_REPORT_OUTPUT_ROOT)/reports/testing/generated/manifest"
 
-generate-work-queue: check-framework
-	"$(FRAMEWORK_PYTHON)" "$(FRAMEWORK_ROOT)/ci/reporting/generate-connector-work-queue.py" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --output-root "$(CURDIR)" --full-runtime-matrix "$(CURDIR)/reports/testing/generated/canonical/full-runtime-matrix.generated.json"
-	"$(FRAMEWORK_PYTHON)" "$(FRAMEWORK_ROOT)/ci/reporting/generate-phase-work-queue.py" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --output-root "$(CURDIR)" --connector-work-queue "$(CURDIR)/reports/testing/generated/work-queues/connector-work-queue.generated.json" --phase-coverage "$(CURDIR)/reports/testing/generated/coverage/phase-coverage.generated.md" --full-runtime-matrix "$(CURDIR)/reports/testing/generated/canonical/full-runtime-matrix.generated.json"
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-nolog-audit-evidence-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-response-header-hook-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-phase4-hard-abort-capability.py --connector-root "$(CURDIR)"
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-remaining-failure-analysis.py --connector-root "$(CURDIR)"
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-intervention-blocking-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-no-mrts-intervention-nomatch-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-body-processor-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-rule-chain-semantics-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-final-consistency-audit.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+generate-work-queue: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" "$(FRAMEWORK_ROOT)/ci/reporting/generate-connector-work-queue.py" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --full-runtime-matrix "$(RUNTIME_REPORT_OUTPUT_ROOT)/reports/testing/generated/canonical/full-runtime-matrix.generated.json"
+	"$(FRAMEWORK_PYTHON)" "$(FRAMEWORK_ROOT)/ci/reporting/generate-phase-work-queue.py" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-work-queue "$(RUNTIME_REPORT_OUTPUT_ROOT)/reports/testing/generated/work-queues/connector-work-queue.generated.json" --phase-coverage "$(RUNTIME_REPORT_OUTPUT_ROOT)/reports/testing/generated/coverage/phase-coverage.generated.md" --full-runtime-matrix "$(RUNTIME_REPORT_OUTPUT_ROOT)/reports/testing/generated/canonical/full-runtime-matrix.generated.json"
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-nolog-audit-evidence-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-response-header-hook-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-phase4-hard-abort-capability.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)"
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-remaining-failure-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)"
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-intervention-blocking-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-no-mrts-intervention-nomatch-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-body-processor-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-rule-chain-semantics-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-final-consistency-audit.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
 
-generate-phase-work-queue: check-framework
-	"$(FRAMEWORK_PYTHON)" "$(FRAMEWORK_ROOT)/ci/reporting/generate-phase-work-queue.py" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --output-root "$(CURDIR)" --connector-work-queue "$(CURDIR)/reports/testing/generated/work-queues/connector-work-queue.generated.json" --phase-coverage "$(CURDIR)/reports/testing/generated/coverage/phase-coverage.generated.md" --full-runtime-matrix "$(CURDIR)/reports/testing/generated/canonical/full-runtime-matrix.generated.json"
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-nolog-audit-evidence-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-response-header-hook-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-phase4-hard-abort-capability.py --connector-root "$(CURDIR)"
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-remaining-failure-analysis.py --connector-root "$(CURDIR)"
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-intervention-blocking-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-no-mrts-intervention-nomatch-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-body-processor-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-rule-chain-semantics-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-final-consistency-audit.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+generate-phase-work-queue: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" "$(FRAMEWORK_ROOT)/ci/reporting/generate-phase-work-queue.py" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)" --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-work-queue "$(RUNTIME_REPORT_OUTPUT_ROOT)/reports/testing/generated/work-queues/connector-work-queue.generated.json" --phase-coverage "$(RUNTIME_REPORT_OUTPUT_ROOT)/reports/testing/generated/coverage/phase-coverage.generated.md" --full-runtime-matrix "$(RUNTIME_REPORT_OUTPUT_ROOT)/reports/testing/generated/canonical/full-runtime-matrix.generated.json"
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-nolog-audit-evidence-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-response-header-hook-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-phase4-hard-abort-capability.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)"
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-remaining-failure-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)"
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-intervention-blocking-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-no-mrts-intervention-nomatch-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-body-processor-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-rule-chain-semantics-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-final-consistency-audit.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
 
-generate-nolog-audit-evidence-analysis: check-framework
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-nolog-audit-evidence-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+generate-nolog-audit-evidence-analysis: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-nolog-audit-evidence-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
 
-generate-response-header-hook-analysis: check-framework
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-response-header-hook-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+generate-response-header-hook-analysis: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-response-header-hook-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
 
-generate-phase4-hard-abort-capability: check-framework
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-phase4-hard-abort-capability.py --connector-root "$(CURDIR)"
+generate-phase4-hard-abort-capability: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-phase4-hard-abort-capability.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)"
 
-generate-intervention-blocking-analysis: check-framework
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-intervention-blocking-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+generate-intervention-blocking-analysis: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-intervention-blocking-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
 
-generate-no-mrts-intervention-nomatch-analysis: check-framework
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-no-mrts-intervention-nomatch-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+generate-no-mrts-intervention-nomatch-analysis: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-no-mrts-intervention-nomatch-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
 
-generate-body-processor-analysis: check-framework
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-body-processor-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+generate-body-processor-analysis: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-body-processor-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
 
-generate-rule-chain-semantics-analysis: check-framework
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-rule-chain-semantics-analysis.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+generate-rule-chain-semantics-analysis: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-rule-chain-semantics-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
 
-generate-final-consistency-audit: check-framework
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-final-consistency-audit.py --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
+generate-final-consistency-audit: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-final-consistency-audit.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)" --framework-root "$(FRAMEWORK_ROOT)"
 
-generate-remaining-failure-analysis: check-framework
-	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-remaining-failure-analysis.py --connector-root "$(CURDIR)"
+generate-remaining-failure-analysis: check-runtime-report-root check-framework
+	"$(FRAMEWORK_PYTHON)" $(TEST_ROOT)/connector_suite/modsecurity_connector_ci/evidence/reports/generate-remaining-failure-analysis.py --output-root "$(RUNTIME_REPORT_OUTPUT_ROOT)" --connector-root "$(CURDIR)"
 
 mrts-native-full-run: check-framework prepare-runtime-components
 	$(if $(filter 1,$(ON_DEMAND_TESTS)),,$(error specialist catalog is archived; explicit ON_DEMAND_TESTS=1 authorization is required))
@@ -2006,3 +2007,7 @@ check-test-matrix: check-framework
 	fi
 
 export PYTHONSAFEPATH := 1
+
+.PHONY: check-runtime-report-root
+check-runtime-report-root: check-framework
+	@"$(FRAMEWORK_PYTHON)" -P -B -c 'import os; from pathlib import Path; from modsecurity_connector_ci.lib.report_output_paths import resolve_external_output_root; resolve_external_output_root(os.environ["RUNTIME_REPORT_OUTPUT_ROOT"], connector_root=Path(os.environ["CONNECTOR_ROOT"]), framework_root=Path(os.environ["TEST_ROOT"]))'

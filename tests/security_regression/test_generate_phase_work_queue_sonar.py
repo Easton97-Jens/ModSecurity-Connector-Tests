@@ -160,15 +160,27 @@ class GeneratePhaseWorkQueueSonarTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             connector_root = Path(tmp) / "connector"
             connector_root.mkdir()
-            canonical = self.write_default_inputs(connector_root)
+            evidence_root = Path(tmp) / "evidence"
+            evidence_root.mkdir(mode=0o700)
+            work_queues = evidence_root / "reports/testing/generated/work-queues"
+            work_queues.mkdir(parents=True)
+            (work_queues / "connector-work-queue.generated.json").write_text(
+                json.dumps({"entries": [], "guardrails": {}}), encoding="utf-8"
+            )
 
-            self.assertEqual(self.call_main(connector_root), 0)
+            self.assertEqual(self.call_main(connector_root, "--output-root", str(evidence_root)), 0)
 
-            generated_json = canonical / "phase_work_queue.generated.json"
-            generated_markdown = canonical / "phase_work_queue.generated.md"
+            generated_json = work_queues / "phase-work-queue.generated.json"
+            generated_markdown = work_queues / "phase-work-queue.generated.md"
             self.assertTrue(generated_json.is_file())
             self.assertTrue(generated_markdown.is_file())
             self.assertEqual(json.loads(generated_json.read_text(encoding="utf-8"))["data"]["summary"]["runtime_entries"], 0)
+
+            self.assertFalse((connector_root / "reports").exists())
+
+            legacy_root = evidence_root / "reports/testing/generated/canonical"
+            self.assertFalse((legacy_root / "phase_work_queue.generated.json").exists())
+            self.assertFalse((legacy_root / "phase_work_queue.generated.md").exists())
 
     def test_main_rejects_an_unapproved_output_root_before_writing(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -177,6 +189,7 @@ class GeneratePhaseWorkQueueSonarTests(unittest.TestCase):
             outside_root = temporary_root / "outside"
             connector_root.mkdir()
             outside_root.mkdir()
+            outside_root.chmod(0o755)
             outside_canonical = self.write_default_inputs(outside_root)
             outside_root_text = str(outside_root)
 
@@ -189,14 +202,17 @@ class GeneratePhaseWorkQueueSonarTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             temporary_root = Path(tmp)
             connector_root = temporary_root / "connector"
-            generated_root = connector_root / "reports/testing/generated"
+            connector_root.mkdir()
+            evidence_root = temporary_root / "evidence"
+            evidence_root.mkdir(mode=0o700)
+            generated_root = evidence_root / "reports/testing/generated"
             outside_root = temporary_root / "outside"
             generated_root.mkdir(parents=True)
             outside_root.mkdir()
             (generated_root / "canonical").symlink_to(outside_root, target_is_directory=True)
 
             with self.assertRaises(ValueError):
-                self.call_main(connector_root)
+                self.call_main(connector_root, "--output-root", str(evidence_root))
 
             self.assertFalse((outside_root / "phase_work_queue.generated.json").exists())
 

@@ -17,10 +17,16 @@ import stat
 import yaml
 from yaml.nodes import MappingNode, ScalarNode, SequenceNode
 from yaml.tokens import AliasToken, AnchorToken, TagToken
-from .sonar_diagnostics_contract import ACTION_PATH as SONAR_ACTION_PATH, scanner_step
+from .workflow_payloads import trusted_workflow_contract
+
+_DIAGNOSTICS = trusted_workflow_contract(
+    "sonarqube.yml", "contracts/private-diagnostics.py",
+    "2ec098ab2af477400c3d333659c751052c8bcb53eb99e91f468940da58f6a368", job_id="sonarqube", step_id="support-payload")
+SONAR_ACTION_PATH = _DIAGNOSTICS.ACTION_PATH
+scanner_step = _DIAGNOSTICS.scanner_step
 
 
-OWNER = "Easton97-Jens/ModSecurity-test-Framework/"
+OWNER = "Easton97-Jens/ModSecurity-Connector-Tests/"
 PRIVATE_SONAR_CONTRACT_ERROR = "private Sonar call differs from its frozen complete contract"
 ACTION = re.compile(
     re.escape(OWNER)
@@ -625,6 +631,12 @@ def _job_action_edits(
     steps = _field(job, "steps")
     if not isinstance(steps, SequenceNode):
         return []
+    values = yaml.load("".join(lines[steps.start_mark.line:steps.end_mark.line]), Loader=yaml.BaseLoader)
+    if any(isinstance(step, dict) and (step.get("id") == "trusted-wrapper"
+            or isinstance(step.get("env"), dict) and "SONAR_TOKEN" in step["env"]) for step in values):
+        owner = {"analysis": "parent", "sonarqube": "framework"}.get(jobkey.value)
+        if workflow_name != "sonarqube.yml" or owner is None or not _DIAGNOSTICS.runtime_steps_allowed(values, owner):
+            raise WorkflowSourceError(PRIVATE_SONAR_CONTRACT_ERROR)
     if sum((_scalar(step, "uses") or "").startswith(OWNER + SONAR_ACTION_PATH)
            for step in steps.value) > 1:
         raise WorkflowSourceError("private Sonar role must occur only once")
@@ -690,7 +702,7 @@ def read_connector_workflow(path: str | Path) -> str:
     """Read Parent workflow plus its explicitly pinned Framework test actions offline."""
     path = Path(path)
     text = _read(path.parent, path.name)
-    if OWNER not in text:
+    if OWNER not in text and "SONAR_TOKEN" not in text:
         return text
     from .connector_context import connector_root, test_root, framework_revision
 

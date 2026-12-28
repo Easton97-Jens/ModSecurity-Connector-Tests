@@ -47,12 +47,12 @@ Die sieben neuen Tests führen den echten POSIX-Consumer mit einem Compilerstub,
 | Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
 | --- | --- | --- | --- |
 | Parent-Updater-Quick-Check / Ergebnisdurchsetzung | 2 / 1 | Fehlendes `RUNNER_TEMP` am C-Standard-Consumer zurückgewiesen, obwohl der vertrauenswürdige Namespace privates `TMPDIR` übergibt. | Parent-Lauf `43723917343` |
-| `"$PYTHON" -B -m unittest -v modsecurity_connector_tests.test_remaining_connectors_c_standard_temp`, vor dem Fix | 1 | Sieben Tests: fünf bestanden, zwei fehlgeschlagen in 7.173 Sekunden; expliziter `TMPDIR`- und Compilerfehlerfall stoppten beide mit fehlendem `RUNNER_TEMP`, Exit 2. | Lokale Framework-Prüfung |
-| Derselbe Regressionsbefehl nach dem Fix | 0 | Alle sieben bestanden in 5.335 Sekunden. | Lokale Framework-Prüfung |
+| `"$PYTHON" -B -m unittest -v modsecurity_connector_tests.test_remaining_connectors_c_standard_temp`, vor dem Fix | 1 | Sieben Tests: fünf bestanden, zwei fehlgeschlagen; expliziter `TMPDIR`- und Compilerfehlerfall stoppten beide mit fehlendem `RUNNER_TEMP`, Exit 2. | Lokale Framework-Prüfung |
+| Derselbe Regressionsbefehl nach dem Fix | 0 | Alle sieben bestanden. | Lokale Framework-Prüfung |
 | `sh -n` des Consumers | 0 | POSIX-Shellsyntax bestanden. | Lokale Framework-Prüfung |
 | `update-inventory-bindings.py --check` | 0 | `INVENTORY_BINDINGS_VERIFIED`; Inventar unverändert. | Lokale Framework-Prüfung |
 | Nativer Archivgenerator und `update-test-archive.py --check` | 0 | Archiv regeneriert und geprüft; On-demand-Definitionen von 8469 auf 8476, unverändertes `inventory_sha256`. | Lokale Framework-Prüfung |
-| Sechs bestehende Wartungstests und ein bestehender Namespace-Umgebungstest | 0 | Alle sieben bestanden in 0.079 Sekunden. | Lokale Framework-Prüfung |
+| Sechs bestehende Wartungstests und ein bestehender Namespace-Umgebungstest | 0 | Alle sieben bestanden. | Lokale Framework-Prüfung |
 | `sonar analyze secrets` für Quellen, Tests und Archiv | 0 | Ausgewählte Eingaben bestanden; rohe Scannerausgabe unterdrückt. | Lokale Framework-Prüfung |
 
 Die Prüfungen verwendeten die Framework-eigene Virtualenv (`PYTHON`) auf vorhandenem WSL-Python `3.13.7`, Parent-Revision `ab7a32ab464a3dd8fe119b10d3936acd4b4ae557` und die native Framework-Basis `03f50ce2f6854ad9a02227dfc5939ded23e838f6` zuzüglich Aufgabenänderungen. `ON_DEMAND_TESTS=1`, explizites `TEST_ROOT`/`PYTHONPATH` und externer temporärer Ausgabespeicher wählten den Testkontext. Das unabhängige Quellreview meldete keine Befunde. Der historische fehlgeschlagene Lauf belegt das Ergebnis dieser Reparatur nicht.

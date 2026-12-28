@@ -45,9 +45,9 @@ Framework Python was selected by the active project configuration; all commands 
 | `rtk bypass "${PYTHON}" -m unittest -v adapters.lighttpd.tests.test_stock_sidecar_contract.StockSidecarLoopbackContractTest` | 0 | 31 passed, one service-UID namespace skip | Parent external run `stock-loopback-full-v2.log` |
 | Launcher and Source contract unittest classes | 0 | 35/35 passed after Common harness linkage correction | `stock-source-linkage-final.log` |
 
-`rtk bypass "${PYTHON}" -m unittest -v adapters.lighttpd.tests.test_stock_strict_real_backend_catalog`: exit 0, 4/4 passed in 0.639 seconds; `stock-official-strict-tests-v2.log`. AST and diff checks passed. `rtk make check-change-records check-bilingual-docs check-doc-links PYTHON="${PYTHON}" PYTHON_ENV_AUTO=0`: exit 0; record structure, bilingual/variable documentation and links passed (`framework-strict-docs-check.log`).
+`rtk bypass "${PYTHON}" -m unittest -v adapters.lighttpd.tests.test_stock_strict_real_backend_catalog`: exit 0, 4/4 passed; `stock-official-strict-tests-v2.log`. AST and diff checks passed. `rtk make check-change-records check-bilingual-docs check-doc-links PYTHON="${PYTHON}" PYTHON_ENV_AUTO=0`: exit 0; record structure, bilingual/variable documentation and links passed (`framework-strict-docs-check.log`).
 
-Final combined command `rtk bypass "${PYTHON}" -m unittest -v adapters.lighttpd.tests.test_stock_sidecar_contract adapters.lighttpd.tests.test_stock_strict_real_backend_catalog`: exit 0, 71 total tests, 70 passed and one local service-UID namespace skip in 90.090 seconds. Log: `stock-all-final.log`.
+Final combined command `rtk bypass "${PYTHON}" -m unittest -v adapters.lighttpd.tests.test_stock_sidecar_contract adapters.lighttpd.tests.test_stock_strict_real_backend_catalog`: exit 0, 71 total tests, 70 passed and one local service-UID namespace skip. Log: `stock-all-final.log`.
 
 ## Security impact
 
@@ -69,6 +69,6 @@ Chunked, H2 and connection reuse remain outside this change. Clean close-delimit
 
 Pre-publication review snapshot: the candidate has a local commit rebased onto trusted Framework master `ed2de63098effb27933506a043cc7c55b7620568`; the integration follow-up is locally validated. Publication, current PR checks and merge have not been established by this record. Record parity, structure, bilingual documentation, links and whitespace passed. Parent gitlink and MRTS are unchanged. No raw payloads, credentials or sensitive logs are recorded.
 
-Historical validation before the rebase, on Framework base `e69e60b3` and the fresh Parent candidate: 71 tests, 70 passed, one service-UID namespace skip in 94.113 seconds (`framework-stock.log`). The real C loopback suite ran with existing SDK headers and libraries.
+Historical validation before the rebase, on Framework base `e69e60b3` and the fresh Parent candidate: 71 tests, 70 passed, one service-UID namespace skip (`framework-stock.log`). The real C loopback suite ran with existing SDK headers and libraries.
 
 During the repeated full run, a coordinated Parent commit advanced HEAD while tests were running. Five subprocess provenance checks then rejected the stale `CONNECTOR_REVISION`; those five passed when repeated against stable Parent `75a1e550c3b19f3960f46c26e3705a4b8d14dc94` (5/5; `framework-stock-race.log`). The other 65 checks had passed, and one service-UID namespace case remained skipped. The interrupted full run is not represented as a single PASS.

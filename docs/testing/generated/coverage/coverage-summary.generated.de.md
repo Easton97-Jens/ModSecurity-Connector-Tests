@@ -1,84 +1,67 @@
-Generierte Datei – nicht manuell bearbeiten.
+> Generated file - do not edit manually.
+>
+> Generated at: `2026-12-27T22:33:14Z`
+> Source scope: `case-definitions`
+> Data source policy: `source-definitions-only`
+> Generator: `framework:ci/reporting/generate-case-matrix.py`
+> Make target: `generate-test-matrix`
+> Owner: `source`
+> Severity: `informational`
+> Connector SHA: `2b6a6ca335d120ef0fe2184e2515ea52e7f66db1`
+> Framework SHA: `b47be2547801ee20c8ba59546936dcd22611cc28`
+> Input status: `complete`
 
-# Generierte Abdeckungszusammenfassung
+> Quelldefinitionen und deklarierte Metadaten; keine aufgezeichneten Laufmessungen.
+
+# Generierte Quellabdeckung
 
 **Sprache:** [English](coverage-summary.generated.md) | Deutsch
 
-> Hinweis: Diese deutsche Datei ist eine übersetzte Begleitdatei zur generierten englischen Quelle. Maschinenlesbare Werte, Tabellen, IDs, Pfade und Metriken bleiben absichtlich unverändert. Bei einer Neuerzeugung der englischen Quelle muss diese Datei geprüft und aktualisiert werden.
-
-- Gesamtzahl der Fälle: 540
-- RESPONSE_BODY Fälle: 32
-- Verifizierte Laufzeitfälle: 0
-- Nicht verifizierte Laufzeitfälle: 540
+- Fallquellen insgesamt: 171
+- Fälle mit RESPONSE_BODY: 37
+- Quelldeklarationen mit runtime_verified=true: 0
+- Quelldeklarationen ohne runtime_verified=true: 171
 
 ## Nach Umfang
-- gemeinsam: 533
-- Apache: 0
-- Nginx: 7
-- unbekannt: 0
+- common: 152
+- apache: 2
+- nginx: 17
+- unknown: 0
 
 ## Nach Quelle
-- ModSecurity-Apache PR: 4
-- mrts: 399
+- ModSecurity-apache PR: 4
 - owasp-modsecurity/ModSecurity-apache#78: 3
-- unbekannt: 134
+- unknown: 164
 
-## MRTS Quellenzusammenfassung
-- Insgesamt MRTS importierte Fälle: **399**
-- Aktive MRTS Fälle: **0**
-- Ausstehende MRTS-Fälle: **399**
-- Nicht klassifizierte MRTS Fälle: **399**
-- Phase 4 / RESPONSE_BODY MRTS Fälle: **110**
-- Zur Laufzeit ausführbare MRTS Fälle: **0**
-- MRTS Overlay-Klassifizierungen: **nicht klassifiziert(399)**
-- Von Apache beobachtete Klassifizierungen: **-**
-- NGINX beobachtete Klassifizierungen: **-**
-- Von HAProxy beobachtete Klassifizierungen: **-**
+## Nach Quellstatus
+- active: 8
+- connector-gap: 15
+- future: 1
+- imported: 136
+- pending: 11
 
-| Corpus | Category | Definitions | Golden tests | Golden rules | Framework cases | Active | Pending | Unclassified | Phase 4 / RESPONSE_BODY | Runtime-executable |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| upstream-config-tests | runnable | 16 | 157 | 15 | 383 | 0 | 383 | 383 | 110 | 0 |
-| feature-demo | optional/demo | 9 | 13 | 8 | 16 | 0 | 16 | 16 | 0 | 0 |
-| upstream-generated | golden-only | - | 157 | 15 | 0 | 0 | 0 | 0 | 0 | 0 |
-| framework-curated | legacy/reference | 16 | - | - | 0 | 0 | 0 | 0 | 0 | 0 |
-
-### MRTS Golden Drift
-| Reference | Generated | Golden | Matched | Mismatch | Missing generated | Extra generated |
-|---|---:|---:|---:|---:|---:|---:|
-| upstream_tests | 157 | 157 | 157 | 0 | 0 | 0 |
-| upstream_rules | 15 | 15 | 15 | 0 | 0 | 0 |
-| feature_demo_tests | 13 | 13 | 0 | 0 | 13 | 13 |
-| feature_demo_rules | 8 | 8 | 7 | 1 | 0 | 0 |
-
-- Doppelte MRTS-Regel-IDs in importierten runnable/demo-Korpora: **13**
-- Nur-Gold-Referenzen unter `tools/MRTS/generated/**` und `tools/MRTS/feature_demo/generated/**` sind nur Drifteingaben.
-- Feature-Demo-Fälle sind im Bericht als optional/demo sichtbar und ausstehend, es sei denn, `MODSECURITY_MRTS_INCLUDE_FEATURE_DEMO=1` besteht die Kollisionsprüfungen.
-
-## Nach Status
-- aktiv: 8
-- importiert: 133
-- ausstehend: 399
-
-## Von variable/collection
-- `ARGS`: 76
-- `REQUEST_COOKIES_NAMES`: 64
-- `ARGS_NAMES`: 62
-- `REQUEST_COOKIES`: 60
+## Nach Variable/Sammlung
 - `RESPONSE_BODY`: 28
 - `ARGS:q`: 18
 - `REQUEST_BODY`: 10
-- `XML`: 7
 - `REQUEST_URI`: 7
+- `ARGS_NAMES`: 6
 - `ARGS:test`: 6
 - `REQUEST_HEADERS_NAMES`: 5
 - `ARGS:a`: 4
+- `REQUEST_COOKIES_NAMES`: 4
 - `ARGS:param1`: 4
 - `MULTIPART_FILENAME`: 4
+- `ARGS`: 4
 - `RESPONSE_HEADERS:Set-Cookie`: 4
 - `ARGS:probe`: 4
+- `ARGS:payload`: 3
 - `ARGS:chain_a`: 3
 - `ARGS:chain_b`: 3
+- `XML`: 2
 - `FILES_NAMES`: 2
+- `REQUEST_HEADERS:Content-Type`: 2
+- `XML:/*`: 2
 - `TX:SCORE`: 2
 - `REQUEST_COOKIES:USER_TOKEN`: 2
 - `RESPONSE_HEADERS:Location`: 2
@@ -91,7 +74,7 @@ Generierte Datei – nicht manuell bearbeiten.
 - `ARGS:name`: 1
 - `FILES_COMBINED_SIZE`: 1
 - `FILES:filedata1`: 1
-- `XML:/*`: 1
+- `REQBODY_ERROR`: 1
 - `REQUEST_HEADERS:X-Missing`: 1
 - `REQUEST_HEADERS:X-Phase`: 1
 - `ARGS_COMBINED_SIZE`: 1
@@ -106,12 +89,24 @@ Generierte Datei – nicht manuell bearbeiten.
 - `RESPONSE_HEADERS:Server`: 1
 
 ## Nach Phase
-- Phase 1: 105
-- Phase 2: 192
-- Phase 3: 114
-- Phase 4: 126
+- phase 1: 38
+- phase 2: 77
+- phase 3: 12
+- phase 4: 28
 
-## Verifizierungshinweis
-- Generierte Zusammenfassungen dienen nur der Berichterstattung und ersetzen nicht den vollständigen Laufzeitnachweis aus `make smoke-all`.
-- RESPONSE_BODY bleibt non-verified/non-promoted, bis ein stabiler Full-Smoke-Laufzeitnachweis vorliegt.
-- Begrenzter Nachweis für Phase 4/strikter Abbruch bleibt bestehen experimental/non-promoted; Pass-Through-Zeilen beweisen nicht die vollständige RESPONSE_BODY-Unterstützung.
+## Hinweis zur Verifikation
+- Generierte Übersichten ersetzen keine vollständigen Laufzeitnachweise aus `make smoke-all`.
+- RESPONSE_BODY bleibt ohne stabile vollständige Smoke-Laufzeitnachweise unverifiziert und nicht freigegeben.
+- RESPONSE_BODY bleibt unverifiziert und nicht freigegeben; historische begrenzte Stichproben und Pass-through-Zeilen belegen keine Unterstützung des ausgewählten Hosts.
+
+## Data Sources
+
+| Value | Source | Source Hash | Verified Run ID | Status |
+|---|---|---|---|---|
+| Declared input | `connector_suite/config/testing/import-status.json` | `a1e93de8010a9f2a0da3e312ed88dd1c5bc7d9acf6164ef09323f09363dab04b` | `not-applicable` | present |
+
+## Data Availability / Missing Information
+
+| Input | Status | Notes |
+|---|---|---|
+| `connector_suite/config/testing/import-status.json` | present | input file available |

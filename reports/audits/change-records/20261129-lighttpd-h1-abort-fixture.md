@@ -34,7 +34,7 @@ lighttpd_i10_native.c, test_lighttpd_i10_adapter_errors.py, native-cfamily-recip
 
 ## Commands and results
 
-Focused `python -P -m unittest -v modsecurity_connector_tests.test_lighttpd_i10_adapter_errors`: all 11 tests passed in 48.461 seconds against the changed Parent candidate, including abort/ack failure injection, native Reject, reentry and mutation assertions. Evidence: external task-root `i10-full-final.log`.
+Focused `python -P -m unittest -v modsecurity_connector_tests.test_lighttpd_i10_adapter_errors`: all 11 tests passed against the changed Parent candidate, including abort/ack failure injection, native Reject, reentry and mutation assertions. Evidence: external task-root `i10-full-final.log`.
 
 `make check-bilingual-docs check-doc-links check-change-records PYTHON=<Framework environment>/bin/python PYTHON_ENV_AUTO=0`: passed. `git diff --check`: passed.
 
@@ -62,8 +62,8 @@ Pre-publication review snapshot: the fixture/recipe/test candidate is locally co
 
 The current delivery candidate also extracts `sidecar_recv_some_or_eof` and sets `has_content_length=1` in CL-based I10 Sidecar fixtures. This preserves the intended one-byte CL exchange while the newly supported close-delimited path has separate component coverage; productive definitions are still extracted unchanged.
 
-Historical validation before the rebase: I10 11/11 passed in 36.087 seconds (`framework-i10.log`); extracted productive functions remain compiled as C17 with `-Wall -Wextra -Werror`.
+Historical validation before the rebase: I10 11/11 passed (`framework-i10.log`); extracted productive functions remain compiled as C17 with `-Wall -Wextra -Werror`.
 
 The extracted reader also supports the additive productive `sidecar_receive_response_chunk` helper: it is included before the reader only when its exact definition exists. The fixed hosted input without this helper remains extracted unchanged; a call or prototype without the definition is rejected. The focused regression checks immutable Parent `ad4b6b62073a647a1d9497525224836b8f06affa` and the selected refactored productive source.
 
-Latest I10 validation: 13/13 passed in 56.114 seconds. The selected Product source is always checked; only the separate historical hosted-input comparison may skip when its Git object is absent in a shallow checkout. Both source revisions were available and checked locally.
+Latest I10 validation: 13/13 passed. The selected Product source is always checked; only the separate historical hosted-input comparison may skip when its Git object is absent in a shallow checkout. Both source revisions were available and checked locally.

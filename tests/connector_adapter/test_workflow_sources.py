@@ -152,7 +152,7 @@ jobs:
       - name: Execute actual pinned Framework
         id: framework-ci
         if: ${{ always() }}
-        uses: Easton97-Jens/ModSecurity-test-Framework/.github/actions/connector-ci/test-example/unit@""" + self.revision + """
+        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-ci/test-example/unit@""" + self.revision + """
         with:
           framework-revision: """ + self.revision + """
           caller-matrix: ${{ toJSON(matrix) }}
@@ -246,7 +246,7 @@ jobs:
   framework:
     permissions:
       contents: read
-    uses: Easton97-Jens/ModSecurity-test-Framework/.github/workflows/connector-nginx-root-broker-historical.yml@""" + self.revision + """
+    uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/workflows/connector-nginx-root-broker-historical.yml@""" + self.revision + """
     with:
       caller_manifest_artifact: ${{ inputs.caller_manifest_artifact }}
       parent_head_sha: ${{ inputs.parent_head_sha }}
@@ -354,7 +354,7 @@ jobs:
     permissions:
       contents: read
       statuses: write
-    uses: Easton97-Jens/ModSecurity-test-Framework/.github/workflows/connector-trusted-lighttpd-namespace.yml@""" + self.revision + """
+    uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/workflows/connector-trusted-lighttpd-namespace.yml@""" + self.revision + """
     with:
       target: ${{ inputs.target }}
       on_demand: ${{ inputs.on_demand }}
@@ -420,7 +420,7 @@ jobs:
                 ("@" + self.revision, "@master"),
                 ("@" + self.revision, "@__FRAMEWORK_MIGRATION_SHA__"),
                 ("connector-trusted-lighttpd-namespace.yml@", "foreign.yml@"),
-                ("Easton97-Jens/ModSecurity-test-Framework/", "foreign/ModSecurity-test-Framework/")):
+                ("Easton97-Jens/ModSecurity-Connector-Tests/", "foreign/ModSecurity-test-Framework/")):
             with self.subTest(change=after):
                 changed_caller = caller.replace(before, after)
                 with self.assertRaises(WorkflowSourceError):
@@ -497,18 +497,22 @@ jobs:
 class FrozenNodeActionAdmissionTests(unittest.TestCase):
     def setUp(self):
         import runpy
+        from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
+        self.contract = trusted_workflow_contract(
+            "sonarqube.yml", "contracts/private-diagnostics.py",
+            "2ec098ab2af477400c3d333659c751052c8bcb53eb99e91f468940da58f6a368", job_id="sonarqube", step_id="support-payload")
         self.temporary = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR"))
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         self.framework = self.root / "framework"
         self.output = self.root / "output"; self.output.mkdir(mode=0o700)
-        self.role = self.framework / ".github/actions/sonar-private"
-        self.role.mkdir(parents=True)
+        self.role = self.framework / self.contract.ACTION_PATH
+        self.role.parent.mkdir(parents=True)
+        self.selected_role = self.contract.ACTION_PATH
         source = files("modsecurity_test_framework").parent
-        for name in ("action.yml", "main.cjs"):
-            (self.role / name).write_bytes((source / ".github/actions/sonar-private" / name).read_bytes())
+        self.role.write_bytes((source / self.contract.ACTION_PATH).read_bytes())
         other = self.framework / ".github/actions/example/action.yml"
-        other.parent.mkdir()
+        other.parent.mkdir(parents=True)
         other.write_text("name: Example\ndescription: Fixture\nruns:\n  using: composite\n  steps:\n    - shell: bash\n      run: echo literal\n")
         (self.framework / ".github/actionlint.yaml").write_text("{}\n")
         common = self.framework / "ci/lib/common.sh"; common.parent.mkdir(parents=True); common.write_text("# declared inventory\n")
@@ -516,6 +520,10 @@ class FrozenNodeActionAdmissionTests(unittest.TestCase):
         self.shellcheck = self.root / "shellcheck"; self.shellcheck.write_text("#!/bin/sh\nexit 0\n"); self.shellcheck.chmod(0o700)
 
     def invoke(self):
+        # The frozen workflow-data admission and ordinary composite admission are separate.
+        self.contract.validate_frozen_metadata(
+            self.framework, self.selected_role,
+            lambda base,relative:(base/relative).read_text(encoding="utf-8"))
         argv = ["check-composites", "--framework-root", str(self.framework), "--output-root", str(self.output),
                 "--actionlint", "selected-actionlint", "--shellcheck", str(self.shellcheck)]
         with patch.object(sys, "argv", argv), contextlib.redirect_stdout(io.StringIO()):
@@ -531,37 +539,52 @@ class FrozenNodeActionAdmissionTests(unittest.TestCase):
         self.assertIn("-shellcheck=" + str(self.shellcheck), command)
 
     def test_mutated_node_type_or_bytes_never_fall_back_to_composite(self):
-        for name, replacement in (("action.yml", b"runs:\n  using: composite\n  steps: []\n"),
-                                  ("main.cjs", b"console.log('unreviewed')\n")):
-            path = self.role / name; original = path.read_bytes(); path.write_bytes(replacement)
-            with patch.object(self.tool["subprocess"], "run") as process, self.assertRaises(ValueError): self.invoke()
-            process.assert_not_called(); path.write_bytes(original)
+        original = self.role.read_bytes()
+        for name in ("action.yml", "main.cjs"):
+            # Component identity is also tested directly in DiagnosticCallerTests.
+            self.role.write_bytes(original + ("\n# altered " + name + "\n").encode())
+            with patch.object(self.tool["subprocess"], "run") as process, self.assertRaises(ValueError):
+                self.invoke()
+            process.assert_not_called()
+            self.role.write_bytes(original)
 
     def test_metadata_aliases_missing_role_and_symlink_sources_fail(self):
-        metadata = self.role / "action.yml"; original = metadata.read_bytes()
+        original = self.role.read_bytes()
         for mutation in ("yaml-alias", "renamed", "missing", "linked-main"):
             with self.subTest(mutation=mutation):
-                if mutation == "yaml-alias": (self.role / "action.yaml").write_bytes(original)
-                elif mutation == "renamed": metadata.rename(self.role / "renamed.yml")
-                elif mutation == "missing": metadata.unlink()
+                saved = self.role.with_name("saved.yml")
+                alias = self.role.with_suffix(".yaml")
+                if mutation == "yaml-alias":
+                    alias.write_bytes(original); self.selected_role = self.contract.ACTION_PATH.replace(".yml", ".yaml")
+                elif mutation == "renamed":
+                    self.role.rename(saved)
+                elif mutation == "missing":
+                    self.role.unlink()
                 else:
-                    main = self.role / "main.cjs"; main.rename(self.role / "saved.cjs"); main.symlink_to(self.role / "saved.cjs")
-                with patch.object(self.tool["subprocess"], "run") as process, self.assertRaises((ValueError, OSError)): self.invoke()
+                    self.role.rename(saved); self.role.symlink_to(saved)
+                with patch.object(self.tool["subprocess"], "run") as process, self.assertRaises((ValueError, OSError)):
+                    self.invoke()
                 process.assert_not_called()
-                if mutation == "yaml-alias": (self.role / "action.yaml").unlink()
-                elif mutation == "renamed": (self.role / "renamed.yml").rename(metadata)
-                elif mutation == "missing": metadata.write_bytes(original)
-                else: main.unlink(); (self.role / "saved.cjs").rename(main)
+                if mutation == "yaml-alias":
+                    alias.unlink(); self.selected_role = self.contract.ACTION_PATH
+                elif mutation == "renamed":
+                    saved.rename(self.role)
+                elif mutation == "missing":
+                    self.role.write_bytes(original)
+                else:
+                    self.role.unlink(); saved.rename(self.role)
 
     def test_unknown_node_docker_and_renamed_frozen_action_fail(self):
         other = self.framework / ".github/actions/other/action.yml"; other.parent.mkdir()
         for using in ("node24", "docker"):
             other.write_text("name: Unknown\nruns:\n  using: " + using + "\n  main: main.cjs\n")
-            with patch.object(self.tool["subprocess"], "run") as process, self.assertRaises(ValueError): self.invoke()
+            with patch.object(self.tool["subprocess"], "run") as process, self.assertRaises(ValueError):
+                self.invoke()
             process.assert_not_called()
         other.unlink(); other.parent.rmdir()
-        self.role.rename(self.role.with_name("renamed-node"))
-        with patch.object(self.tool["subprocess"], "run") as process, self.assertRaises(ValueError): self.invoke()
+        self.role.rename(self.role.with_name("renamed-node.yml"))
+        with patch.object(self.tool["subprocess"], "run") as process, self.assertRaises((ValueError, OSError)):
+            self.invoke()
         process.assert_not_called()
 
 

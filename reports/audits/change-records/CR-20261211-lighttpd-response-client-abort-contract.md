@@ -67,8 +67,7 @@ explicit zero initialization for the enlarged deadline struct.
   reset case failed in both response stages because the backend stayed open
   beyond two seconds. Against the changed Parent candidate, the targeted reset
   and half-close methods passed (2/2).
-- The full Stock module under a private external test root passed 77/77 in
-  83.815 seconds without skips. The service-UID method passed separately (1/1)
+- The full Stock module under a private external test root passed 77/77 without skips. The service-UID method passed separately (1/1)
   under a short-lived root-owned, non-sticky runtime fixture. Thus all 78
   methods passed. The fixture was removed.
 - A prior broad attempt found one C harness initializer that failed with

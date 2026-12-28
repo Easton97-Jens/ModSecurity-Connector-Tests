@@ -110,8 +110,8 @@ NGINX/ModSecurity case corpus.
 
 | Command or check | Exit code | Result |
 | --- | --- | --- |
-| `make test-upstream-nginx` in the isolated Framework environment | 0 | Final coordinator result after the process-exit correction: 60/60 tests passed in 0.508 seconds; 19 CLI, 17 inventory and 24 runtime-adapter tests. Harmless fixtures and simulated host behavior only. |
-| Focused upstream-profile suite in the Primary runtime | 0 | Final supplemental coordinator result: the same 60/60 synthetic/mocked tests passed in 1.067 seconds with Python 3.12.16 and PyYAML 6.0.3. |
+| `make test-upstream-nginx` in the isolated Framework environment | 0 | Final coordinator result after the process-exit correction: 60/60 tests passed; 19 CLI, 17 inventory and 24 runtime-adapter tests. Harmless fixtures and simulated host behavior only. |
+| Focused upstream-profile suite in the Primary runtime | 0 | Final supplemental coordinator result: the same 60/60 synthetic/mocked tests passed with Python 3.12.16 and PyYAML 6.0.3. |
 | Inventory source-binding check with `--check` | 0 | `INVENTORY_BINDINGS_VERIFIED`; existing bindings remain valid. |
 | Hosted lint [run 49021513526](https://github.com/Easton97-Jens/ModSecurity-test-Framework/actions/runs/49021513526) at the published implementation head | Failed | Inventory bindings passed. The step `Verify Connector inventory bindings and archive` stopped before actual lint because the specialist archive differed from its inventory/source generator inputs. |
 | `connector_suite/modsecurity_connector_ci/tools/update-test-archive.py`, followed by `--check` | 0, 0 | The canonical generator refreshed the specialist archive. The check confirmed that it matches the current inventory and retained source definitions. No host or corpus tests were executed by this regeneration. |

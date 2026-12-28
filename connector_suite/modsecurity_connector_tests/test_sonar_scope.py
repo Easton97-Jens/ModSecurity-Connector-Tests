@@ -9,7 +9,31 @@ import unittest
 
 
 ROOT = connector_root()
-SCOPE = load_source(source_path('ci/checks/analysis/check-sonar-scope.py', root=ROOT))
+from contextlib import ExitStack
+from modsecurity_test_framework.storage import storage_root
+from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
+from modsecurity_test_framework.workflow_test_payloads import materialized_workflow_files
+
+_PAYLOAD_CONTRACT_SHA256 = '2ec098ab2af477400c3d333659c751052c8bcb53eb99e91f468940da58f6a368'
+_PAYLOAD_CONTRACT = trusted_workflow_contract(
+    "sonarqube.yml", "contracts/private-diagnostics.py", _PAYLOAD_CONTRACT_SHA256,
+    job_id="sonarqube", step_id="support-payload")
+_PAYLOAD_PATHS = {'ci/checks/analysis/check-sonar-scope.py': 'connector_suite/modsecurity_connector_ci/checks/analysis/check-sonar-scope.py'}
+_PAYLOAD_STACK = ExitStack()
+_PAYLOAD_TREE = _PAYLOAD_STACK.enter_context(materialized_workflow_files(
+    "sonarqube.yml", tuple(_PAYLOAD_PATHS.values()),
+    {**_PAYLOAD_CONTRACT.EXPECTED_PAYLOADS, "contracts/private-diagnostics.py": _PAYLOAD_CONTRACT_SHA256},
+    parent=storage_root(create=False)))
+_PAYLOAD_ROOT = _PAYLOAD_TREE.root
+unittest.addModuleCleanup(_PAYLOAD_STACK.close)
+
+
+def payload_source(logical):
+    """Return one explicitly selected workflow test input, never a product alias."""
+    return _PAYLOAD_ROOT / _PAYLOAD_PATHS[logical]
+
+
+SCOPE = _PAYLOAD_TREE.load_source(payload_source('ci/checks/analysis/check-sonar-scope.py'))
 
 
 class SonarScopeTests(unittest.TestCase):
