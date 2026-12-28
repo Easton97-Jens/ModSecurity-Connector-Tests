@@ -1,4 +1,4 @@
-"""Exercise the five reported TLS contexts with real in-memory TLS peers."""
+"""Exercise six selected TLS contexts with real in-memory TLS peers."""
 
 from pathlib import Path
 import ssl
@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 
+from connector_suite.adapters.envoy.harness import envoy_h2_acceptance
 from connector_suite.adapters.haproxy.harness import i12_companion_host, i12_native_sequences
 from modsecurity_connector_tests import (
     test_envoy_transport_hardening_contract as envoy,
@@ -75,6 +76,7 @@ class TLSProtocolFloorTests(unittest.TestCase):
             ("haproxy-companion-client", True, i12_companion_host.client_tls_context(self.root)),
             ("haproxy-native-client", True, i12_native_sequences.client_tls_context(self.root)),
             ("envoy-test-server", False, envoy.loopback_tls_context(self.certificate, self.private_key)),
+            ("envoy-h2-fixture-server", False, envoy_h2_acceptance.fixture_tls_context(self.certificate, self.private_key)),
             ("haproxy-htx-test-server", False, htx.loopback_tls_context(self.certificate, self.private_key)),
             ("haproxy-companion-test-server", False, companion.component_tls_context(self.root)),
         )
