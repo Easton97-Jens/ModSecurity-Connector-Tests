@@ -28,7 +28,7 @@ jobs:
           description: Capture the pinned official action privately and report bounded diagnostic facts.
           inputs:
             owner-mode:
-              description: Exact framework or parent-cpp17 base analysis contract; other project bindings are not activated.
+              description: Exact framework or parent-cpp17/20/23 analysis contract; project and standard bindings are immutable.
               required: true
             upstream-action:
               description: Canonically pinned official Sonar action reference.
@@ -789,7 +789,7 @@ jobs:
                 project: 'Easton97-Jens_ModSecurity-Connector-Tests', work_directory: path.join(temporaryRoot, 'framework-sonar-work'),
                 source_role: 'framework', configured_mode: 'COMPILE_COMMANDS', fixture_revision: FIXTURE};
             }
-            const parent = /^parent-cpp(17)$/.exec(mode ?? '');
+            const parent = /^parent-cpp(17|20|23)$/.exec(mode ?? '');
             demand(parent && original.GITHUB_REPOSITORY === 'Easton97-Jens/ModSecurity-Connectors');
             demand(original.SONAR_USER_HOME === path.join(temporaryRoot, 'sonar-cache'));
             const standard = parent[1];
