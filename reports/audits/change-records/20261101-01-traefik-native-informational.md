@@ -56,21 +56,13 @@ the additional cases. The paired testing guide documents invocation and scope.
 
 ## Commands and results
 
-All shell commands use RTK; Python is Framework-owned. The coordinating task
-retains exact invocations, source digests and run output outside both checkouts.
-
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| Framework specialist overlay, then `go test -run '^TestInformationalResponse' -v ./...` on unchanged Connector base `a6001a09210bc9516256d28af5da45d73f0fe2f2` | 1 | 10 informational final-response leaves and 3 request-EOS leaves failed; 3 no-information controls passed | `unit-red/observed-red.json` under the external task root |
-| Public Framework entrypoint with six exact Go selectors and `--on-demand --strict-skips` | 0 | All 31 expanded Go leaves passed against the candidate product delta | `unit-green/active-tests-5pnrf4rn/summary.json` under the external task root |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
-
-The reproducer confirmed P3 inspected 103 instead of final 201 and missed the
-final-only marker; intended deny returned 200 with protected upstream test
-bytes. The fixed-pair Go run withheld those bytes and distinguished the own
-rejection body. The bounded-header negative tests retain validation failures.
-This record does not claim an independent Framework vulnerability fix.
+The regression fixture requires P3 to inspect final `201` headers rather than
+informational `103` headers, including the final-only marker. It must distinguish
+the connector-owned rejection body and preserve bounded-header validation failures.
+This record claims no independent Framework vulnerability fix.
 
 ## Documentation and runtime evidence
 
@@ -88,7 +80,7 @@ the English link precedes the German language label.
 No checker or runtime source changes. Connector integration remains conditional
 on a clean check of the resulting exact pair.
 
-The integration follow-up addresses five new PR findings: `go:S3776` in the
+The integration follow-up addresses the listed source roles: `go:S3776` in the
 final-decision and implicit-final tests, `python:S3776` in the host probe and
 runner, and `python:S1186` in the intentionally silent request-log override.
 Cohesive helpers retain the assertions, operation order and all 31 Go case names.
@@ -97,11 +89,9 @@ threshold, gate, warning, check or assertion is weakened or suppressed. Native
 tools refresh source bindings and generated registration; the standard inventory
 remains 100 cases and 80 executions.
 
-The initial Sonar master baseline contains 83 unresolved Framework issues,
-separate from the five task-owned PR issues. The independent Connector master
-baseline contains five issues and its original PR analysis contains none.
-These dated inventories are retained separately under the external `integration/`
-evidence directory. Unrelated baseline code is unchanged.
+Dated Framework/Connector baseline inventories and task-owned PR analyses are
+separate external artifacts. They must not be presented as outcomes for another
+revision. Unrelated baseline code remains unchanged.
 
 The user authorized regular Framework #146 integration followed by Connector
 #435 with the actual resulting Framework master SHA. Final-head CI, Sonar
@@ -117,10 +107,7 @@ real host repetitions belong to the coordinating task.
 
 ## Limitations and residual risk
 
-The initial red stdout was observed through the execution tool; the retained
-compact note is an observation record rather than a verbatim log. The base SHAs
-plus source delta identify the local pair until delivery produces new commits.
-Host prerequisites and identity checks must pass without weakened isolation.
+Source availability, Go package tests and real host capability remain separate boundaries. Exact pair binding, host prerequisites and identity/isolation checks must remain intact. Actual execution notes and raw logs are retained externally; a compact note is not a verbatim raw log.
 
 ## Final diff and review status
 

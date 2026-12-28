@@ -2,7 +2,9 @@
 
 **Sprache:** [English](20261115-03-connector-c-standard-temp-root.md) | Deutsch
 
-**Prüfsnapshot vor der Veröffentlichung.** Dieser Record erfasst die implementierte Consumer-Reparatur und beobachtete lokale Prüfungen. Erfolg gehosteter CI, Auslieferungsidentität, Merge oder Parent-Pinänderung werden nicht behauptet.
+**Quellstand vor der Veröffentlichung.** Dieser Record beschreibt die implementierte
+Quelländerung. Lauf- und Buildartefakte werden extern geführt; gehostete CI,
+Merge, Delivery-Identität und Parent-Pinänderung sind eigene Abnahmen.
 
 ## Identität
 
@@ -14,8 +16,7 @@
 | Issue oder Pull Request | Für diese Reparatur bei diesem Snapshot kein Pull Request; Aufgabenbranch `codex/fix-updater-runner-temp`. |
 
 ## Motivation und Problemstellung
-
-Der Parent-Updater-Lauf `43723917343` erreichte den Quick-Check, scheiterte aber an `check-remaining-connectors-c-standards.sh:93`, wo `RUNNER_TEMP` verlangt wird. Der ältere vertrauenswürdige Namespace-Helfer erstellt und übergibt ein privates `TMPDIR`, ohne `RUNNER_TEMP` zu setzen. Der Consumer weist daher einen explizit übergebenen privaten temporären Root zurück.
+Der ältere vertrauenswürdige Namespace-Helfer erstellt und übergibt ein privates `TMPDIR`, ohne `RUNNER_TEMP` zu setzen. Der Consumer weist daher einen explizit übergebenen privaten temporären Root zurück.
 
 ## Betroffene Komponenten und Sicherheitsgrenzen
 
@@ -40,22 +41,13 @@ Der dreizeilige Consumer-Fix wählt zuerst `RUNNER_TEMP` und fällt nur bei unge
 - `connector_suite/reports/testing/test-selection-archive.generated.json`: natives generiertes Archivupdate für diese sieben Tests.
 - `reports/audits/change-records/20261115-03-connector-c-standard-temp-root.md` und `reports/audits/change-records/20261115-03-connector-c-standard-temp-root.de.md`: dieses Record-Paar.
 
-Die sieben neuen Tests führen den echten POSIX-Consumer mit einem Compilerstub, tatsächlichen `-o`-Ausgabepfaden und Bereinigungsprüfungen aus. Die Abdeckung umfasst primäre Rootauswahl, expliziten Fallback, Vorrang sowie Negativfälle für beide fehlenden Roots, leeren primären Root, nicht existierenden primären Root und Compilerstatus `23`. Daraus wird keine native Compiler- oder Runtime-Qualifikation abgeleitet. Sechs bestehende Wartungstests und ein bestehender Namespace-Umgebungstest bestanden ebenfalls.
+Die sieben neuen Tests führen den echten POSIX-Consumer mit einem Compilerstub, tatsächlichen `-o`-Ausgabepfaden und Bereinigungsprüfungen aus. Die Abdeckung umfasst primäre Rootauswahl, expliziten Fallback, Vorrang sowie Negativfälle für beide fehlenden Roots, leeren primären Root, nicht existierenden primären Root und Compilerstatus `23`. Daraus wird keine native Compiler- oder Runtime-Qualifikation abgeleitet.
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| Parent-Updater-Quick-Check / Ergebnisdurchsetzung | 2 / 1 | Fehlendes `RUNNER_TEMP` am C-Standard-Consumer zurückgewiesen, obwohl der vertrauenswürdige Namespace privates `TMPDIR` übergibt. | Parent-Lauf `43723917343` |
-| `"$PYTHON" -B -m unittest -v modsecurity_connector_tests.test_remaining_connectors_c_standard_temp`, vor dem Fix | 1 | Sieben Tests: fünf bestanden, zwei fehlgeschlagen; expliziter `TMPDIR`- und Compilerfehlerfall stoppten beide mit fehlendem `RUNNER_TEMP`, Exit 2. | Lokale Framework-Prüfung |
-| Derselbe Regressionsbefehl nach dem Fix | 0 | Alle sieben bestanden. | Lokale Framework-Prüfung |
-| `sh -n` des Consumers | 0 | POSIX-Shellsyntax bestanden. | Lokale Framework-Prüfung |
-| `update-inventory-bindings.py --check` | 0 | `INVENTORY_BINDINGS_VERIFIED`; Inventar unverändert. | Lokale Framework-Prüfung |
-| Nativer Archivgenerator und `update-test-archive.py --check` | 0 | Archiv regeneriert und geprüft; On-demand-Definitionen von 8469 auf 8476, unverändertes `inventory_sha256`. | Lokale Framework-Prüfung |
-| Sechs bestehende Wartungstests und ein bestehender Namespace-Umgebungstest | 0 | Alle sieben bestanden. | Lokale Framework-Prüfung |
-| `sonar analyze secrets` für Quellen, Tests und Archiv | 0 | Ausgewählte Eingaben bestanden; rohe Scannerausgabe unterdrückt. | Lokale Framework-Prüfung |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-Die Prüfungen verwendeten die Framework-eigene Virtualenv (`PYTHON`) auf vorhandenem WSL-Python `3.13.7`, Parent-Revision `ab7a32ab464a3dd8fe119b10d3936acd4b4ae557` und die native Framework-Basis `03f50ce2f6854ad9a02227dfc5939ded23e838f6` zuzüglich Aufgabenänderungen. `ON_DEMAND_TESTS=1`, explizites `TEST_ROOT`/`PYTHONPATH` und externer temporärer Ausgabespeicher wählten den Testkontext. Das unabhängige Quellreview meldete keine Befunde. Der historische fehlgeschlagene Lauf belegt das Ergebnis dieser Reparatur nicht.
+- `sonar analyze secrets`
 
 ## Sicherheitsauswirkung
 
@@ -74,5 +66,6 @@ Ein vollständiger gehosteter Updater-Neulauf, vollständiger `quick-check`, nat
 Der Consumer verlässt sich auf einen vom Aufrufer übergebenen geeigneten expliziten privaten Root. Diese Reparatur qualifiziert nicht jeden Namespace-Lifecycle und jede Connector-Runtime. Auslieferungsidentität und aktuelle gehostete Prüfungen sind getrennt zu bewerten; Parent-Gitlink-Update oder Framework-Merge werden nicht behauptet.
 
 ## Finaler Diff- und Review-Status
-
-Das unabhängige Quellreview meldete keine Befunde. Alle sieben neuen Shelltests, sieben ausgewählte bestehende Tests, Consumersyntax, Inventarvalidierung und generierte Archivprüfungen bestanden. Quellen, Tests und Archiv bestanden Secrets-Scans. Finale Secrets-Scans der geänderten Records, Schema-Prüfung des Record-Paars und Whitespace-/Diff-Prüfungen folgen dieser letzten Dokumentationsänderung. Framework-Delivery bleibt von Parent- und MRTS-Delivery getrennt; gehostete CI- oder Merge-Ergebnisse werden nicht behauptet.
+Unabhängiger Quellreview, Secrets-, Schema-, Whitespace- und Diff-Prüfungen sind
+getrennte Prüfanforderungen mit externen Ergebnissen. Framework-Delivery bleibt
+von Parent- und MRTS-Delivery getrennt; daraus folgt kein CI- oder Merge-Ergebnis.

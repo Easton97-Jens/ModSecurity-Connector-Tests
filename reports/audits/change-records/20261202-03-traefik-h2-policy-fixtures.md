@@ -72,14 +72,7 @@ and existing wire/native lifecycle contracts.
 
 ## Commands and results
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| `rtk bypass "$PYTHON" -m unittest modsecurity_connector_tests.test_traefik_h2_response_policy modsecurity_connector_tests.test_traefik_native_h2_acceptance` | 0 | 42 tests passed | External task-owned `h2-fixture-plan.md` |
-| `rtk bypass git diff --check` | 0 | No whitespace errors | Local isolated Framework worktree |
-| `rtk bypass env FRAMEWORK_ROOT="$TEST_ROOT" PYTHON="$PYTHON" PYTHONDONTWRITEBYTECODE=1 TMPDIR="$CODEX_TEMP_ROOT" make check-documentation` | 0 | Links, variables, 2297 paths and Change Record passed | Local isolated Framework worktree |
-
-Commands above use configured interpreter variables; the exact invocation and
-external checkout/evidence paths are retained in the local task plan.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 

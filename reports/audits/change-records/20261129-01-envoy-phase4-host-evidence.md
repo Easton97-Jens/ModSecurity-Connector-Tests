@@ -41,9 +41,9 @@ Envoy runner/helper and contract tests, direct and companion H2 runners, native_
 
 ## Commands and results
 
-The focused unittest invocation for `test_envoy_h2_acceptance` and `test_non_nginx_h2_registry` passed 19 tests. Six retained native reports for both Envoy routes and phase2_allow, phase4_off and phase4_strict report PASS with cleanup PASS. The retained run identifier is `e06-h2-register`. Native inventory bindings and archive generation completed, followed by passing `make check-active-inventory` with 100 automatic expanded cases. The focused H1 suite passed 31 tests. Change Record, bilingual variable documentation and diff checks passed. The native H1 child and first-byte receipt passed. The complete Parent finalizer retains its separate acceptance requirements.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-The H1 source collector passed ten native cases. The complete Parent finalizer still requires its own terminal result. The B4 Envoy and HTTP authorization contract suites passed 39 tests. The standard TLS Safe smoke and a separate path-and-query control passed. The regenerated specialist archive and the 100-case default inventory both passed their checks.
+- `make check-active-inventory`
 
 ## Security impact
 
@@ -51,7 +51,9 @@ The evidence validators retain native source/artifact admission and reject alter
 
 ## Documentation and runtime evidence
 
-Updated `docs/protocol-acceptance-preparation.md` and its German companion. Real Envoy runs produced the six revision-bound reports above. H1 native lifecycle evidence is a separate completion requirement.
+Updated `docs/protocol-acceptance-preparation.md` and its German companion.
+Actual Envoy run artifacts remain external and source-bound; H1 native lifecycle
+evidence is a separate completion requirement.
 
 ## Checks not run
 
@@ -62,5 +64,4 @@ Hosted CI and remote Sonar analysis were outside this local change. Local Sonar 
 The Framework result describes the selected host profile and source combination. The coordinator must reconcile canonical H1 completion and final generated bindings after all H1 source edits.
 
 ## Final diff and review status
-
-The scoped changes were ported to current Framework master. The focused H1/H2, HTTP authorization and registry suite passed 58 tests against the selected patched Parent checkout. Native inventory bindings and the specialist archive were regenerated from the current sources. The default inventory retains 100 expanded cases. Documentation and diff checks passed. Parent runtime finalization has its own result and provenance requirements. Parent and MRTS delivery are independent.
+The scoped changes were ported to current Framework master. Native inventory bindings and the specialist archive were regenerated from the current sources. The default inventory retains 100 expanded cases. Parent runtime finalization has its own result and provenance requirements. Parent and MRTS delivery are independent.

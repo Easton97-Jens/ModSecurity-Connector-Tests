@@ -42,17 +42,7 @@ Der Test erzeugt zwei Spool-Dateien, vergrößert eine von 4096 auf 4097 Bytes u
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID |
-| --- | --- | --- | --- |
-| Gezielt ausgeführter Stock-Quelltest, Parent-Basis `b18ce3d1` | 1 | Erwarteter Fehler: Deskriptor der gewachsenen Spool-Datei bleibt offen | `lighttpd-spool-regression-20261211/red-final.log` |
-| Gezielt ausgeführter Stock-Quelltest, Parent-PR #521 `d7edd49c` | 0 | Bestanden: Deskriptor- und Budget-Cleanup geprüft | `lighttpd-spool-regression-20261211/green.log` |
-| Vollständiges Stock-Sidecar-Testmodul, Parent-PR #521 `d7edd49c` | 1 | 76 Methoden: 75 bestanden; eine Service-UID-Methode scheiterte in vier Profilen, weil die private Testwurzel für UID 65534 nicht traversierbar war | `lighttpd-spool-regression-20261211/full-fixed.log` |
-| Gezielter Regressionstest, gemergter Parent `5e9d8589`, Framework-Kandidat `660863f` | 0 | Ohne Skip gegen den integrierten Produktfix bestanden | `lighttpd-h1-20261211/tests/framework-pr252-on-parent-master/test.log` |
-| Stock-Modul ohne Service-UID, gemergter Parent `5e9d8589`, Framework-Kandidat `660863f` | 0 | 75/75 unter privater Projekt-Testwurzel bestanden, null Skips | `lighttpd-h1-20261211/tests/framework-pr252-on-parent-master/full-stock-except-uid.log` |
-| Service-UID-Methode, gleiches Revisionspaar | 0 | 1/1 in allen vier Profilen unter kurzlebigem root-eigenem nicht-sticky `/run`-Fixture bestanden, null Skips | `lighttpd-h1-20261211/tests/framework-pr252-on-parent-master/service-uid.log` |
-| `update-inventory-bindings.py --apply` | 0 | Ein Quell-Digest aktualisiert | lokaler Generator |
-| `update-test-archive.py` | 0 | Selektionsarchiv neu erzeugt | lokaler Generator |
-| Beide Generatoren mit `--check` und `check-change-records.py` | 0 | Inventar, Archiv und zweisprachiger Record gültig | lokale Prüfungen |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 
@@ -63,12 +53,10 @@ Im Framework wurde kein Laufzeitfix umgesetzt. Dieser Test schützt die Spool-Re
 Dieses zweisprachige Record-Paar dokumentiert den Framework-Test. Diese Framework-Änderung hat keine Host-Runtime- oder Lifecycle-Evidenz erhoben.
 
 ## Nicht ausgeführte Prüfungen
-
-Der erste kombinierte Modullauf scheiterte, weil seine private `0700`-Testwurzel für die Service-UID nicht traversierbar war. Ein späterer geteilter Lauf führte auf dem gemergten Parent-Commit alle 76 Methoden ohne Skip aus und bestand; die beiden Fixture-Wurzeln behalten ihren unterschiedlichen Pfadschutz. Aktuelle PR-CI- und SonarCloud-Ergebnisse müssen vor dem Merge geprüft werden. Die kanonische Stock-Host-Abnahme bleibt separat und benötigt eine unabhängige Attestierung.
+die beiden Fixture-Wurzeln behalten ihren unterschiedlichen Pfadschutz. Aktuelle PR-CI- und SonarCloud-Ergebnisse müssen vor dem Merge geprüft werden. Die kanonische Stock-Host-Abnahme bleibt separat und benötigt eine unabhängige Attestierung.
 
 ## Einschränkungen und Restrisiko
-
-Der C-Test benötigt Compiler, ModSecurity-Header und OpenSSL-Bibliotheken. Er deckt einen Fehlerpfad nach der Allokation ab, nicht jedes Dateisystem-Rennen. Die Service-UID-Methode bestand in einer getrennt traversierbaren Fixture-Wurzel nach UID-/GID-Wechsel; dieser Komponententest ist kein unabhängig attestierter Stock-Hostlauf.
+Der C-Test benötigt Compiler, ModSecurity-Header und OpenSSL-Bibliotheken. Er deckt einen Fehlerpfad nach der Allokation ab, nicht jedes Dateisystem-Rennen. dieser Komponententest ist kein unabhängig attestierter Stock-Hostlauf.
 
 ## Finaler Diff- und Review-Status
 

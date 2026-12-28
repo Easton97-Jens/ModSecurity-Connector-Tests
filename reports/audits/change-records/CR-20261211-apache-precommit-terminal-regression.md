@@ -57,49 +57,35 @@ Bind a canonical Apache event to the selected run only after the collector has f
 
 ## Commands and results
 
-These are observed results reported by the coordinating agent. Evidence resides under `candidate-de557/` in the external task run root, with focused collector logs under `c12/collector-fix-tests/`. Unless a row identifies a later pair, the earlier candidate checks belong to Parent `2547a4f5` and Framework `de557e2a`. H1 c4 belongs to clean Parent `b066d58e` and Framework `cce82792`; collector correction tests use the subsequent working-tree correction. Results are not promoted to later heads.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-| Command or check | Exit code | Concise result | Evidence reference |
-| --- | --- | --- | --- |
-| Phase-4 response regression wiring unittest module | 0 | 23/23 tests passed | `apache-closeout-20261211` |
-| `update-inventory-bindings.py --check` after native `--apply` | 0 | Current bindings match | `apache-closeout-20261211` |
-| `update-test-archive.py --check` after regeneration | 0 | Current archive matches | `apache-closeout-20261211` |
-| Active test inventory check / Parent `make check-active-inventory` | 0 | Inventory valid | `apache-closeout-20261211` |
-| Framework `make check-documentation` | 0 | Documentation checks passed | `apache-closeout-20261211` |
-| Parent `make check-connector-config-reference` and `make check-bilingual-docs` | 0 | Generated references and language parity passed | `apache-closeout-20261211` |
-| Apache C-standard wiring, C standards and Common adoption checks | 0 | Targeted checks passed | `apache-closeout-20261211` |
-| Apache intervention, response-limit, event-sink, request-transaction and RulesSet cleanup checks | 0 | Targeted suites and native harnesses passed after fixture repairs | `apache-closeout-20261211` |
-| Parent `make check-apache-autotools-bootstrap` in host context | 0 | Current candidate module compiled, loaded and passed | `candidate-de557/logs/autotools-bootstrap-final-retry.log` |
-| Common SDK, security, flow-integrity and helper checks | 0 | Targeted checks passed | `apache-closeout-20261211` |
-| `make check-native-engine-body-inspection` (earlier diagnostic attempt) | 2 | 17 tests ran; transport-startup and strict Envoy-profile assertions exposed fixture defects subsequently repaired | `apache-closeout-20261211`, `logs/check-native-engine-body-inspection.log` |
-| `make check-native-engine-body-inspection` with `TEST_STORAGE_ROOT` set to the private short external root | 0 | Complete suite passed, 17/17, on the selected worktrees after fixture repairs | `apache-closeout-20261211` |
-| `make build-apache`, `make check-config-apache`, `make start-smoke-apache` | 0 | Current candidate build, config load and start passed | `candidate-de557/logs/` |
-| `make smoke-apache` | 0 | All 54 Apache smoke cases passed | `candidate-de557/logs/smoke-apache.log` |
-| Registered H2 wire suite | 0 | All 15 cases passed with original bundle validators | `candidate-de557/h2-final/h2-final-summary.json` |
-| H1 config, current-response and SDK append-error controls | 0 | 5/5 config, five current modes and original SDK error oracle passed | `candidate-de557/controls/` |
-| Original H1 and H2 ErrorDocument regression modes | 0 | Both passed; H2 403 and same-connection H2 200 follow-up | `candidate-de557/controls/error-document-h1/`, `error-document-h2/` |
-| Clean-pair H1 `full-lifecycle-apache`, run c4 | 0 | 21/21 cases PASS; both worktrees clean; no missing or skipped cases | `candidate-de557/evidence/no-crs-evidence/apache/ap-h1-clean-c4/result.json` |
-| Separate H1 c4 original evidence check and seven gates, `make -k` | 2 | Evidence check, transport, lifecycle and transport-hardening passed; first-byte, no-buffer, event-privacy and promotion failed because all 17 canonical Apache events lacked `run_id` | `candidate-de557/logs/h1-clean-c4-all-gates.log` |
-| Collector helper unittest module after run-identity correction | 0 | 26/26 passed, including four new regression tests | `c12/collector-fix-tests/helpers.log` |
-| Combined collector and lifecycle-evidence unittest modules | 0 | 75 tests ran; three skipped because the Parent gitlink still differs from the selected Framework HEAD; those three must run after dedicated pin integration | `c12/collector-fix-tests/collector-evidence.log` |
-| Full Framework `make quick-check`, before collector correction | 2 | Earlier 45-second provenance timeout resolved in a focused unchanged test with external bytecode cache; full retry then failed a canonical-pin check because its Framework root selected the original submodule | `c12/framework-check/quick-check.log` |
+- `make check-active-inventory`
+- `make check-documentation`
+- `make check-connector-config-reference`
+- `make check-bilingual-docs`
+- `make check-apache-autotools-bootstrap`
+- `make check-native-engine-body-inspection`
+- `make build-apache`
+- `make check-config-apache`
+- `make start-smoke-apache`
+- `make smoke-apache`
+- `make -k`
+- `make quick-check`
 
 ## Security impact
 
-This change supplies explicit adversarial precommit and terminal-byte fixtures for the separate Parent correction and preserves transaction identity when projecting Apache events. The original H1/H2 ErrorDocument host regressions passed on the earlier candidate without changing their denial criteria. The clean-pair H1 c4 lifecycle passed 21/21, but its separate identity gates failed and require a complete rerun after the collector correction. H2 SDK append-error and final-head/integrated-master acceptance remain open. No validator or denial criterion was relaxed.
+The change supplies explicit adversarial precommit and terminal-byte fixtures for the separate Parent correction and preserves transaction identity when projecting Apache events. Original H1/H2 ErrorDocument denial criteria and all identity gates remain required. No validator or denial criterion is relaxed.
 
 ## Documentation and runtime evidence
 
-The generator updates English/German Apache configuration-reference text together. This record has an aligned German companion. Current Apache build, configuration, start, 54/54 smoke, registered H2 15/15, H1 config 5/5, five H1 current modes, H1 SDK error oracle, both ErrorDocument regressions, Autotools and native-engine body 17/17 passed on Parent `2547a4f5` / Framework `de557e2a`. The H2 ErrorDocument trace shows stream 1 returning 403 and stream 3 returning 200 on the same connection. On clean Parent `b066d58e` / Framework `cce82792`, H1 c4 completed 21/21 with PASS, but the separate first-byte, no-buffer, event-privacy and promotion gates exposed missing event run identity. After the collector correction, the complete H1 run and every original gate must pass on the final head. The H2 SDK error group, full suites and independent audit remain open. A later head and integrated master require matching evidence.
+The generator keeps both Apache configuration-reference languages together. This paired record documents the Framework contract. H1/H2 ErrorDocument, SDK-error, event identity and every original gate retain their separate acceptance conditions. Actual build, host, CI and Cloud outcomes are retained outside the repository against their source revisions. This document claims no delivery, integration or current host acceptance.
 
 ## Checks not run
-
-Validation continues. The coordinator must repeat the complete H1 lifecycle and all original gates on the collector correction, rerun full Framework `quick-check` with the explicit selected Framework root, complete Parent full suites and the H2 SDK error group, execute the three pin-dependent tests after dedicated pin integration, and finish the independent audit. Terminal CI and a completed SonarQube Cloud analysis with zero new PR issues and a green Quality Gate must qualify the delivered head. Merge and integrated-master acceptance remain pending.
+Validation continues. The coordinator must repeat the complete H1 lifecycle and all original gates on the collector correction, rerun full Framework `quick-check` with the explicit selected Framework root, complete Parent full suites and the H2 SDK error group, execute the three pin-dependent tests after dedicated pin integration, and finish the independent audit. Merge and integrated-master acceptance remain pending.
 
 ## Limitations and residual risk
-
-Static wiring checks establish fixture structure and source contracts, not actual HTTP/2 transport behavior or byte suppression. The earlier native-engine failures remain diagnostic history; the repaired fixtures passed the complete 17-test rerun. Build success alone does not establish configuration, traffic or lifecycle acceptance. This record does not claim delivery, merge, final host acceptance or a Cloud quality result.
+Static wiring checks establish fixture structure and source contracts, not actual HTTP/2 transport behavior or byte suppression. The earlier native-engine failures remain diagnostic history; build success alone does not establish configuration, traffic or lifecycle acceptance. This record does not claim delivery, merge, final host acceptance or a Cloud quality result.
 
 ## Final diff and review status
 
-The coordinator reviewed the scoped working-tree changes and observed clean whitespace checks before this record was added. Framework PR #256 still has remote head `de557e2a`; local committed head `cce82792` contains the official removal of two stale F401 baseline entries and the preceding Change Record update. The new collector identity correction and this record update require commit and review. Local baseline checks reported no new entries. CI and SonarQube Cloud must complete again for the final PR head. This record pair is handed back for Secrets scanning, final diff review and further validation evidence; integration remains pending.
+The collector identity correction, official removal of stale F401 baseline entries and documentation remain separate source changes. Final diff review, Secrets checks and CI/Cloud/host evidence belong to the corresponding handoff. Recorded check outcomes are retained externally; this document does not claim integration.

@@ -31,7 +31,7 @@ Keeping source substrings would continue coupling tests to spelling. Compiling a
 
 Compile the extracted function with minimal list/header types under C17 and `-Wall -Wextra -Werror`. Each method invokes one named scenario with a bounded timeout. Temporary sources and binary live below the external `RUNNER_TEMP` and are removed by class cleanup. Existing active-case admission remains intact; these specialist cases stay on demand.
 
-## Changed components and test contracts
+## Changed files and tests
 
 - `connector_suite/modsecurity_connector_tests/test_nginx_header_iteration_contract.py`: replaces source-spelling assertions with compiled behavior scenarios.
 - `connector_suite/modsecurity_connector_ci/lib/focused_analysis_utils.py`: restore the existing safe JSON/text helper API as aliases of path-checked functions; use explicit module-attribute assignments so the repository-wide unused-import gate recognizes the compatibility exports.
@@ -52,7 +52,7 @@ Compile the extracted function with minimal list/header types under C17 and `-Wa
 - `connector_suite/modsecurity_connector_ci/runtime/lifecycle/i12/lighttpd/stock_link_variant.py` and `connector_suite/modsecurity_connector_tests/test_i12_metadata_recipe_boundaries.py`: resolve relative Common runtime source paths exactly once and provide the historical source as a private inert fixture. Preserve the negative cases and exact path assertion.
 - This equivalent EN/DE Change Record pair.
 
-## Validation and evidence handling
+## Commands and results
 
 Actual validation evidence, execution counts, CI results and host observations belong outside the repository in explicitly selected external run locations. This Change Record retains the technical decisions, normative acceptance values and scope boundaries.
 
@@ -68,11 +68,11 @@ The NGINX Phase-2 correction changes an expected retained-byte count only. The v
 
 The Traefik cleanup contract keeps group and other socket access rejected. Catalog admission must validate the exact case and configuration contract, prohibit a Traefik invocation, and preserve the boundary against host-capability promotion. Focused H1 fixture validation does not establish the six-route Parent core or the chunked Hold receipt.
 
-## Documentation and runtime-evidence scope
+## Documentation and runtime evidence
 
 This Change Record has an equivalent German companion. The NGINX fixture tests the selected productive helper behavior only. Apache H2 fixtures address selected TLS/ALPN and stream contracts; those contracts alone supply no current Parent-pin H2 evidence, source-built-libcurl Phase-2 case, or canonical six-route lifecycle acceptance.
 
-## Separate validation responsibilities
+## Checks not run
 
 Framework fixture checks and Parent build/runtime acceptance remain separate responsibilities. Their actual evidence is handled outside the repository. This document defines no observed CI or host status.
 
@@ -80,6 +80,6 @@ Framework fixture checks and Parent build/runtime acceptance remain separate res
 
 The fixture models NGINX list layout with minimal types and does not prove that every caller uses the helper correctly. The former caller-spelling assertions are intentionally removed; caller/adoption checks and real host acceptance require separate evidence. Parent use of the compact readiness form remains subject to Framework integration and the required six-route core acceptance. The Apache H2 fixture scope excludes the libcurl-dependent request-body Phase-2 scenario.
 
-## Integration conditions
+## Final diff and review status
 
 Parent integration must use the dedicated submodule-update workflow and its own acceptance process. Existing owner generators govern source bindings and the specialist archive. This source record retains no execution report or merge-status claim.

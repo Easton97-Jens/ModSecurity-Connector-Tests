@@ -55,19 +55,10 @@ evidence contract with a developer check.
 
 ## Commands and results
 
-| Command | Exit | Result |
-| --- | --- | --- |
-| `test_connector_parity` (16 tests) | 0 | Pass; a model host meets the contract, and a host without the response hold fails exactly the three hold cases |
-| `make check-documentation` | 0 | Pass |
-| The make targets that `make lint` calls, one by one | see below | Pass except `test-runtime-component-download` |
-| `test-runtime-component-download` | 2 | Five of 20 tests fail; the same five fail on the base revision in this environment |
-| NGINX 1.31.11, connector before the response hold (`d7bfe023`), HTTP/1.1 and HTTP/2 | 1 | Finds the known differences in all three modes |
-| NGINX 1.31.11, connector with the response hold, `safe` and `strict`, HTTP/1.1 and HTTP/2 | 0 | 19 of 19 cases pass in each run |
-| Apache 2.4.58, connector with the response hold, `safe` and `strict`, HTTP/1.1 and HTTP/2 | 0 | 19 of 19 cases pass in each run |
-| Both hosts with the response hold in `off` | 1 | NGINX differs in six cases, Apache in four |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-The connector with the response hold was built from pull request 606. Its content is
-identical to the merged revision `5136ac33`.
+- `make check-documentation`
+- `make lint`
 
 ## Security impact
 

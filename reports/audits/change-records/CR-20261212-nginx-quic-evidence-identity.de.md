@@ -12,7 +12,9 @@
 
 ## Motivation und Problemstellung
 
-Auf integriertem Parent `dae4edfa` und Framework-Pin `b24dbe79` erzeugte der native Runner acht erfolgreiche H3-Ausführungen. Der kanonische Leser verwarf ihre Fallzeilen. Die Projektion übernahm die prozesslokale NGINX-Nummer `nginx-<number>` aus dem nativen Ereignis in das Feld für die QUIC-Verbindungskennung.
+Die Projektion muss die prozesslokale NGINX-Nummer `nginx-<number>` von der
+QUIC-Verbindungskennung unterscheiden. Die historischen Quellinputs Parent
+`dae4edfa` und Framework `b24dbe79` begründen keine aktuelle H3-Qualifikation.
 
 ## Betroffene Komponenten und Sicherheitsgrenzen
 
@@ -40,9 +42,7 @@ Kanonischer No-CRS-Leser, NGINX-Protokoll-Fixtures, Inventarbindungen und generi
 
 ## Befehle und Ergebnisse
 
-Alle acht H3-Originale wurden mit dem Entwicklungsleser erneut geprüft. Die fokussierte Suite führte 51 Tests aus. Eine Make-Fixture erreichte dabei das bestehende Limit von 30 Sekunden und bestand bei der gezielten Wiederholung innerhalb desselben Limits. Inventar- und Archivgeneratoren sowie ihre `--check`-Aufrufe bestanden.
-
-Der Integrationskandidat enthält Framework-master `a6528e5adf0edba2809fba91601a121ff59c96d7`. Protokoll- und Auswahlregressionen bestanden 35/35 einschließlich der ASCII-Mustergrenze; das migrierte Make-Protokollwiring-Modul bestand 10/10 gegen den unveränderten externen Parent `2f74f9b1294aeb66b375c9b68b4b041a8ded4704`. Die ergänzende Konfigurations-/Charakterisierungsprüfung bestand 25/27: Zwei vorhandene Fixtures verlangen root-eigene Dateien und scheitern unter dem Nicht-root-Benutzer dieser Umgebung. Beide Fehler wurden unverändert auf der master-Basis reproduziert; die Prüfungen wurden nicht abgeschwächt. Die lokalen Läufe verwendeten die isolierte Framework-Umgebung mit Python 3.12.16. Kanonische CI mit Python 3.15.1 und SonarCloud-Analyse des aktuellen Heads bleiben erforderlich.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

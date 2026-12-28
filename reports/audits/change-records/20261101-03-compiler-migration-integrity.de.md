@@ -71,28 +71,12 @@ kein Toolchain-Pin. Versionen und Abhängigkeiten bleiben unverändert.
 
 ## Befehle und Ergebnisse
 
-Befehle verwenden RTK, Framework-Python, explizite Parent-/Framework-Roots und
-externe Ausgabe-/Temp-Roots. Run: `pr348-test-migration-20261101.GnuEMR`.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-| Befehl oder dokumentiertes Verfahren | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| Compiler-Import vor externer Parent-Korrektur | 1 | Gelöschten Provisionierungspfad reproduziert | Gleicher Run, Befehlsnachweis des Koordinators |
-| Bestehendes Compilermodul vor Erwartungskorrektur | 1 | 20 bestanden, zwei veraltete Vertragsfehler | Gleicher Run, Befehlsnachweis des Koordinators |
-| `make check-apache-common-adoption ON_DEMAND_TESTS=1` vor Goldenwert-Korrektur | 2 | 21 bestanden, ein veralteter Goldenwert-Fehler | Gleicher Run, Befehlsnachweis des Koordinators |
-| Bestehendes Compilermodul plus acht echte Target-Kontrollen | 0 | Alle 22 Methoden; vier gültige Targets akzeptiert, vier ungültige Namen/Variable abgelehnt | `compiler-followup/compiler-tests-validation.md` enthält vollständigen expliziten Aufruf |
-| Kombinierte bestehende Compiler-/Apache-Module über `python -m unittest` | 0 | 44 Methoden bestanden | Gleicher Run, Befehlsnachweis des Koordinators |
-| `make check-apache-common-adoption ON_DEMAND_TESTS=1` mit diesem Framework | 0 | Natives Target nach Korrektur bestanden | Gleicher Run, Befehlsnachweis des Koordinators |
-| Native Bindungs-/Archiv-/Map-Generierung und Prüfungen | 0 | Eine bestehende Bindung aktualisiert; Zahlen/IDs erhalten | Gleicher Run, Befehlsnachweis des Koordinators |
-| `python -m modsecurity_test_framework.connector --check` | 0 | Öffentliches Inventar zugelassen; keine Testausführung | Gleicher Run, Befehlsnachweis des Koordinators |
-| Framework-Dokumentationsskripte: `check-change-records.py`, `check-variable-documentation.py`, `check-doc-links.py`, `check-repository-path-references.py` | Je 0 | Record-Vertrag; 348 versionierte EN/DE-Paare; Links; 2153 gescannte Pfade, keine alten Pfade | Expliziter Framework-Root; Struktur unversionierter Records direkt geprüft |
-| `make check-documentation check-canonical-common-pins check-canonical-python-pins check-canonical-workflow-pins check-canonical-crs-contract-pins` nach Staging | 0 | 350 zweisprachige Prüfungen, Links, Pfade, Records und alle vier kanonischen Pin-Prüfungen bestanden | Expliziter Framework-Root und Framework-Python; neues Paar enthalten |
-
-Ein früher Map-Generierungsaufruf lief vor Abschluss des Archivs und scheiterte
-mit Exit 1. Die korrekte serielle Regenerierung und Folgeprüfungen bestanden;
-dieser Reihenfolgefehler wird nicht verborgen. Die externe Parent-Korrektur
-wählt die verschobene Provisionierungsquelle mit `source_path` und korrigiert
-zwei Harness-Links; alle 18 generierten Compilerleitfäden entsprechen danach
-den versionierten Bytes. Diese Korrektur ist kein Teil dieses Framework-Commits.
+- `make check-apache-common-adoption ON_DEMAND_TESTS=1`
+- `python -m unittest`
+- `python -m modsecurity_test_framework.connector --check`
+- `make check-documentation check-canonical-common-pins check-canonical-python-pins check-canonical-workflow-pins check-canonical-crs-contract-pins`
 
 ## Sicherheitsauswirkung
 
@@ -124,9 +108,7 @@ Katalog-Admission führt keine Fälle aus und erledigt nicht die breitere
 ursprüngliche Protokollqualifikation.
 
 ## Finaler Diff- und Review-Status
-
-Task-eigene Framework-Vorbereitung; staged Whitespace-Prüfung, unabhängiges
-begrenztes Code-/Katalogreview und unabhängiges EN/DE-Review bestanden.
+Task-eigene Framework-Vorbereitung;
 Sechsundzwanzig isolierte Make-Parser-Kontrollen erhalten exakte Target- und
 Zuweisungsgrenzen; dies ist statische Erkennung, keine Make-Ausführung.
 Frische gehostete Prüfung steht noch aus. Die Dokumentation enthält nur sichere
@@ -152,9 +134,5 @@ Hostkampagne ist erforderlich. Alle Nachweise des ersten Heads oben bleiben
 historisch; abgestimmte lokale Prüfungen und frische headgenaue Hosted-CI/Sonar
 sind vor Integration/Pinning erforderlich.
 
-Frische abgestimmte lokale Validierung bestanden: alle 44 bestehenden Methoden, Bindungs-/Archiv-/Map-Prüfungen, öffentliche Admission
-(Inventar-SHA-256 `147ebacc795c634bd9d4b21cfbcd408e635dd55de8b757be2671d3b056ac1cb8`),
-354 zweisprachige Prüfungen, 2159 Pfadreferenzprüfungen ohne alte Pfade,
-Links/Record-Vertrag und alle vier kanonischen Pin-Prüfungen. Jeder Befehl endete
-mit Exit 0. Dies ersetzt weder headgenaue Hosted-Prüfungen noch die tatsächliche
+Dies ersetzt weder headgenaue Hosted-Prüfungen noch die tatsächliche
 Master-Verifikation.

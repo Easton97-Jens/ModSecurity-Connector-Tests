@@ -61,23 +61,7 @@ Regressionen bleiben ausdrücklich On-demand. Keine Standarderweiterung vorgeseh
 
 ## Befehle und Ergebnisse
 
-Nachweise unter der genehmigten externen Speicherwurzel des aufrufenden Projekts:
-`runs/20261103T115937Z-runtime-readiness/tooling`.
-
-- Framework-Interpreter, explizite Parent-/Framework-Wurzeln, `ON_DEMAND_TESTS=1`:
-  neuer Finalisierungstest vor Reparatur in allen drei fehlenden/abweichenden/
-  unsauberen Frameworkfällen fehlgeschlagen (`framework-pair-before-corrected.log`).
-  Eine frühere Probe ohne `CONNECTOR_REVISION` scheiterte an der Kontextzulassung;
-  sie ist kein Fehlernachweis.
-- Derselbe Kontext, `python -m unittest -v modsecurity_connector_tests.test_sonar_coverage
-  tests.ci_security.test_component_sbom`: 33 Tests bestanden (`targeted-final.log`).
-- Tatsächlicher Runtime-Lock plus Metadaten der ausgewählten Frameworkumgebung:
-  Exit 0, zehn Komponenten, ausdrücklich unsaubere Entwicklung und unvollständiger
-  Scope (`current-development.cdx.json`), kein finales integriertes Paarinventar.
-
-Shellaufrufe verwenden RTK und den expliziten Framework-Interpreter. Offizielles
-1.6-Schema liegt unter der Nachweiswurzel; der Koordinator dokumentiert dessen
-Validierung und finale gemeinsame Dokumentations-/Integritätsprüfungen separat.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

@@ -12,7 +12,7 @@
 
 ## Motivation and problem statement
 
-The full Envoy lifecycle selected 80 cases. The last finalized report contained 26 passes and 54 unexecuted cases. The H1 runner already had some relevant client and engine observations. It lacked live probes for three phase-1 behaviors.
+The Envoy lifecycle declares 80 cases. The H1 runner needs active probes for the three P1 behaviors and strict binding of client and Engine observations to their original cases. A case catalog or existing runner does not establish full execution or acceptance.
 
 ## Affected components and security boundaries
 
@@ -36,19 +36,7 @@ The Envoy H1 shell runner and client, no-CRS collector and finalizer, and their 
 
 ## Commands and results
 
-The focused Python tests passed with 85 tests reported and three skipped. The native build and H1 host run passed. The collector verified 15 cases. Replaying normalization and alias resolution over that run's evidence yielded 34 passing rows within the unchanged selection of 80, including every previously passing row. Five direct H2 runs on the clean pinned pair independently passed.
-
-### Conflict and Sonar follow-up
-
-The follow-up incorporates master `5963900cf3a89c66253dc7c9a79e6f6cbd7be70a` into original PR head `21e8fd9133f1fe6763d80512579739ba54ac4b8f`. The collector keeps the master's once-computed event evidence for both HAProxy Safe reuse and Envoy outcome cases. The source-pool union retains the master's receipt binding and all Envoy references: 536 bindings with unchanged 80-execution/100-case selection. Canonical generators refresh inventory digests and the specialist archive. The unused `listen` binding in the Strict H1 helper becomes `_` for Sonar `python:S1481`; behavior is unchanged.
-
-With Framework Python 3.15.2, 16 focused tests passed before the subsequent NGINX writer integration: seven Envoy/normalizer checks, six HAProxy Safe-event reuse checks, two receipt-collector checks, and one canonical receipt/finalizer/writer roundtrip. These are local contract tests, not a new native host qualification.
-
-### Integration of the merged PR227 and PR228 changes
-
-The actual master tree `e6f5ebc27df7c6582ec47ed3dbc638a27e15fcaa` was verified to match the PR228 candidate used during local preparation; publication binds the actual master commit above as the integration parent. Only the generated specialist archive conflicted during this additional integration. Its canonical regeneration preserves the exact union of both parents' 722 retained source paths, 95 native source paths and test definitions. The inventory remains byte-identical with 536 bindings, 80 executions and 100 cases. The collector and Strict H1 Sonar correction remain byte-identical to the previously tested PR229 candidate; the shared writer exactly matches master.
-
-Six focused shared-writer integration tests passed with Python 3.15.2: the canonical HAProxy receipt/finalizer/writer roundtrip and five explicit-evidence PASS, incomplete, BLOCKED and FAIL projection checks. Inventory, archive, Framework contract-catalog, documentation and diff checks passed. Previously verified unchanged Envoy and collector paths were not retested. Fresh SonarQube Cloud zero-issue analysis of the published head and repository-enforced gates are merge prerequisites; under the user's explicit instruction, remaining ordinary CI need not be awaited after fresh Sonar zero, while visible failures remain blockers. RTK and local Sonar are omitted under the explicit task waiver. Parent product code, its Framework gitlink and MRTS remain unchanged.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 
@@ -68,11 +56,11 @@ The private H1 lifecycle probes run a single request followed by shutdown and an
 
 ## Checks not run
 
-The canonical target reached the host and emitted a new end report with 34 passes and 46 unexecuted selected cases. Full validation stopped at the dirty Framework provenance check. A clean candidate and complete coverage are still required for acceptance.
+Canonical acceptance requires clean exact sources, unchanged provenance validation and full coverage of selected original cases. Actual invocations, final reports and execution outcomes are retained outside the repository.
 
 ## Limitations and residual risk
 
-46 selected cases have no passing record in the local H1 comparison. H2 evidence is retained separately and awaits canonical integration. The selected `minimal` P4 contract also needs review because Envoy currently admits Off, Safe and Strict.
+H1 and H2 evidence remain separate until joined to canonical evaluation. The selected P4 `minimal` contract retains its original clarification requirement because Envoy admits Off, Safe and Strict. Source or unit checks imply no new profile approval.
 
 ## Final diff and review status
 

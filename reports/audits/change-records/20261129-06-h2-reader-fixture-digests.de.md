@@ -12,8 +12,7 @@
 | Issue oder Pull Request | Lokale Fortsetzung zu Framework-PR #208 |
 
 ## Motivation und Problemstellung
-
-Der gemeinsame HTTP/2-Validator verlangt jetzt Client-Body-Digests. Archivierte Companion-Metadaten entstanden vor diesem Feld; vier Reader-Tests scheiterten deshalb vor ihren eigentlichen Kontrollen. Ein separater HAProxy-Wire-Writer-Test konstruierte einen Client ohne Initialisierung seiner neuen Digestsammlung.
+Der gemeinsame HTTP/2-Validator verlangt jetzt Client-Body-Digests. Archivierte Companion-Metadaten entstanden vor diesem Feld; Ein separater HAProxy-Wire-Writer-Test konstruierte einen Client ohne Initialisierung seiner neuen Digestsammlung.
 
 ## Betroffene Komponenten und Sicherheitsgrenzen
 
@@ -37,15 +36,7 @@ Ein Testhelper berechnet Digests aus den harmlosen Entitäten des aktuellen Upst
 
 ## Befehle und Ergebnisse
 
-Alle Befehle verwendeten die Framework-eigene Python-Umgebung und explizite externe Tempwurzeln.
-
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| `rtk bypass python -m unittest -v tests.no_crs.test_protocol_acceptance_contract tests.no_crs.test_non_nginx_h2_registry connector_suite.adapters.composite_harness.test_companion_h2_acceptance` | 0 | 39 Tests bestanden | `chat05-h2-fixture-repair-20261129` |
-| `rtk bypass python -m unittest -v modsecurity_connector_tests.test_haproxy_h2_acceptance modsecurity_connector_tests.test_haproxy_spop_h2_acceptance` | 0 | 25 Tests bestanden | Gleicher Lauf |
-| `rtk bypass python -m unittest -v modsecurity_connector_tests.test_haproxy_combined_spop_htx_harness_contract modsecurity_connector_tests.test_haproxy_empty_header_driver modsecurity_connector_tests.test_no_crs_baseline_shell_environment.BaselineShellEnvironmentTests.test_haproxy_first_byte_stage_output_is_admitted_and_copied` | 0 | 27 Tests bestanden | Gleicher Lauf |
-| `rtk bypass python connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --check` und `update-test-archive.py --check` mit demselben Interpreter | 0 | Bestehende Bindungen und generiertes Archiv stimmen | Gleicher Lauf |
-| `rtk bypass make check-documentation PYTHON=python` mit externen Wurzelüberschreibungen und `rtk bypass git diff --check` | 0 | Bestanden | Gleicher Lauf |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

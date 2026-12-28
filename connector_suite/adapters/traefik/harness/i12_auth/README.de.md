@@ -42,8 +42,8 @@ Unterpfad sein; vorhandene Vorfahren innerhalb dieser Wurzel müssen der
 aufrufenden UID gehören und Schreibzugriff für Gruppe und andere verbieten.
 
 ```sh
-rtk proxy "$FRAMEWORK_PYTHON" -P -B "$TEST_ROOT/connector_suite/adapters/traefik/harness/i12_auth/prepare.py" --repository "$CONNECTOR_ROOT" --output "$CODEX_TEMP_ROOT/your-run/auth-inputs" --leg traefik-forwardauth-request
-ON_DEMAND_TESTS=1 rtk proxy "$FRAMEWORK_PYTHON" -P -B -m unittest -v modsecurity_connector_tests.test_traefik_i12_auth
+"$FRAMEWORK_PYTHON" -P -B "$TEST_ROOT/connector_suite/adapters/traefik/harness/i12_auth/prepare.py" --repository "$CONNECTOR_ROOT" --output "$CODEX_TEMP_ROOT/your-run/auth-inputs" --leg traefik-forwardauth-request
+ON_DEMAND_TESTS=1 "$FRAMEWORK_PYTHON" -P -B -m unittest -v modsecurity_connector_tests.test_traefik_i12_auth
 ```
 
 Für einen unabhängigen Companion-Lauf dient
@@ -78,24 +78,16 @@ bleiben offen. Fehlende Framework-/MRTS-Revisionsidentitäten werden nicht erset
 Die Qualifikation erfolgt durch unabhängige Root-Prüfung einschließlich der
 Metadatenanforderungen des ausgewählten ursprünglichen Falls.
 
-Frische Nachweise vom 15. Oktober 2026 zeigen Host-Request 4097 ->401 vor der
-Autorisierung, native Requests 1500/4096 ->403, P3-Deny ->403, P4 Safe ->200,
-Observer-Fehler ->503 und eine vollständige 40019-Byte-Anwendungsantwort trotz
-Authorization-Response-Kapazität 32768. Der getrennte Kapazitätskontrolllauf maß
-32768 ->200 mit Backendzugriff und 32769 ->401 ohne Backendzugriff nach nativer
-Allow-Antwort 200. Separate Request- und Companion-Läufe erfassten jeweils 13
-native Allokationen, Logging-Aufrufe und Freigaben; danach bestanden keine
-laufenden Aufrufe oder lebenden Zuordnungen und der Prozess-Cleanup war sauber.
+Laufmessungen, Kapazitätsergebnisse, Lifecycle-Zähler und Oracle-Urteile gehören
+in externe Laufartefakte. Die obigen Kapazitätswerte bleiben synthetische
+Fixture-Eingaben und sind keine aufgezeichneten Hostergebnisse.
 
-Die Nachweise erhalten außerdem eine Metadatenabweichung: Tatsächliche
-P4 Safe-Log-only-Events melden `late_intervention=false`; das Feld `late_intervention_mode` fehlt.
-Damit ist das ursprüngliche Safe-Metadaten-Oracle vollständig qualifiziert FAIL. Beim großen
-Response erhielt der Client bereits vor nativem P4 Bytes; dies belegt den
-Wire-Commit unabhängig. POST-Clientrequests erzeugten native Common-Events mit
-Methode GET des Autorisierungsrequests. Die Prüfung der ursprünglichen
-Anwendungsmethode ist hier deshalb nicht belegt. Produktdiagnose und Reparatur
-gehören in die zuständige Übergabe, nicht in diesen Producer. Eine vollständige
-Abdeckung sämtlicher ursprünglicher IDs wird nicht behauptet.
+Das ursprüngliche Safe-Metadaten-Oracle verlangt weiterhin seine deklarierten
+Felder und einen unabhängigen Commit-Nachweis. Beobachtungen der Methode des
+Autorisierungsrequests allein belegen keine Inspektion der ursprünglichen
+Anwendungsmethode. Produktdiagnose und Reparatur gehören in die zuständige
+Übergabe; dieser Producer behauptet keine vollständige Abdeckung der
+ursprünglichen IDs.
 
 Die aktuelle Vorbereitung exportiert jede versionierte reguläre Parent-Datei aus
 dem exakten `HEAD`-Git-Baum, einschließlich Dateimodi, SHA256-Inventar und
@@ -133,7 +125,7 @@ Versionen oder eine fehlende Version ab. Das Profilnamen-Mapping aus Version1
 wird nicht mehr zugelassen.
 
 ```sh
-rtk bypass "$FRAMEWORK_PYTHON" -P -B "$TEST_ROOT/connector_suite/adapters/traefik/harness/i12/regenerate_capture.py" --check
+"$FRAMEWORK_PYTHON" -P -B "$TEST_ROOT/connector_suite/adapters/traefik/harness/i12/regenerate_capture.py" --check
 ```
 
 Die Regenerierung benötigt die gewählten Checkouts und die im Rezept benannten

@@ -58,20 +58,12 @@ not actual execution proof. The global full-lifecycle PASS gate is unchanged.
 
 ## Commands and results
 
-All shell commands used RTK and external temporary/cache/log roots. Public
-tests reproduced the unknown tagged kind and event-only generation; artifact
-and signed-exit regressions were red before their respective corrections.
-FIFO and explicit manifest-host regressions were also red before correction.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| `rtk proxy` wrapping `make test-contract-api` | `0` | 23 tests and catalog check passed | External analysis log `config-public-api-suite.log` |
-| `rtk proxy` wrapping focused configtest unittest discovery | `0` | 27 tests passed in 3.144 s, including FIFO/manifest-host/bounded-copy controls | External analysis log `config-all-focus.log` |
-| `rtk proxy` wrapping signed-exit unittest module | `0` | 3 tests passed with valid artifact authority; exact exit mismatch, not missing proof | External analysis log `config-exit-authority-focus.log` |
-| `rtk proxy` wrapping `make test-no-crs-contract` | `0` | 159 tests passed in 112.402 s | External analysis log `framework-configtest-frozen-no-crs-20261001.log` and `.exit` |
-| `rtk proxy` wrapping `make lint` | `0` | Full Framework lint completed successfully | External analysis log `framework-configtest-final-lint-20261001.log` and `.exit` |
-| `rtk proxy` wrapping `make check-documentation` | `0` | Links, bilingual variables, repository paths and Change Records passed | External analysis log `framework-configtest-docs.log` |
-| `rtk proxy` wrapping `git diff --check` | `0` | Whitespace check passed before documentation handoff | Local Framework worktree |
+- `make test-contract-api`
+- `make test-no-crs-contract`
+- `make lint`
+- `make check-documentation`
 
 ## Security impact
 
@@ -81,18 +73,7 @@ directives/diagnostics, foreign identity, altered files and symlinks.
 
 ## Documentation and runtime evidence
 
-Testing guide and record have matching EN/DE companions. Unit/public-contract
-checks are distinct from the separately observed retained-build diagnostic
-`nginx-configtest-retained-jaYdBrvH`. Its real NGINX binary/module invocations
-passed through the actual Parent collector and Framework canonical finalizer.
-The positive `invalid_boolean` canonical record is PASS; the wrong-module
-control is FAIL, despite both actual process exits being `1`. All five
-retained files rehashed, managed layout validation had zero errors, and the
-external diagnostic checker exited `0` (`nginx-configtest-retained-check-20261001.json`).
-No events or HTTP requests were produced; daemon-start/listener facts remain
-false. Both source and canonical aggregates remain FAIL because required
-requests were not executed. This proves only a retained-build diagnostic
-configuration invocation, not a new Exact-Head full-lifecycle PASS.
+Guide and record have matching language companions. Unit and public-contract checks remain distinct from a real configuration-test invocation. The collector and canonical finalizer must recheck original files and process status. A configuration test does not establish HTTP requests or lifecycle acceptance; actual results and diagnostics belong in external run artifacts.
 
 ## Checks not run
 
@@ -107,7 +88,6 @@ obligations are not fulfilled by this configtest. Global promotion still
 requires all selected required cases and genuine lifecycle evidence.
 
 ## Final diff and review status
-
 At the original handoff checkpoint, the Framework changes were uncommitted
 and the final scoped diff review and local commit were pending. That local
 handoff was subsequently committed as
@@ -115,8 +95,7 @@ handoff was subsequently committed as
 The commands, nine remaining configuration records and runtime observations
 above describe that historical checkpoint; the later
 [size configtest record](20261003-01-nginx-size-configtest.md) records its own
-subsequent change. Focused, No-CRS, full lint and documentation checks passed
-at the original checkpoint; an independent review found no mandatory blocker.
+subsequent source change. Independent review remains a separate requirement.
 This record does not attest remote delivery, a Parent pointer change or global
 lifecycle success. Sensitive runtime artifacts remain outside versioned
 documentation.

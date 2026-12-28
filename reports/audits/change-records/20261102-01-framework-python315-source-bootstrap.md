@@ -12,10 +12,9 @@
 | Issue or pull request | Local implementation handoff; no migration PR created at record preparation |
 
 ## Motivation and problem statement
-
 Move the Framework interpreter and scheduled patch updater from CPython 3.14 to
 3.15 while preserving the trusted-base OSV bootstrap. Official PyYAML 6.0.3 has
-no reviewed CP315 wheel; binary-only installation failed. The user authorized
+no reviewed CP315 wheel; The user authorized
 building its verified official source instead of selecting an unofficial wheel.
 
 ## Affected components and security boundaries
@@ -76,34 +75,7 @@ The two maintained English/German security guides are updated together.
 
 ## Commands and results
 
-`PYTHON314`, `PYTHON315`, `PYTHON315_BIN`, `SYSTEM_PATH`, `RUFF`, and `BUILD_EVIDENCE` denote the task's Framework-owned
-interpreters and external evidence root; their host-specific mappings remain
-in the local execution plan. Commands below ran from the Framework worktree.
-
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| `rtk bypass env TMPDIR=$BUILD_EVIDENCE/contracts/tmp PYTHONPYCACHEPREFIX=$BUILD_EVIDENCE/contracts/pycache $PYTHON314 -m unittest tests.ci_security.test_ci_security_contract tests.ci_security.test_framework_ci_security_contract tests.ci_security.test_python_version_contract -q` | 0 | 60 tests passed on the existing 3.14 environment | `framework-python315-20261102`, contracts scoped evidence |
-| `rtk bypass env TMPDIR=$BUILD_EVIDENCE/contracts/tmp PYTHONPYCACHEPREFIX=$BUILD_EVIDENCE/contracts/pycache $PYTHON314 -m unittest tests.ci_security.test_update_workflow_tools.WorkflowToolUpdaterTests.test_canonical_validation_snapshot_is_private_and_rejects_redirects tests.ci_security.test_update_workflow_tools.WorkflowToolUpdaterTests.test_proposed_tree_validation_accepts_a_tool_only_candidate tests.ci_security.test_update_workflow_tools.WorkflowToolUpdaterTests.test_proposed_tree_validation_does_not_modify_the_source_checkout -q` | 0 | Three snapshot/proposed-tree tests passed | Same task, contracts scoped evidence |
-| `rtk bypass $PYTHON314 ci/checks/security/check-ci-security-contract.py` | 0 | CI security contract passed | Same task, tool transcript |
-| `rtk bypass env TMPDIR=$BUILD_EVIDENCE/updater PYTHONDONTWRITEBYTECODE=1 $PYTHON315 -m unittest tests.ci_security.test_update_python_version tests.ci_security.test_updater_readiness tests.ci_security.test_sync_canonical_python_pins tests.ci_security.test_ci_dependency_source_build` | 0 | Source-installer worker reported 50 tests passed on actual CPython 3.15.2 | Same task, source-installer worker transcript |
-| `rtk bypass env PATH=$PYTHON315_BIN:$SYSTEM_PATH TMPDIR=$BUILD_EVIDENCE/updater PYTHONDONTWRITEBYTECODE=1 bash ci/tools/install-hash-locked-ci-dependencies.sh` | 0 | Source-installer worker observed actual pure-wheel build/install and pip checks | Same task, source-installer worker transcript |
-| Official OSV `POST /v1/querybatch` for PyYAML 6.0.3, setuptools 84.2.1, wheel 0.48.0, Cython 3.3.1, packaging 26.3 | 0 | Coordinator observed no vulnerability IDs in this exact-version advisory snapshot | Same task, coordinator transcript |
-| `rtk bypass env TMPDIR=$BUILD_EVIDENCE/contracts/tmp PYTHONPYCACHEPREFIX=$BUILD_EVIDENCE/contracts/pycache PYTHON=$PYTHON314 BUILD_ROOT=$BUILD_EVIDENCE/contracts/build make check-documentation` | 0 | Links, bilingual variable documentation, repository paths, and Change Record structure passed | Same task, documentation worker transcript |
-| `rtk bypass $RUFF format ci/checks/security/check-ci-security-contract.py ci/checks/security/check-python-version.py ci/tools/update-workflow-tools.py tests/ci_security/test_python_version_contract.py tests/ci_security/test_ci_security_contract.py tests/ci_security/test_framework_ci_security_contract.py` | 0 | Three files formatted, three unchanged | Same task, contracts worker transcript |
-| `rtk bypass $RUFF check ci/checks/security/check-ci-security-contract.py ci/checks/security/check-python-version.py ci/tools/update-workflow-tools.py tests/ci_security/test_python_version_contract.py tests/ci_security/test_ci_security_contract.py tests/ci_security/test_framework_ci_security_contract.py` | 0 | All checks passed; upstream 3.15 support warning remains | Same task, contracts worker transcript |
-| `rtk bypass git diff --check` | 0 | Whitespace check passed before documentation handoff | Same task, contracts scoped evidence |
-
-Additional coordinator checks passed on actual Python 3.15.2: 72 contract/generator tests, 16 canonical-maintenance tests, native Python/workflow pin/permission checks, five changed-workflow Actionlint checks, and Ruff lint/format across 19 changed Python files. Independent source-build review found no blocker at helper SHA `cf25436ad89407c416b64635924f8eecd1cb9d66d40faa7776ab7a433aa591ea`. Build-tool licences reviewed: PyYAML/setuptools/wheel MIT, Cython Apache-2.0, packaging Apache-2.0 OR BSD-2-Clause.
-
-Hosted CPython 3.15.2 setup, verified source build, pure-wheel installation and pip checks succeeded; the hosted wheel SHA matched both local builds. Initial CI exposed old inline-install expectations and five test typing/import errors. Follow-up regression updates check actual no-argument delegation and executable helper controls while retaining installation-before-snapshot/apply/validation ordering. The 27 affected workflow/CRS tests and 24 typed builder/maintenance tests passed on 3.15; no runtime helper or security gate was weakened.
-
-Sonar follow-up preserves every gate and addresses the temporary-root boundary
-with explicit `RUNNER_TEMP` admission: physical external path, current UID,
-no shared write access and trusted ancestry. Generic public-temp environment
-fallbacks were removed. ASCII-only regex semantics remain explicit while
-complexity, repeated literals and test assertion boundaries were simplified.
-Source builds and pip checks passed again; no finding was suppressed or marked
-false positive. The combined Framework PR supersedes the initial migration PR.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 
@@ -123,15 +95,13 @@ source build evidence is separate from the 3.14 contract-test evidence. No
 connector host-runtime or production-readiness evidence was collected.
 
 ## Checks not run
-
 Hosted CI, published migration PR checks, and Quality Gates had not run at this
-record's local handoff. Full repository integration checks remain coordinator-owned until fresh
-results are recorded; the four local documentation checks passed. No connector
+record's local handoff. No connector
 runtime suite or MRTS execution was required by this Framework change.
 
-Local Pyright execution was unavailable because no Node executable is installed; the unchanged pinned hosted Node/Pyright path remains required. An optional full provenance regression module exposed an existing ModSecurity release-list fixture mismatch outside this Python migration; its new source/OSV boundary cases passed separately.
+Local Pyright execution was unavailable because no Node executable is installed; the unchanged pinned hosted Node/Pyright path remains required. An optional full provenance regression module exposed an existing ModSecurity release-list fixture mismatch outside this Python migration;
 
-The local complete CI-security discovery ran 348 tests: two failures came from the unchanged FIFO child-startup readiness limit, directly and through the nested CRS suite; the child still rejected the FIFO. A focused rerun of that unchanged FIFO case passed. The 27 affected workflow/CRS tests had already passed separately. This timing limitation is retained explicitly; timeout and rejection requirements were not relaxed. Fresh hosted checks remain required.
+the child still rejected the FIFO. This timing limitation is retained explicitly; timeout and rejection requirements were not relaxed. Fresh hosted checks remain required.
 
 ## Limitations and residual risk
 

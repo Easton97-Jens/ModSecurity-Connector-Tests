@@ -133,11 +133,12 @@ Stelle vor dem Setup das vom Repository gewählte Python bereit. `setup-dev` ruf
 die Entwicklungsabhängigkeiten. Es greift auf den Abhängigkeitsindex zu, baut oder
 qualifiziert aber keinen Connector. Make nutzt `.venv/bin/python`, wenn vorhanden.
 
-Wähle vor Prüfungen mit Arbeitsdaten eine private externe Speicherwurzel:
+Setze `TMPDIR` vor Prüfungen mit Arbeitsdaten auf ein vorhandenes privates
+Verzeichnis außerhalb beider Checkouts. Erzeuge darunter eine eigene Laufwurzel:
 
 ```sh
 umask 077
-export TEST_STORAGE_ROOT="$(mktemp -d /var/tmp/modsecurity-tests.XXXXXX)"
+export TEST_STORAGE_ROOT="$(mktemp -d "${TMPDIR:?Set TMPDIR to a private external temporary directory}/modsecurity-tests.XXXXXX")"
 export BUILD_ROOT="$TEST_STORAGE_ROOT/build"
 export SOURCE_ROOT="$TEST_STORAGE_ROOT/src"
 export TMP_ROOT="$BUILD_ROOT/tmp"

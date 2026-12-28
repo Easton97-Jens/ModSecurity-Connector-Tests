@@ -12,13 +12,11 @@
 | Issue or pull request | Framework pull request for branch `fix/test-assert-ndebug-hygiene-20261119`; companion Parent change `CR-20261119-verified-cppcheck-findings-connector-hardening` |
 
 ## Motivation and problem statement
-
 Native C tests used `assert()` around work the test must perform: fixture file writes,
 `fclose()`, path formatting, thread and socket setup and the operation under test. With
 `-DNDEBUG`, `assert()` expands to nothing. Such a build skipped that work, could read
 uninitialised fixture paths, leaked `FILE` handles, and could print `PASS` without
-exercising the code. Reproduction on the base revision: `test_nginx_engine_call_budget.c`
-compiled with `-DNDEBUG` and two deliberately broken expectations exited 0; with
+exercising the code. with
 `-Werror` it did not even compile, because the whole test body disappeared. Cppcheck
 reported these sites as `assertWithSideEffect` and `resourceLeak`.
 
@@ -79,23 +77,9 @@ and no connector runtime behaviour is changed by this record.
 
 ## Commands and results
 
-All commands ran through RTK with the Parent task worktree at
-`b79c3d93efbb8330f121caf8fb7c1a7874195e57` as connector root and output in the
-task-owned external run root `cppcheck-audit-20261119T095825Z`.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| `cc -DNDEBUG` on base `test_nginx_engine_call_budget.c` with broken expectations | 0 | defect reproduced: vacuous pass | `cppcheck-audit-20261119T095825Z` |
-| same with this change | 134 | `requirement failed`; unmodified control exits 0 | `cppcheck-audit-20261119T095825Z` |
-| `ON_DEMAND_TESTS=1 python3 -m unittest ...test_native_assert_ndebug_contract` (plain `cc` and ASan/UBSan `CC`) | 0 | 2 tests OK | `cppcheck-audit-20261119T095825Z` |
-| Cppcheck on the 26 changed C sources, base vs change, same options | 0 | `assertWithSideEffect` 432 to 0, `resourceLeak` 15 to 0 | `cppcheck-audit-20261119T095825Z` |
-| `prepare-sonar-cfamily.py` against the clean base Parent | 1 | stops at pre-existing `haproxy_i10_host_caller_test.c` drift; 11 changed units compiled before it | `cppcheck-audit-20261119T095825Z` |
-| Recipe compile flags (`-Werror`) for the 14 remaining changed units | 0 | 14 of 14 compile | `cppcheck-audit-20261119T095825Z` |
-| `ON_DEMAND_TESTS=1` runners for all changed sources | 1 | all non-passing cases are pre-existing and identical on the base revision (strict-mode, Traefik dispatcher/mutation and HAProxy I10 materializer drift, Apache rules-set IndexError, NGINX contract drift) | `cppcheck-audit-20261119T095825Z` |
-| SPOP `rule_id` regression test: base Parent vs fixed Parent | 1 / 0 | `'0' != ''`, `'4294967289' != ''` on base; OK with fix | `cppcheck-audit-20261119T095825Z` |
-| `update-test-archive.py`, then `--check` | 0 | archive matches inventory and sources | `cppcheck-audit-20261119T095825Z` |
-| Parent `rtk make check-active-inventory` | 0 | `active_case_count` 100, `hard_limit` 100 | `cppcheck-audit-20261119T095825Z` |
-| Recipe compile flags for the 25 changed units, with and without `-DNDEBUG`, after the `#ifdef` guard | 0 | 25 of 25 in both variants | `cppcheck-audit-20261119T095825Z` |
+- `make check-active-inventory`
 
 ## Security impact
 

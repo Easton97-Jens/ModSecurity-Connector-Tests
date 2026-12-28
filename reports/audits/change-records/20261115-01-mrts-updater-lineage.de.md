@@ -48,20 +48,7 @@ Die fokussierte Auswahl umfasst 16 unittest-Methoden mit 37 aufgelösten Git-/Ve
 
 ## Befehle und Ergebnisse
 
-| Befehl oder Verfahren | Exit / Ergebnis |
-| --- | --- |
-| Framework-eigenes Python: neues Lineage-Testmodul und sechs ausgewählte Updater-Vertragsmethoden | 0; 16 Methoden bestanden, einschließlich drei Prüferentfernungen und drei Identitätsbindungsmutationen. |
-| Neue Regression für entfernte Prüfer gegen den bisherigen Sicherheitsprüfer | Erwarteter Exit 1; an allen drei Grenzen fehlte die erforderliche prüferspezifische Abweisung. |
-| `rtk bypass bash -n ci/tools/verify-mrts-update-lineage.sh` | 0. |
-| `rtk bypass shellcheck ci/tools/verify-mrts-update-lineage.sh` | 0. |
-| `rtk bypass actionlint .github/workflows/update-submodules.yml` | 0. |
-| Framework-eigenes Python: `ci/checks/security/check-ci-security-contract.py` | 0; vollständiger aktueller Workflow-Sicherheitsvertrag bestanden. |
-| Helfer gegen vorhandene tatsächliche MRTS-Objekte: `9a855b0 -> ee21744`; umgekehrt; gleich | Erwartete Exits 1, 0, 0; Git-Objekte ausschließlich lesend geprüft. |
-| Explizite SSH-Secrets-Prüfungen | Abgeschlossene ausgewählte Quell-/Ergebnisscans mit Exit 0; daraus folgt keine vollständige Codequalitätsanalyse. |
-
-Die exakten ausgewählten Befehle und privaten Abschlusslogs bleiben im externen Task-Laufverzeichnis erhalten. Die ausgewählten Vertragsmethoden sind `test_submodule_updater_requires_lineage_checks_at_all_boundaries`, `test_submodule_updater_requires_both_resolved_identity_bindings`, `test_submodule_updater_uses_the_reviewed_framework_profile`, `test_submodule_updater_rejects_fork_head_pr_identity_bypasses`, `test_submodule_updater_rejects_mrts_ref_token_and_force_push_bypasses` und `test_submodule_updater_rejects_extra_publisher_code_and_token_steps`.
-
-Der erste gehostete Qualitätsjob `132748009785` an `defc43a5376431b9a056a52c236811be1ff376df` bestand Ruff-Lint und wies die Formatierung zweier Testdateien zurück. Die exakt gemeldeten Formatänderungen wurden übernommen; beide Python-ASTs bleiben identisch. Es wurde kein zusätzliches Werkzeug installiert. Gehostete Ergebnisse des aktuellen Heads stehen im PR.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 
@@ -73,7 +60,9 @@ Beide Change-Record-Sprachen beschreiben denselben Umfang und dieselben Grenzen.
 
 ## Nicht ausgeführte Prüfungen
 
-Change-Record-Vertrag, zweisprachige Dokumentation und lokale Dokumentationslinks wurden erfolgreich geprüft. Zu diesem lokalen Prüfzeitpunkt waren gehostete Analyse/Auslieferung noch nicht qualifiziert. Es wurden weder Updater-Veröffentlichung, MRTS-Änderung, Parent-Kandidaten-Quick-Check, Connector-Kampagne noch Gesamtabnahme gestartet. Ruff/Pyright fehlen lokal; es wurden keine Pakete installiert.
+Change-Record-Vertrag, zweisprachige Dokumentation und lokale Links bleiben eigene
+Prüfanforderungen. Updater-Veröffentlichung, MRTS-Änderung, Parent-Kandidatenprüfung,
+Connector-Kampagne und Gesamtabnahme benötigen getrennte Autorität und externe Belege.
 
 ## Einschränkungen und Restrisiko
 
@@ -81,4 +70,7 @@ Der bestehende Pin `ee2174431c4edf97e66afe32558ce8454deb2397` bleibt auf ausdrü
 
 ## Finaler Diff- und Review-Status
 
-Der unabhängige Review des eingefrorenen Helfers/Workflows und der Prüfer-/Teständerungen war CLEAR und reproduzierte den kanonischen Publisher-Hash. Die begrenzten Quellen, ausgewählten Tests und Dokumentationsprüfungen sind abgeschlossen. Task-Branch-Auslieferung und gehostete Ergebnisse des aktuellen Heads werden separat im zugehörigen PR dokumentiert. Eine Merge-Freigabe wird daraus nicht abgeleitet.
+Unabhängiger Quellreview, kanonischer Publisher-Hash, ausgewählte Tests und
+Dokumentationsprüfungen benötigen eigene Nachweise. Task-Branch-Auslieferung und
+gehostete Ergebnisse des aktuellen Heads werden separat im zugehörigen PR
+dokumentiert; daraus folgt keine automatische Merge-Freigabe.

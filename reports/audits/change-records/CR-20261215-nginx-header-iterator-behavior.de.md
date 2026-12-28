@@ -31,7 +31,7 @@ Quelltextfragmente würden Tests weiterhin an die Schreibweise koppeln. Eine kop
 
 Die extrahierte Funktion wird mit minimalen Listen-/Headertypen unter C17 und `-Wall -Wextra -Werror` kompiliert. Jede Methode startet ein benanntes Szenario mit begrenzter Laufzeit. Temporäre Quellen und Binärdatei liegen unter dem externen `RUNNER_TEMP` und werden durch das Klassen-Cleanup entfernt. Die bestehende Auswahl aktiver Fälle bleibt erhalten; diese Spezialfälle bleiben auf Anforderung.
 
-## Geänderte Komponenten und Testverträge
+## Geänderte Dateien und Tests
 
 - `connector_suite/modsecurity_connector_tests/test_nginx_header_iteration_contract.py`: ersetzt Assertions zur Quelltext-Schreibweise durch kompilierte Verhaltensszenarien.
 - `connector_suite/modsecurity_connector_ci/lib/focused_analysis_utils.py`: bestehende sichere JSON-/Text-Helfer als Aliase der pfadgeprüften Funktionen wiederherstellen; ausdrückliche Modul-Attributzuweisungen erhalten die Kompatibilität, ohne neue ungenutzte Importe zu erzeugen.
@@ -52,7 +52,7 @@ Die extrahierte Funktion wird mit minimalen Listen-/Headertypen unter C17 und `-
 - `connector_suite/modsecurity_connector_ci/runtime/lifecycle/i12/lighttpd/stock_link_variant.py` und `connector_suite/modsecurity_connector_tests/test_i12_metadata_recipe_boundaries.py`: Relative Common-Runtime-Quellpfade genau einmal auflösen und die historische Quelle als private inerte Fixture bereitstellen. Negativfälle und genaue Pfadprüfung bleiben erhalten.
 - Dieses gleichwertige EN/DE-Change-Record-Paar.
 
-## Validierung und Umgang mit Evidenz
+## Befehle und Ergebnisse
 
 Tatsächliche Validierungsevidenz, Ausführungszahlen, CI-Ergebnisse und Hostbeobachtungen gehören außerhalb des Repositories in ausdrücklich ausgewählte externe Laufverzeichnisse. Dieser Change Record erhält die technischen Entscheidungen, normativen Akzeptanzwerte und Geltungsgrenzen.
 
@@ -68,11 +68,11 @@ Die NGINX-Phase-2-Korrektur ändert nur die erwartete Anzahl gespeicherter Bytes
 
 Der Traefik-Cleanup-Vertrag weist Gruppen- und Fremdzugriff auf den Socket weiter zurück. Die Katalogadmission muss den genauen Fall und Konfigurationsvertrag prüfen, einen Traefik-Aufruf verbieten und die Grenze gegen eine Hochstufung von Host-Capabilities erhalten. Die gezielte H1-Fixture-Validierung belegt weder den Parent-Kern aller sechs Routen noch den Chunked-Hold-Receipt.
 
-## Dokumentation und Geltungsbereich der Runtime-Evidenz
+## Dokumentation und Runtime-Evidenz
 
 Dieser Change Record hat eine gleichwertige englische Begleitdatei. Die NGINX-Fixture prüft ausschließlich das Verhalten des ausgewählten produktiven Helfers. Apache-H2-Fixtures behandeln ausgewählte TLS-/ALPN- und Stream-Verträge; diese Verträge allein liefern weder H2-Evidenz des aktuellen Parent-Pins noch einen Phase-2-Fall mit quellgebautem libcurl oder eine kanonische Sechs-Routen-Lifecycle-Akzeptanz.
 
-## Getrennte Validierungszuständigkeiten
+## Nicht ausgeführte Prüfungen
 
 Framework-Fixture-Prüfungen und Parent-Build-/Runtime-Abnahme bleiben getrennte Zuständigkeiten. Ihre tatsächliche Evidenz wird außerhalb des Repositories geführt. Dieses Dokument legt keinen beobachteten CI- oder Hoststatus fest.
 
@@ -80,6 +80,6 @@ Framework-Fixture-Prüfungen und Parent-Build-/Runtime-Abnahme bleiben getrennte
 
 Die Fixture bildet das NGINX-Listenlayout mit minimalen Typen ab und beweist nicht, dass jeder Aufrufer den Helfer korrekt verwendet. Die früheren Prüfungen der Aufrufer-Schreibweise entfallen bewusst; Aufrufer-/Adoptionsprüfungen und echte Hostabnahme benötigen getrennte Evidenz. Die Nutzung der kompakten Readiness im Parent bleibt an die Framework-Integration und die erforderliche Abnahme des Sechs-Routen-Kerns gebunden. Der Geltungsbereich der Apache-H2-Fixture schließt das libcurl-abhängige Request-Body-Phase-2-Szenario aus.
 
-## Integrationsbedingungen
+## Finaler Diff- und Review-Status
 
 Die Parent-Integration muss den vorgesehenen Submodule-Update-Workflow und ihren eigenen Abnahmeprozess verwenden. Bestehende Owner-Generatoren bestimmen Quellbindungen und Spezialistenarchiv. Dieser Quelldatensatz enthält weder einen Ausführungsbericht noch eine Aussage zum Merge-Status.

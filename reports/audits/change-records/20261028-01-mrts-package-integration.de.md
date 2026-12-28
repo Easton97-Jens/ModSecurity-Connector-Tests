@@ -80,36 +80,15 @@ nicht erweitert.
 
 ## Befehle und Ergebnisse
 
-Alle Befehle liefen im Framework-Task-Worktree unter RTK. Python war
-`<Framework-python>` (3.14.4,
-PyYAML 6.0.3); `PYTHONNOUSERSITE=1`, `PYTHONDONTWRITEBYTECODE=1`, externes
-`TMPDIR`/`RUNNER_TEMP` und `PYTHONPYCACHEPREFIX` waren ausdrücklich gesetzt. Lokale Pfade sind als `<pinned-checkout>`, `<Framework-python>` und
-`<task-root>` normalisiert; exakte ausgeführte Befehle liegen
-extern in `evidence/framework-validation-commands.json`, damit portable
-Dokumentation keine Entwicklercheckoutpfade enthält.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-| Befehl | Exit-Code | Kurzergebnis | Run-ID oder erlaubter Evidence-Pfad |
-| --- | --- | --- | --- |
-| `rtk bypass env MRTS_ROOT=<pinned-checkout> RUNNER_TEMP=<task-root>/evidence PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=<task-root>/pycache TMPDIR=<task-root>/evidence <Framework-python> -m unittest tests.security_regression.test_mrts_common_posix_reliability tests.security_regression.test_mrts_common_sonar tests.security_regression.test_mrts_package tests.security_regression.test_mrts_import_integrity tests.security_regression.test_import_mrts_cases_sonar tests.security_regression.test_mrts_definition_guard tests.security_regression.test_mrts_result_integrity -q` | 0 | 67 Tests bestanden | `<task-root>/evidence` |
-| `rtk bypass env PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=<task-root>/pycache TMPDIR=<task-root>/evidence <Framework-python> ci/checks/catalog/check-mrts-importer.py` | 0 | Vier Importer-Fixture-Fälle | Derselbe externe Evidence-Root |
-| `rtk bypass sh -n ci/lib/mrts-common.sh ci/provisioning/generate-mrts.sh ci/provisioning/write-mrts-load.sh` | 0 | Shell-Syntax | Keine |
-| `rtk make check-bilingual-docs check-doc-links check-repository-path-references PYTHON=<Framework-python>` | 0 | Zweisprachige Variablen, Links und Pfadreferenzen | Keine |
-| `rtk bypass git diff --check` | 0 | Keine Whitespace-Fehler | Keine |
-
-Der erste integrierte Lauf hatte fünf Testumgebungsfehler durch fehlendes
-`RUNNER_TEMP`; seine übrigen 59 Methoden bestanden. Das temporäre Verzeichnis
-der Ergebnistests unterstützt nun auch `TMPDIR`. Kein Produktfehler wurde
-verborgen. Tests mit bloßer vorbereiteter Load-Datei verlangen nun ein Manifest;
-echte Prepared-Akzeptanz wird durch die Paket-CLI geprüft.
+- `make check-bilingual-docs check-doc-links check-repository-path-references PYTHON=<Framework-python>`
 
 ## Sicherheitsauswirkung
-
 Keine Kontrolle wird abgeschwächt. Negativprüfungen decken ungültige
 Header/Kontrollzeichen, verbotene Definitionsglobals, fehlende/manipulierte
 Pakete, veränderte Definitionsauswahl, Teilimporte, alte Generatorausgaben,
-private Portisolation, Präambel-Writerfehler und erfundene Summenergebnisse ab.
-Framework-Gitleaks-Scans vor Quelllektüre und nach Implementierung fanden keine
-Secrets (beide Exit 0; redigierte Berichte im externen Evidence-Root). Dies ist kein breiter
+private Portisolation, Präambel-Writerfehler und erfundene Summenergebnisse ab. redigierte Berichte im externen Evidence-Root). Dies ist kein breiter
 Security-Scan und kein Nachweis signierter Artefakte/Prozessisolation.
 
 ## Dokumentation und Runtime-Evidenz

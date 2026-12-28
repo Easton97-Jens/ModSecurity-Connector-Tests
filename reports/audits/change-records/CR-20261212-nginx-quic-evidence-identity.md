@@ -12,7 +12,9 @@
 
 ## Motivation and problem statement
 
-On the integrated Parent `dae4edfa` and pinned Framework `b24dbe79`, the native driver produced eight successful H3 operations. The canonical reader rejected their case records. The projection had copied the NGINX event's process-local `nginx-<number>` into the QUIC connection identifier field.
+The projection must distinguish the process-local NGINX identifier
+`nginx-<number>` from the QUIC connection identifier. Historical source inputs
+Parent `dae4edfa` and Framework `b24dbe79` establish no current H3 qualification.
 
 ## Affected components and security boundaries
 
@@ -40,9 +42,7 @@ Canonical No-CRS reader, NGINX protocol fixtures, inventory bindings and the gen
 
 ## Commands and results
 
-Reopened all eight original H3 bundles with the development reader. The focused suite exercised 51 tests. One Make fixture exceeded the existing 30-second limit during that run and passed in a separate repeat within the same limit. Inventory and archive generation and their `--check` runs passed.
-
-The integration candidate includes Framework master `a6528e5adf0edba2809fba91601a121ff59c96d7`. Protocol and selection regressions passed 35/35, including the ASCII-pattern boundary; the migrated Make protocol-wiring module passed 10/10 against the unchanged external Parent `2f74f9b1294aeb66b375c9b68b4b041a8ded4704`. The supplementary configuration/characterization run passed 25/27: two existing fixtures require root-owned files and fail under this environment's non-root user. Both failures were reproduced unchanged on the master baseline; those checks were not weakened. Local execution used the isolated Framework Python 3.12.16 environment. Canonical Python 3.15.1 CI and current-head SonarCloud analysis remain required.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 

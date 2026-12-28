@@ -52,15 +52,11 @@ isolation and the canonical collector path.
 
 ## Commands and results
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| Framework unittest sentinel-conflict, canonical-collection and MRC1-canonical modules | 0 | 19 tests passed after correction | External task run t07-resume-20261202 |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
-
 The original contradictory engine decision and alternate action/terminal/flag
-variants are rejected for both adapters. The test first reproduced the false
-acceptance and collector promotion, then passed with the correction. No remote
+variants are rejected for both adapters. No remote
 connector exploit is claimed; the rejected input is contradictory host evidence.
 
 ## Documentation and runtime evidence
@@ -80,7 +76,5 @@ production readiness. A clean supplementary witness still requires all existing
 rule, audit, lifecycle, identity and wire validation.
 
 ## Final diff and review status
-
-Scoped source/test diff reviewed; documentation, archive and whitespace checks
-are recorded in the external execution plan. No push, PR or master merge by this
+Scoped source/test diff reviewed; No push, PR or master merge by this
 worker. Local Secrets analysis was not run under the user's Sonar suspension.

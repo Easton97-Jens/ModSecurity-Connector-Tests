@@ -36,7 +36,7 @@ Katalog, Envoy-Dispatcher und Belegmodul, Normalisierung und Wiederöffnung, Rec
 
 ## Befehle und Ergebnisse
 
-Der Katalog prüfte 169 Einträge. 52 gezielte Konfigurations-, Status- und Protokolltests bestanden. Die native Dienstprobe lieferte eine kanonische Phase-0-Zeile mit Exit 2 und wies vier veränderte Ausgaben oder Prozessbeobachtungen ab.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

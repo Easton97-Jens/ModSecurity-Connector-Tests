@@ -12,11 +12,8 @@
 | Issue oder Pull Request | [Framework #222](https://github.com/Easton97-Jens/ModSecurity-test-Framework/pull/222) |
 
 ## Motivation und Problemstellung
-
 Die kanonische Traefik-Finalisierung lehnte echte gespeicherte HTTP-Clientbeobachtungen
 ab, weil ihr Verkehrsledger ausschließlich das Envoy-Clientschema akzeptierte.
-Ein echter Native-H1-Lauf erreichte die Hoststufe und stoppte anschließend an
-dieser Validierungsgrenze.
 
 ## Betroffene Komponenten und Sicherheitsgrenzen
 
@@ -55,24 +52,10 @@ Envoy-Kompatibilität und fehlende Capability-Freigabe durch Clientbeobachtungen
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit-Code | Kurzergebnis | Lauf-ID oder freigegebener Belegpfad |
-| --- | --- | --- | --- |
-| Framework-eigenes Python: gezielte Ledger- und kanonische Collectortests | 0 | 21 Tests bestanden | Externer Tasklauf t07-resume-20261202 |
-| Schreibgeschützte Prüfung des echten Native-H1-Quellledgers | 0 | Sieben echte Zeilen gegen kanonisches Manifest akzeptiert | canonical-native-final-b |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-**Inventory-Folgekorrektur aus Hosted-CI.**
-
-Der erste Lintlauf des PR-Heads wies dreizehn veraltete vorhandene Quelldigests
-in `connector_suite/config/testing/active-cases.json` zurück. Der native Aufruf
-`update-inventory-bindings.py --check` reproduzierte `INVENTORY_BINDINGS_DRIFT`;
-`--apply` erneuerte ausschließlich vorhandene Framework-Hashfelder. Ausführungszeilen,
-Fallauswahl, Quellmitgliedschaft und Default-Fallgrenze bleiben unverändert.
-Das generierte Spezialtestarchiv wurde mit seinem eigenen Generator erneuert.
-
-| Befehl | Exit-Code | Kurzergebnis | Lauf-ID oder freigegebener Belegpfad |
-| --- | --- | --- | --- |
-| `python -P connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --check` vor Korrektur | 1 | Dreizehn veraltete Quelldigests reproduziert | t07-resume-20261202/inventory-binding-plan.md |
-| `python -P connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --apply` | 0 | Nur vorhandene Digestfelder erneuert | Derselbe Taskplan |
+- `python -P connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --check`
+- `python -P connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --apply`
 
 ## Sicherheitsauswirkung
 

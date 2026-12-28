@@ -42,17 +42,7 @@ The test creates two spools, grows one from 4096 to 4097 bytes, and injects `ENO
 
 ## Commands and results
 
-| Command | Exit code | Concise result | Run ID |
-| --- | --- | --- | --- |
-| Targeted Stock source test, Parent base `b18ce3d1` | 1 | Expected failure: growing spool descriptor remains open | `lighttpd-spool-regression-20261211/red-final.log` |
-| Targeted Stock source test, Parent PR #521 `d7edd49c` | 0 | Passed: descriptor and budget cleanup verified | `lighttpd-spool-regression-20261211/green.log` |
-| Full Stock sidecar test module, Parent PR #521 `d7edd49c` | 1 | 76 methods: 75 passed; one service-UID method failed in four profiles because the private test root was not traversable by UID 65534 | `lighttpd-spool-regression-20261211/full-fixed.log` |
-| Targeted regression, merged Parent `5e9d8589`, Framework candidate `660863f` | 0 | Passed without skip against the integrated product fix | `lighttpd-h1-20261211/tests/framework-pr252-on-parent-master/test.log` |
-| Stock module except service-UID, merged Parent `5e9d8589`, Framework candidate `660863f` | 0 | 75/75 passed, zero skips under a private project temp root | `lighttpd-h1-20261211/tests/framework-pr252-on-parent-master/full-stock-except-uid.log` |
-| Service-UID method, same revision pair | 0 | 1/1 passed, zero skips across all four profiles under a short-lived root-owned non-sticky `/run` fixture | `lighttpd-h1-20261211/tests/framework-pr252-on-parent-master/service-uid.log` |
-| `update-inventory-bindings.py --apply` | 0 | Refreshed one source digest | local generator |
-| `update-test-archive.py` | 0 | Regenerated selection archive | local generator |
-| Both generator `--check` modes and `check-change-records.py` | 0 | Inventory, archive, and paired record valid | local checks |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 
@@ -63,12 +53,10 @@ No Framework runtime remediation was made. This test protects the Parent's spool
 This paired record documents the Framework test. No host runtime or lifecycle evidence was collected by this Framework change.
 
 ## Checks not run
-
-The initial combined module run failed because its private `0700` test root was not traversable by the service UID. A later split run executed and passed all 76 methods without skips on the merged Parent commit; the two required fixture roots retain their distinct path protections. Current-head PR CI and SonarCloud results must still be checked at merge time. The canonical Stock host qualification remains separate and requires independent attestation.
+the two required fixture roots retain their distinct path protections. Current-head PR CI and SonarCloud results must still be checked at merge time. The canonical Stock host qualification remains separate and requires independent attestation.
 
 ## Limitations and residual risk
-
-The C test needs a compiler, ModSecurity headers, and OpenSSL libraries. It covers one post-allocation failure path, not every filesystem race. The service-UID method passed in a separately traversable fixture root with a UID/GID drop; that component test is not an independently attested Stock host run.
+The C test needs a compiler, ModSecurity headers, and OpenSSL libraries. It covers one post-allocation failure path, not every filesystem race. that component test is not an independently attested Stock host run.
 
 ## Final diff and review status
 

@@ -55,15 +55,11 @@ Transaktionen und den kanonischen Collectorpfad.
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| Framework-Unittestmodule Sentinelkonflikt, kanonischer Collector und MRC1-Kanonik | 0 | 19 Tests nach Korrektur bestanden | Externer Taskrun t07-resume-20261202 |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
-
 Die ursprüngliche widersprüchliche Engineentscheidung sowie alternative Aktions-,
-Terminal- und Flagvarianten werden für beide Adapter abgewiesen. Der Test
-reproduzierte zuerst falsche Annahme und Collectorpromotion und bestand danach.
+Terminal- und Flagvarianten werden für beide Adapter abgewiesen.
 Kein entfernter Connector-Exploit wird behauptet; abgewiesen wird widersprüchliche
 Hostevidenz.
 

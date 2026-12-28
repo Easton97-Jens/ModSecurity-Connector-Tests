@@ -36,7 +36,9 @@ Select the existing `local_precommit_fixture()` for `LOCAL_PRECOMMIT_CASES` in t
 
 ## Commands and results
 
-Run `python -m unittest discover -s tests/no_crs -p 'test_nginx_native_*.py'` to exercise the focused Framework suite. All 123 tests passed.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
+
+- `python -m unittest discover -s tests/no_crs -p 'test_nginx_native_*.py'`
 
 ## Security impact
 

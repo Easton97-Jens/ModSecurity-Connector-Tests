@@ -12,12 +12,8 @@
 | Related delivery | Parent HAProxy H1 PR #532; separate Framework checker PR pending. |
 
 ## Motivation and problem statement
-
 Parent H1 PR #532 reduces the native decision metadata renderer to seven
-arguments to resolve a new Sonar S107 finding. The Framework Common-adoption
-checker recognizes the prior eight-argument call only, so five Parent CI
-contexts fail even though the source-bound native H1 run passed seven original
-and eight canonical cases. This change teaches the checker the new safe form.
+arguments to resolve a new Sonar S107 finding. This change teaches the checker the new safe form.
 
 ## Affected components and security boundaries
 
@@ -48,20 +44,13 @@ same fail-closed Phase 4 predicate and its use by both the writer and renderer.
 Keep all existing Common event, redaction and host-observability assertions.
 
 ## Changed files and tests
-
 The checker, focused mutation test module, and generated selection archive
-are updated. All 17 focused tests passed against the H1 candidate. The matrix covers the previous form,
+are updated. The matrix covers the previous form,
 the new H1 form and targeted unsafe mutations.
 
 ## Commands and results
 
-| Check | Result |
-| --- | --- |
-| Focused checker and mutation tests against Parent H1 `00ce6e8e` and master `dae4edfa` | 17/17 passed on each |
-| Standalone checker against Parent H1 `00ce6e8e` and master `dae4edfa` | 58/58 and 57/57 assertions passed |
-| Generated archive and inventory binding checks | Both passed after regenerating five new test definitions |
-| Framework documentation and diff checks | Links, bilingual text, paths, Change Record, coverage freshness and diffcheck passed |
-| Current-head CI and explicit-key SonarQubeCloud zero-new-issue gate | Pending PR analysis |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 
@@ -70,10 +59,7 @@ writer and renderer while retaining redaction and unobserved host outcomes.
 It changes no runtime source or host policy.
 
 ## Documentation and runtime evidence
-
-The separate Parent run `h1-dec12-sonar-final-01` at Parent `00ce6e8e` and
-pinned Framework `b24dbe79` passed seven original and eight canonical cases,
-with zero case-level `NOT_EXECUTED`. Receipt SHA256:
+Receipt SHA256:
 `1d3def39cd58f7913f38cfd94d7dfe4b7486a42494fd78eb5fb4df0394323b43`.
 This static Framework change does not recreate that host evidence. An updated
 Parent pin and PR head require fresh exact-source qualification.

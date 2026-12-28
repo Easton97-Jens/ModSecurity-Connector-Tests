@@ -57,10 +57,7 @@ testing and variable documentation, and generated specialist test archive.
 
 ## Commands and results
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| Focused Framework proof/stager/Native/CLI/Common unittest modules | 0 | 83 tests passed against frozen Parent 5f7af932df89d434904c1c812d1901a165b9db01 | External task run t07-resume-20261202 |
-| `git diff --check` | 0 | Scoped diff has no whitespace errors | Framework Native proof candidate |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 

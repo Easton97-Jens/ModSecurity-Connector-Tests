@@ -58,20 +58,9 @@ ohne den Validator oder die Strukturprüfungsimplementierung zu ändern.
 - `connector_suite/modsecurity_connector_tests/test_nginx_common_adoption.py`
 - Dieses EN/DE-Change-Record-Paar.
 
-Je fünf ausgewählte unittest-Methoden bestanden (inklusive neun
-v1.0.5-Mutations-Subtests, Legacy-Direktpfad, Location-Traversierungsvarianten
-und Precommit-Streaming-Guard).
-
 ## Befehle und Ergebnisse
 
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| Ursprüngliche und geänderte Adoption-Prüfung | 0 / 1 | Ursprüngliche Prüfung akzeptiert alten Parent und meldet neun Abweichungen beim neuen; geänderte akzeptiert beide | Lokale synthetische Fixtures exakter Quellstände |
-| Ausgewählte unittest-Methoden (beide Parent-Fixtures) | 0 | Je fünf Tests bestanden | Lokale synthetische Fixtures |
-| Python-Kompilierung (geänderte Python-Dateien) | 0 | Bestanden | Lokal |
-| Lokaler Change-Record-Validator und gezielte unittest-Prüfung | 0 | Korrigiertes Paar und vier Vertragstests bestanden | Lokal (isoliertes Record-Paar) |
-| Gehosteter scaffold-lint am ursprünglichen PR-Head | 2 (make) | Überschriftentest fehlgeschlagen; Records korrigiert | [49433644081](https://github.com/Easton97-Jens/ModSecurity-test-Framework/actions/runs/49433644081) |
-| Gehosteter SonarCloud am ursprünglichen PR-Head | success | Quality Gate bestanden; keine neuen Befunde oder Hotspots | [PR #303](https://github.com/Easton97-Jens/ModSecurity-test-Framework/pull/303/checks) |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 
@@ -88,10 +77,8 @@ Lifecycle-Evidenz wurde erfasst.
 
 ## Nicht ausgeführte Prüfungen
 
-Kein nativer Host, keine Protokollmatrix, vollständige lokale Framework-CI,
-lokales RTK oder lokale Sonar-Analyse werden beansprucht. Die Workstation-
-spezifischen RTK-/Sonar-/Goal-Execution-Werkzeuge fehlen in dieser Umgebung;
-gehostete Prüfungen bleiben verpflichtend.
+Nativer Host, Protokollmatrix und vollständige Framework-CI benötigen eigene
+quellengebundene Nachweise; gehostete Prüfungen bleiben verpflichtend.
 
 ## Einschränkungen und Restrisiko
 

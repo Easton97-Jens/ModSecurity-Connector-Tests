@@ -48,37 +48,27 @@ The focused selection is 16 unittest methods, representing 37 expanded Git/contr
 
 ## Commands and results
 
-| Command or procedure | Exit / result |
-| --- | --- |
-| Framework-owned Python: the new lineage test module and six selected updater contract methods | 0; 16 methods passed, including three guard-removal and three identity-binding mutations. |
-| New guard-removal regression against the previous security checker | 1 as expected; all three boundaries lacked the required guard-specific rejection. |
-| `rtk bypass bash -n ci/tools/verify-mrts-update-lineage.sh` | 0. |
-| `rtk bypass shellcheck ci/tools/verify-mrts-update-lineage.sh` | 0. |
-| `rtk bypass actionlint .github/workflows/update-submodules.yml` | 0. |
-| Framework-owned Python: `ci/checks/security/check-ci-security-contract.py` | 0; full current workflow security contract passed. |
-| Helper against actual existing MRTS objects: `9a855b0 -> ee21744`; reverse; equal | Expected exits 1, 0, 0; Git objects inspected read-only. |
-| Explicit SSH Secrets checks | Completed selected source/result scans exited 0; no complete code-quality analysis is implied. |
-
-Exact selected commands and private terminal logs are retained in the task-owned external run directory. The selected contract methods are `test_submodule_updater_requires_lineage_checks_at_all_boundaries`, `test_submodule_updater_requires_both_resolved_identity_bindings`, `test_submodule_updater_uses_the_reviewed_framework_profile`, `test_submodule_updater_rejects_fork_head_pr_identity_bypasses`, `test_submodule_updater_rejects_mrts_ref_token_and_force_push_bypasses`, and `test_submodule_updater_rejects_extra_publisher_code_and_token_steps`.
-
-The first hosted quality job, `132748009785` at `defc43a5376431b9a056a52c236811be1ff376df`, passed Ruff lint and rejected formatting in two test files. The exact reported formatting changes were applied; both Python ASTs remain identical. No additional tool was installed. Current-head hosted results are recorded in the PR.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 
-The repair prevents an official but older MRTS branch tip from becoming an automated downgrade. Actual same/forward controls pass and the reported backward object pair rejects. Replace-ref forgery is exercised with real Git objects. Existing permissions, Draft/first-party PR rules, exact publisher profile and non-force publication remain effective. An independent static review found no material lineage/publisher trust defect.
+The repair prevents an official but older MRTS branch tip from becoming an automated
+downgrade. Regression contracts require same/forward controls, rejection of the
+backward object pair and replace-ref forgery with real Git objects. Existing
+permissions, Draft/first-party PR rules, exact publisher profile and non-force
+publication remain effective.
 
 ## Documentation and runtime evidence
 
 Both Change Record languages describe the same scope and limits. There is no new connector or host runtime evidence. The helper tests use real isolated bare Git fixtures; the actual object controls do not modify MRTS.
 
 ## Checks not run
-
-The Change Record contract, bilingual documentation and local documentation links passed. At this local verification checkpoint, hosted analysis/delivery had not yet been qualified. No updater publication, MRTS change, Parent candidate quick-check, connector campaign or comprehensive acceptance was launched. Ruff/Pyright are absent locally; no packages were installed.
+At this local verification checkpoint, hosted analysis/delivery had not yet been qualified. No updater publication, MRTS change, Parent candidate quick-check, connector campaign or comprehensive acceptance was launched. Ruff/Pyright are absent locally; no packages were installed.
 
 ## Limitations and residual risk
 
-The existing `ee2174431c4edf97e66afe32558ce8454deb2397` pin remains unchanged by explicit user decision. Parent still correctly rejects the current Framework candidate's backward nested transition. This repair is not evidence that that Parent run now passes. Partial-clone lazy-fetch behavior is guarded but was not exercised by the local full-object fixtures. Concurrent remote movement after observed refs remains a normal publication race limitation.
+The existing `ee2174431c4edf97e66afe32558ce8454deb2397` pin remains unchanged by explicit user decision. Parent admission must continue to reject a backward nested transition; this
+repair does not establish a successful Parent run. Partial-clone lazy-fetch behavior is guarded but was not exercised by the local full-object fixtures. Concurrent remote movement after observed refs remains a normal publication race limitation.
 
 ## Final diff and review status
-
-Independent review of the frozen helper/workflow and checker/test changes was CLEAR and reproduced the canonical publisher hash. The scoped source, selected tests and documentation checks are complete. Task-branch delivery and current-head hosted results are recorded separately in the associated PR. No merge authority is inferred.
+The scoped source, selected tests and documentation checks are complete. Task-branch delivery and current-head hosted results are recorded separately in the associated PR. No merge authority is inferred.

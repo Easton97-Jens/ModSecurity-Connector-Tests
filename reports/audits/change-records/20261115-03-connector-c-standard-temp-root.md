@@ -2,7 +2,9 @@
 
 **Language:** English | [Deutsch](20261115-03-connector-c-standard-temp-root.de.md)
 
-**Pre-publication validation snapshot.** This record captures the implemented consumer repair and observed local checks. No hosted CI success, delivery identity, merge or Parent pin change is claimed.
+**Pre-publication source record.** This record describes the implemented source
+change. Run and build artifacts are maintained externally; hosted CI, merge,
+delivery identity and Parent pin changes require separate acceptance.
 
 ## Identity
 
@@ -14,8 +16,7 @@
 | Issue or pull request | No pull request for this repair at this snapshot; task branch `codex/fix-updater-runner-temp`. |
 
 ## Motivation and problem statement
-
-Parent updater run `43723917343` reached the quick check but failed at `check-remaining-connectors-c-standards.sh:93`, which requires `RUNNER_TEMP`. The older trusted namespace helper creates and supplies a private `TMPDIR` without setting `RUNNER_TEMP`. The consumer therefore rejects an explicitly supplied private temporary root.
+The older trusted namespace helper creates and supplies a private `TMPDIR` without setting `RUNNER_TEMP`. The consumer therefore rejects an explicitly supplied private temporary root.
 
 ## Affected components and security boundaries
 
@@ -40,30 +41,20 @@ The three-line consumer fix selects `RUNNER_TEMP` first and falls back to explic
 - `connector_suite/reports/testing/test-selection-archive.generated.json`: native generated archive refresh for those seven tests.
 - `reports/audits/change-records/20261115-03-connector-c-standard-temp-root.md` and `reports/audits/change-records/20261115-03-connector-c-standard-temp-root.de.md`: this paired record.
 
-The seven new tests exercise the real POSIX consumer with a compiler stub, actual `-o` output paths and cleanup checks. Coverage includes primary-root selection, explicit fallback, precedence and negative cases for both roots missing, empty primary, nonexistent primary and compiler status `23`. No native compiler or runtime qualification is inferred. Six existing maintenance tests and one existing namespace-environment test also passed.
+The seven new tests exercise the real POSIX consumer with a compiler stub, actual `-o` output paths and cleanup checks. Coverage includes primary-root selection, explicit fallback, precedence and negative cases for both roots missing, empty primary, nonexistent primary and compiler status `23`. No native compiler or runtime qualification is inferred.
 
 ## Commands and results
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| Parent updater quick-check / result enforcement | 2 / 1 | Rejected missing `RUNNER_TEMP` at the C-standard consumer although the trusted namespace supplies private `TMPDIR`. | Parent run `43723917343` |
-| `"$PYTHON" -B -m unittest -v modsecurity_connector_tests.test_remaining_connectors_c_standard_temp`, before the fix | 1 | Seven tests: five passed, two failed; explicit-`TMPDIR` and compiler-failure cases both stopped with missing-`RUNNER_TEMP` exit 2. | Local Framework validation |
-| Same regression command after the fix | 0 | All seven passed. | Local Framework validation |
-| `sh -n` on the consumer | 0 | POSIX shell syntax passed. | Local Framework validation |
-| `update-inventory-bindings.py --check` | 0 | `INVENTORY_BINDINGS_VERIFIED`; inventory unchanged. | Local Framework validation |
-| Native archive generator and `update-test-archive.py --check` | 0 | Archive regenerated and verified; on-demand definitions 8469 to 8476, unchanged `inventory_sha256`. | Local Framework validation |
-| Six existing maintenance tests and one existing namespace-environment test | 0 | All seven passed. | Local Framework validation |
-| `sonar analyze secrets` on source, tests and archive | 0 | Selected inputs passed; raw scanner output suppressed. | Local Framework validation |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-Checks used the Framework-owned virtual environment (`PYTHON`) on existing WSL Python `3.13.7`, Parent revision `ab7a32ab464a3dd8fe119b10d3936acd4b4ae557` and the native Framework base `03f50ce2f6854ad9a02227dfc5939ded23e838f6` plus task changes. `ON_DEMAND_TESTS=1`, explicit `TEST_ROOT`/`PYTHONPATH` and external temporary output storage selected the test context. Independent source review reported no findings. The historical failed run does not establish the result of this repair.
+- `sonar analyze secrets`
 
 ## Security impact
 
 The repair retains an explicitly supplied temporary-root requirement and adds no implicit system-directory fallback. The fallback is unset-only: an empty or nonexistent primary root is not silently replaced. Negative tests retain missing-root rejection, compiler status `23` and cleanup behavior. Namespace isolation, trusted code selection, permissions and MRTS remain unchanged. No security remediation or runtime qualification is claimed.
 
 ## Documentation and runtime evidence
-
-This English/German record pair documents the same selected scope and limitations. The failed hosted run is diagnostic evidence only. No successful connector runtime or complete hosted updater execution is claimed for the changed consumer.
+This English/German record pair documents the same selected scope and limitations. No successful connector runtime or complete hosted updater execution is claimed for the changed consumer.
 
 ## Checks not run
 
@@ -74,5 +65,6 @@ A complete hosted updater rerun, full `quick-check`, native C-compiler/runtime e
 The consumer relies on the caller supplying a suitable explicit private root. This repair does not qualify every namespace lifecycle or connector runtime. Delivery identity and current hosted checks must be assessed separately; no Parent gitlink update or Framework merge is claimed.
 
 ## Final diff and review status
-
-Independent source review reported no findings. All seven new shell tests, seven selected existing tests, consumer syntax, inventory validation and generated archive checks passed. Source, tests and archive passed Secrets scans. Final edited-record Secrets scans, paired-record schema validation and whitespace/diff checks follow this last documentation edit. Framework delivery remains separate from Parent and MRTS delivery; no hosted CI or merge result is claimed.
+Independent source review, secrets, schema, whitespace and diff checks are
+separate verification requirements with external results. Framework delivery
+remains separate from Parent and MRTS delivery; no CI or merge result follows.

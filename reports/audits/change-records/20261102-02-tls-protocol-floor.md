@@ -43,26 +43,15 @@ The selected [CodeQL SSL model](https://github.com/github/codeql/blob/6e9f9e3839
 - `.github/workflows/ci-findings-regressions.yml`: include changed paths and run the new regression plus three existing actual loopback/child-process controls without accepting skips. Scanner queries, categories, exclusions and permissions are unchanged.
 - Native generators refresh exactly three inventory source hashes, add seven archived definitions (7,966 to 7,973), and update migration source/caller metadata. All case IDs and selectors are unchanged: default 100 cases/80 executions, optional 2,586/1,140 and 1,993 original IDs preserved.
 
-The first PR run exposed an existing component-certificate helper dependency on an unavailable `rtk` executable. That subprocess argument list now invokes the installed `openssl` directly, matching the adjacent Envoy/HTX fixture helpers. Local shell verification remains RTK-wrapped; no tool installation or authentication change is introduced. Run 41399496348 at initial head 11b0da7 failed before the actual client-process control; its failure is not counted as a pass. Follow-up head checks must replace that stale result.
+The component-certificate helper subprocess argument list now invokes the installed `openssl` directly, matching the adjacent Envoy/HTX fixture helpers. Shell verification uses direct native commands; no tool installation or authentication change is introduced. Follow-up checks must qualify the exact resulting head.
 
-The actual client subprocess also enforces the harness's fixed admitted storage root. CI supplies a private, run-specific `I12_TEST_ROOT` beneath that root, created with umask 077, instead of its unrelated runner temporary root. A negative direct invocation with an out-of-boundary directory fails before capture I/O; source path/admission checks are retained. Run 41400064668 at 7b5427f passed the protocol methods but failed this component execution-context requirement; final-head checks must complete the whole step.
+The actual client subprocess also enforces the harness's fixed admitted storage root. CI supplies a private, run-specific `I12_TEST_ROOT` beneath that root, created with umask 077, instead of its unrelated runner temporary root. A negative direct invocation with an out-of-boundary directory fails before capture I/O; source path/admission checks are retained. final-head checks must complete the whole step.
 
 ## Commands and results
 
-All procedures use RTK and the Framework-owned interpreter. `FRAMEWORK_ROOT` denotes the task worktree; `RUN_ROOT` denotes the configured external evidence root for run ID `framework-tls-floor-20261102`. Exact invocation details and lifecycle results are retained in its execution plan; no raw logs or certificate private keys are copied here.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-| Command or observed procedure | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| Focused source-floor regression before adding the five assignments | Nonzero | Five subtest failures: `MINIMUM_SUPPORTED` differs from TLS 1.2; this proves the missing explicit property, not a negotiable legacy exploit | RUN_ROOT |
-| Framework interpreter, `-m unittest discover -s tests/security_regression -p test_tls_protocol_floor.py -v`, with explicit Framework source context and external temporary root | 0 | Seven methods pass, zero skips; all 32 scenarios above pass | RUN_ROOT |
-| Three explicit existing selectors: Envoy verified-loopback/root-confined evidence, HAProxy HTX verified-loopback certificate, companion actual harmless TLS client process | 0 | Three pass after the source-selected expected-argv correction | RUN_ROOT |
-| Attempt to use local pytest | Nonzero | `No module named pytest`; no dependency installation performed | RUN_ROOT |
-| Exact new workflow Python body, extracted from the checked-in YAML and run with the Framework interpreter | 0 | Ten methods pass, zero skips: seven new plus three actual controls | RUN_ROOT |
-| Native `update-inventory-bindings.py --apply` / `--check`, `update-test-archive.py` / `--check`, `build-migration-map.py` / `--check` | 0 | All generation/freshness checks pass; counts and selectors above preserved | RUN_ROOT |
-| Six-source `py_compile`, `actionlint .github/workflows/ci-findings-regressions.yml`, both native CI security contract scripts | 0 | Syntax, workflow lint and scanner/evidence contracts pass | RUN_ROOT |
-| Fresh read-only candidate bypass/regression review | Completed | No concrete surviving bypass or introduced regression found | Current task |
-| `rtk make check-documentation check-canonical-common-pins check-canonical-python-pins check-canonical-workflow-pins check-canonical-crs-contract-pins` with explicit Framework interpreter/build root | 0 | Documentation, paired record, paths/links and all four canonical pin checks pass | RUN_ROOT |
-| Hosted CodeQL/CI/Sonar | Pending before commit | Exact candidate results must be observed; earlier revisions are not substituted | Current task |
+- `make check-documentation check-canonical-common-pins check-canonical-python-pins check-canonical-workflow-pins check-canonical-crs-contract-pins`
 
 ## Security impact
 

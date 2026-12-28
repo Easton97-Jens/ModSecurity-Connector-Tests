@@ -67,29 +67,7 @@ und die Ausführung des Workflow-Berichtsblocks mit fatalem Exit und kommandoart
 
 ## Befehle und Ergebnisse
 
-Die Befehle liefen im Framework-Task-Worktree mit deaktiviertem Bytecode und
-temporären Dateien unter dem externen Task-Verzeichnis. In den portablen Befehlen
-unten bezeichnet `$FRAMEWORK_PYTHON` den bestehenden Interpreter der
-Framework-Virtualenv und `$ACTIONLINT` das bestehende actionlint-v1.7.12-Binary.
-Der lokale Task-Plan bewahrt deren exakte Host-Pfade auf.
-
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| `rtk bypass env -u PYTHONPATH PYTHONDONTWRITEBYTECODE=1 PYTHONSAFEPATH=1 "$FRAMEWORK_PYTHON" ci/tools/sync-crs-contract-views.py --check` | 0 | Ursprünglicher Importfehler vor der Korrektur reproduziert; direkter Check besteht danach | Task-Worktree |
-| `rtk bypass env PYTHONDONTWRITEBYTECODE=1 "$FRAMEWORK_PYTHON" -m unittest tests.ci_security.test_sync_crs_contract_views -v` | 0 | 10 bestehende Testmethoden bestanden, einschließlich direktem Check/Write und portablen Vertragsfällen | Task-Worktree |
-| `rtk bypass env PYTHONDONTWRITEBYTECODE=1 "$FRAMEWORK_PYTHON" -m unittest tests.ci_security.test_canonical_maintenance tests.ci_security.test_unified_common_maintenance_workflow` | 0 | 30 Tests bestanden, einschließlich inerter Diagnosen und fatalem Berichts-Exit | Task-Worktree |
-| `rtk bypass "$ACTIONLINT" -config-file .github/actionlint.yaml .github/workflows/check-common-versions.yml` | 0 | Geänderter Workflow besteht actionlint v1.7.12 | Task-Worktree |
-
-Das bestehende gesperrte Ruff-0.16.10-Binary bestand `check --no-cache` und
-`format --check` für alle fünf geänderten Python-Dateien. Es wurde kein Tool installiert.
-
-Die CI am ersten Head zeigte die zusätzliche Anforderung eines exakten
-Workflow-Profils. Nach dessen Aktualisierung bestanden der direkte
-CI-Security-Checker, 36 bestehende Vertragstests und der betroffene Test zur
-Validierung des vorgeschlagenen Tool-Baums. Drei zusätzliche Mutationen in einem
-bestehenden Negativtest weisen fehlende oder geänderte Artefaktbedingungen und
-eine entfernte Kommandosperre ab. Ruff Lint/Format bestand für die zwei weiteren
-Python-Dateien. Hosted-Prüfungen sind am Folgecommit zu bewerten.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 
@@ -122,7 +100,6 @@ lokale Prüfungen belegen keine Live-Upstream-Verfügbarkeit oder erfolgreiche
 Veröffentlichung. Abgebrochene Runs garantieren keinen Artefakt-Upload.
 
 ## Finaler Diff- und Review-Status
-
-Task-eigener Code wurde geprüft und `git diff --check` bestand. Dokumentations-
+Dokumentations-
 und Remote-Delivery-Prüfungen werden separat im Task-Plan und PR festgehalten.
 Dieser Record behauptet weder Merge, Hosted-Qualifikation noch automatische Veröffentlichung.

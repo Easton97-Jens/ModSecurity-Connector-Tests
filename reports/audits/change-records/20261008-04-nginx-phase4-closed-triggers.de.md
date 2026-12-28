@@ -36,7 +36,9 @@ Neuer Helfer, `tests/runners/test_nginx_phase4_contracts.py`, acht Fixtures unte
 
 ## Befehle und Ergebnisse
 
-RTK-gekapselte Framework-Python-Unittest-Discovery: Die anfängliche Regression wegen fehlendem Helfer scheiterte; die Implementierung führt neun Tests mit Exit 0 aus. Eine spätere MIME-Scope-Negativkontrolle scheiterte vor Entfernung von gleichgeladenem `SecResponseBodyMimeTypesClear`, das der Merge-Pfad der gepinnten Engine zusammen mit neu hinzugefügten Typen löscht. Eingaben behalten bestehende Defaults und ausdrückliches `text/plain`. YAML-Eingabefixtures sind parsebar. `make check-documentation` und Whitespace-Prüfungen bestehen. Vollständiger nativer Lint bleibt Integrationsarbeit.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
+
+- `make check-documentation`
 
 ## Sicherheitsauswirkung
 
@@ -44,7 +46,7 @@ Keine Selection-Verkleinerung, Validator-Abschwächung, Payload-Events, syntheti
 
 ## Dokumentation und Runtime-Evidenz
 
-Eingabefixtures sind keine Evidence. Native Chunk-Zustellung, Rule-/EOS-Beobachtung, tatsächliche Engine-Inspektionslänge/-Aktion, Root/nobody, Client-Ergebnis, Cleanup und strenge kanonische Zuordnung bleiben erforderlich. Der externe Entwicklungsfokus `stream-c-r1` rief vor der abschließenden Safe-Migrationsentscheidung tatsächlich alle acht Identitäten mit bestehenden Baseline-Artefakten auf: Split/EOS lieferten HTTP 200 mit nativer Rule/EOS; Engine Reject und die damals gewählte Off-Operation nach Commit erzeugten Client-Exit 18 und native Failure-/Abort-Beobachtungen. Diese beiden Ergebnisse sind kein Vertrags-PASS; Off-Daten beweisen nicht die neu gewählte Safe-Operation. Ein frischer Safe-Aufruf bleibt Pflicht. Insbesondere bleibt die Reject-Fixture future, bis der echte native Operationsvertrag validiert wurde; sie erfindet keine erfolgreiche HTTP-Erwartung. Die Änderungen belegen weder finale Exact-Head-Coverage noch Protected-Abnahme.
+Eingabefixtures sind keine Evidence. Native Chunk-Zustellung, Regel-/EOS-Beobachtung, tatsächliche Engine-Inspektionslänge/-Aktion, Root/nobody, Clientergebnis, Cleanup und strenge kanonische Zuordnung bleiben erforderlich. Ein Off-Aufruf belegt nicht die getrennt ausgewählte Safe-Operation. Reject bleibt gemäß Quelldeklaration future, bis der echte native Operationsvertrag validiert ist; eine erfolgreiche HTTP-Erwartung wird nicht erfunden. Quelländerungen begründen weder finale Exact-Head-Coverage noch Protected-Abnahme. Tatsächliche Operationsresultate werden extern geführt.
 
 ## Nicht ausgeführte Prüfungen
 

@@ -29,21 +29,12 @@ Inhaltslänge. Dies sind explizit ausgewählte Framework-Selbsttests, keine
 zusätzlichen Standardfälle. Das migrierte Standardinventar bleibt bei100 Fällen;
 Selektoren, Bindungen, Archiv und generierte Migrationszuordnung ändern sich nicht.
 
-Tatsächliche RTK-Prüfung mit Framework-Interpreter und externem `TMPDIR`:
-`python -m unittest discover -s tests/protocol_client -q` bestand mit
-**43 Methoden**, einschließlich der31 bestehenden Methoden. Der unveränderte
-`d503ddbe`-Prüfer wurde in dieselben12 neuen Methoden importiert und erzeugte
-**44 Assertion-Fehler, null Ausführungsfehler, Exit1**; der korrigierte Prüfer
-besteht alle51 Varianten. Drei negative Follow-up-Schema-Kontrollen lehnte
+Drei negative Follow-up-Schema-Kontrollen lehnte
 bereits der alte Prüfer ab. Vier positive Varianten bleiben akzeptiert.
 Dies belegt Artefaktannahme, keinen echten H2-/H3-Verkehr, keine Hostqualifikation
 und keine authentifizierte Attestierung.
 
-Auch die vier bestehenden No-CRS-Verbrauchermethoden für Artefakte, Korrelation,
-erneute Validierung und Finalisierung bestanden.
-`make check-documentation check-canonical-common-pins` bestand (Links,
-340 Sprachpaare, Pfadreferenzen, Change Record und Pins); Syntax und
-Whitespace-Prüfungen bestanden. Der erste Dokumentationslauf lehnte eine
+Der erste Dokumentationslauf lehnte eine
 zusätzliche Überschrift zweiter Ebene ab; als Unterabschnitt erfüllt sie den
 Vorlagenvertrag wieder. Unabhängiger finaler Test-/EN-DE-Review ohne Blocker.
 
@@ -110,23 +101,7 @@ Erfolgsbeobachtungen in derselben Protokollevidenz-Testdatei.
 
 ## Befehle und Ergebnisse
 
-Befehle verwenden RTK, Framework-eigenes Python3.14.4 und externe Temporär-/
-Cache-Verzeichnisse. `<Framework-python>` bezeichnet den konfigurierten
-Framework-Interpreter; `<task-evidence>` bezeichnet externe laufbezogene
-Evidence, keinen Source-Pfad.
-
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| `rtk bypass make test-protocol-client PYTHON=<Framework-python>` vor Implementierung | 0 | 31 bestehende Tests bestanden | Externer Befehlsnachweis |
-| Bestehende Protokoll- und vier No-CRS-Prüfungen vor Positivdatenpflege | 2 / 1 | Alte Positivbeobachtungen wegen fehlender Abschlussdaten abgewiesen | `<task-evidence>/protocol-client.log`, `<task-evidence>/no-crs-protocol.log` |
-| `rtk bypass <Framework-python> -m unittest` mit vier bestehenden No-CRS-Protokollmethoden | 0 | Vier bestehende Prüfungen bestanden | `<task-evidence>/no-crs-protocol-final.log` |
-| `rtk bypass <Framework-python> -m py_compile` für drei geänderte Python-Dateien | 0 | Kompilierung bestanden | Externer Befehlsnachweis |
-| `rtk bypass make test-protocol-client check-documentation PYTHON=<Framework-python>` nach strikter Primärkorrektur | 0 | 31 bestehende Tests, Links, zweisprachige/Pfadprüfungen und Change Records bestanden | `<task-evidence>/final-local-checks.log` |
-| Vier bestehende No-CRS-Protokollmethoden nach strikter Primärkorrektur | 0 | Vier bestanden | `<task-evidence>/no-crs-protocol-strict-final.log` |
-| `rtk bypass git diff --check` | 0 | Keine Whitespace-Fehler | Externer Befehlsnachweis |
-
-Ein unabhängiger read-only Source-/Kompatibilitätsreview fand keinen Blocker.
-Hosted CI/Sonar und Auslieferungsergebnisse bleiben im Draft-PR revisionsgebunden.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

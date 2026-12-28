@@ -56,9 +56,7 @@ beide Adapter.
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| Fokussierte MRC1-Producer-, Diagnose-, Provenienz-, Collector- und Stager-Unittestmodule | 0 | 36 Tests mit Parent5f7af932 bestanden | Externer Tasklauf t07-resume-20261202 |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

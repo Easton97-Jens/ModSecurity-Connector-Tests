@@ -10,7 +10,6 @@
 | UTC | 2026-12-11 |
 | Framework-Basis | `8ecfbf2a` |
 
-
 ## Motivation und Problemstellung
 
 Für fünfzehn NGINX-H1-Transportfälle waren reproduzierbare native Aufrufe und Belege für Transportursache, betroffene Phase, Clientantwort und Transaktionsabschluss erforderlich.
@@ -39,9 +38,7 @@ Transporttreiber und Leser erweitern Dispatch, Katalog und Schemas auf 70 geschl
 
 ## Befehle und Ergebnisse
 
-Die ursprünglichen Hostläufe führten alle 15 Fälle aus. Zwölf erfüllten die Prüfung im nativen Evidenzleser. Bei den drei Body-Abbrüchen fehlte ein Append vor der Cancellation. Der Parent-Entwicklungsbuild mit libModSecurity 3.0.17 lieferte den Body-Beleg und zeigte intern 400/408 bei leerem HTTP-Datenstrom zum Client.
-
-No-CRS-Katalog, nativer Leser und generiertes Inventar werden separat geprüft. Der Parent-Gitlink und die offizielle Full-Lifecycle-Abnahme haben eigene Prüfungen.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

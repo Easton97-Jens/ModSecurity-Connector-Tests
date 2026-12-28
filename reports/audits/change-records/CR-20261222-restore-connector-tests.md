@@ -57,10 +57,8 @@ Two parts of PR #306 stay:
   decision on `master2`.
 
 One correction belongs to PR #308: `test_compiler_guides.py` expected ModSecurity
-3.0.18, although the canonical pin is 3.0.19. A Connector branch that pins this
-revision has guides with 3.0.19, so its version handoff check failed.
+3.0.18, although the canonical pin is 3.0.19.
 
-SonarQube Cloud reported one repeated literal in the restored example matrix check.
 It is now a constant; the check itself is unchanged.
 
 ## Changed files and tests
@@ -74,17 +72,9 @@ It is now a constant; the check itself is unchanged.
 
 ## Commands and results
 
-| Command | Exit | Result |
-| --- | --- | --- |
-| `sync-maintenance-test-views.py --check` | 0 | Inventory and archive agree |
-| `make` for 14 documentation, pin, lock, and workflow checks | 0 | All passed |
-| `unittest discover` for `makefile_contract`, `contract_api`, `ci_security` | 0 | 492 tests passed |
-| `unittest discover` for `no_crs` | 1 | 710 tests, 19 failing cases; the base revision reports the same 19 |
-| `unittest discover` for `security_regression` | 1 | 593 tests, 33 failing cases; the base revision reports the same 33 and one more |
-| `run-active-tests.py --check`; groups for Envoy, Traefik, and lighttpd; four Go modules | 0 | All passed with libModSecurity 3.0.19 |
-| Seven native self-tests | 0 | All passed with the changed linker arguments and libModSecurity 3.0.19 |
-| 44 Connector check scripts | mixed | 37 pass, 4 fail, 3 blocked, as with `42f34b33`; both failures introduced by PR #306 are gone |
-| Local Connector copy pinned to this change: version handoff, configuration reference, Python version contract, Sonar scope, capabilities | 0 | All passed; each fails with `8564b6e2` |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
+
+- `unittest discover`
 
 ## Security impact
 

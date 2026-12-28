@@ -36,7 +36,7 @@ Catalog, native Envoy dispatcher and evidence module, case normalization and reo
 
 ## Commands and results
 
-The catalog verified 169 entries. All 52 focused configuration, status and protocol tests passed. A native service probe retained the canonical phase-0 row with exit 2 and rejected four altered captures or process observations.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 

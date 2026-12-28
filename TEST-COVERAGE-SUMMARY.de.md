@@ -1,8 +1,8 @@
 Generated file - do not edit manually.
 
-<!-- coverage-summary revision=a5e199705f6fb4753abddad0233335a3f50cf1a1 cases-tree=148cfbeb1ec952e5690074369c0bf3d8ec9043a9 generated=2026-12-28 status=stale -->
+<!-- coverage-summary revision=6b0c4799a9e879434b6ecedcdfcd2a7a2b9688e9 cases-tree=5d5fadd4c1dc911f3e855384dfa204723e0a2358 generated=2026-12-28 status=current -->
 
-> Aktualität: **veraltet** – erzeugt am 2026-12-28 aus Framework-Commit `a5e199705f6f`; die Fälle haben sich seitdem geändert. Neu erzeugen mit `make generate-test-matrix`.
+> Aktualität: **aktuell** – erzeugt am 2026-12-28 aus Framework-Commit `6b0c4799a9e8`.
 
 **Sprache:** [English](TEST-COVERAGE-SUMMARY.md) | Deutsch
 

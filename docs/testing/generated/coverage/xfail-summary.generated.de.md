@@ -1,14 +1,14 @@
 > Generated file - do not edit manually.
 >
-> Generated at: `2026-12-27T22:33:14Z`
+> Generated at: `2026-12-28T13:57:25Z`
 > Source scope: `case-definitions`
 > Data source policy: `source-definitions-only`
 > Generator: `framework:ci/reporting/generate-case-matrix.py`
 > Make target: `generate-test-matrix`
 > Owner: `source`
 > Severity: `informational`
-> Connector SHA: `2b6a6ca335d120ef0fe2184e2515ea52e7f66db1`
-> Framework SHA: `b47be2547801ee20c8ba59546936dcd22611cc28`
+> Connector SHA: `bf51a9313282fcaf8c14ac84224a9f5e476c7178`
+> Framework SHA: `6b0c4799a9e879434b6ecedcdfcd2a7a2b9688e9`
 > Input status: `complete`
 
 > Quelldefinitionen und deklarierte Metadaten; keine aufgezeichneten Laufmessungen.

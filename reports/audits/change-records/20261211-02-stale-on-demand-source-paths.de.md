@@ -13,31 +13,21 @@
 | Lieferstatus | Draft-Pull-Request; der aktuelle PR-, CI- und SonarQube-Cloud-Status steht in GitHub |
 
 ## Motivation und Problemstellung
-
-Die nächtliche On-Demand-Auswertung nach #239 meldete 126 fehlgeschlagene
-Module. Die größte einzelne Ursache waren 45 `FileNotFoundError`. Dort setzen
-Tests und einige Werkzeuge Pfade selbst zusammen, etwa
+Tests und einige Werkzeuge setzten Quellpfade selbst zusammen, etwa
 `connector_root() / "ci/runtime/…"`, `Path(__file__).with_name(…)` oder
 `source_path(verzeichnis) / kind`. Seit der Migration (#142) liegen diese
 Quellen teils im Parent und teils im Framework. Nur
 `source_path("<vollständiger logischer Pfad>")` löst sie über
 `connector_suite/source-map.json` auf.
 
-Dieser Record behandelt die 13 Module mit dieser Ursache. Lokal schlugen vor
-der Änderung alle 13 fehl.
+Dieser Record behandelt die 13 Module mit dieser Ursache.
 
 Die Reparatur deckte außerdem vier Defekte außerhalb der Tests auf:
 
-1. `adapters/envoy/harness/run_envoy_smoke.sh` lud `path-bootstrap.sh`, bevor
-   es `SCRIPT_DIR` setzte. Es brach deshalb immer mit Exit-Code 2 ab.
-2. Der NGINX-Evidence-Publisher (`runtime/lifecycle/i12/nginx/report.py`)
-   akzeptierte sein versioniertes Maschinenartefakt nur am alten Parent-Ort.
-   Die Datei liegt jetzt im Framework.
-3. Der Traefik-Auth-Preparer las die physischen Datei-Fixtures und ihr
-   Manifest über alte Parent-Pfade. Die Bindung der Datei-Supplements
-   scheiterte daher in jedem echten Lauf.
-4. Eine Traefik-Companion-Probe band ihren Test-Header über das alte Präfix
-   `tests/` ein.
+1. `adapters/envoy/harness/run_envoy_smoke.sh` setzt `SCRIPT_DIR` vor dem Laden von `path-bootstrap.sh`.
+2. Der NGINX-Publisher `runtime/lifecycle/i12/nginx/report.py` muss den deklarierten Framework-Owner statt eines alten Parent-Pfads wählen.
+3. Der Traefik-Auth-Preparer bindet Datei-Fixtures und Manifest an ihre deklarierten physischen Quellen.
+4. Die Traefik-Companion-Probe verwendet den gepflegten Headerpfad statt des alten `tests/`-Präfixes.
 
 ## Betroffene Komponenten und Sicherheitsgrenzen
 
@@ -105,21 +95,21 @@ patcht deshalb diese Bindung und keine separat geladene Kopie.
 
 ## Geänderte Dateien und Tests
 
-| Modul | Vorher | Nachher |
-| --- | --- | --- |
-| `adapters/haproxy/htx-overlay/test_response_handle_contract.py` | 18 Fehler | 16/18; 2 Fehlschläge mit geändertem Quelltext (F7) |
-| `adapters/lighttpd/tests/test_response_splice_hook.py` | Importfehler | 1/1 |
-| `test_apache_i12_boundaries.py` | 4 Fehler | 5/8; 3 brauchen `CODEX_TEMP_ROOT` |
-| `test_apache_i12_final_root_review.py` | Importfehler | Unverändert: veralteter Parent-Audit-Helper |
-| `test_envoy_legacy_smoke_evidence.py` | 26 Fehler | 5/5 |
-| `test_haproxy_i12_spop_wire.py` | 5 Fehler | 37/37 |
-| `test_i12_nginx_security_boundaries.py` | 1 Fehler | 24/24 |
-| `test_nginx_selected_native_wiring.py` | 2 Fehlschläge | 6/6 |
-| `test_phase4_envoy_budget.py` | 1 Fehler | 2/2 |
-| `test_runtime_path_security.py` | 1 Fehler | 21/21 |
-| `test_traefik_i12_auth_acceptance.py` | 1 Fehlschlag, 40 Fehler | 71/75; 1 Digest-Pin, 3 Runtime-Wurzeln |
-| `test_traefik_i12_companion_metadata.py` | Setup-Fehler, 0 gelaufen | 9/11; 2 inhaltliche Abweichungen |
-| `test_traefik_i12_native_selection.py` | 2 Fehler | 11/11 |
+Betroffene bestehende Module (Ausführungsresultate extern):
+
+- `adapters/haproxy/htx-overlay/test_response_handle_contract.py`
+- `adapters/lighttpd/tests/test_response_splice_hook.py`
+- `test_apache_i12_boundaries.py`
+- `test_apache_i12_final_root_review.py`
+- `test_envoy_legacy_smoke_evidence.py`
+- `test_haproxy_i12_spop_wire.py`
+- `test_i12_nginx_security_boundaries.py`
+- `test_nginx_selected_native_wiring.py`
+- `test_phase4_envoy_budget.py`
+- `test_runtime_path_security.py`
+- `test_traefik_i12_auth_acceptance.py`
+- `test_traefik_i12_companion_metadata.py`
+- `test_traefik_i12_native_selection.py`
 
 Weitere Dateien:
 
@@ -131,23 +121,11 @@ Weitere Dateien:
 
 ## Befehle und Ergebnisse
 
-Alle Läufe nutzten private `TMPDIR`, `RUNNER_TEMP` und `TEST_STORAGE_ROOT` in
-der Laufwurzel `fw-f1-stale-paths-20261211` außerhalb des Repositorys. Parent
-war `master` `981db339` mit diesem Framework als verschachteltem Checkout.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-| Befehl | Exit-Code | Kurzergebnis | Evidenz |
-| --- | --- | --- | --- |
-| Die 13 Module einzeln mit `python -P -m unittest`, vor der Änderung | je 1 | Alle 13 fehlgeschlagen | `logs/base/` |
-| Dasselbe nach der Änderung, Traefik-Digest-Pin unverändert | 0 bei 8, 1 bei 5 | 8 Module bestehen; der Rest wie in der Tabelle | `logs/after/`, `logs/after-pin-reverted/` |
-| `update-inventory-bindings.py --apply`, dann `--check`; `update-test-archive.py`, dann `--check` | 0 | `INVENTORY_BINDINGS_VERIFIED`; Archiv aktuell | Laufprotokoll |
-| Gepinntes Ruff 0.17.4 `check --select F821,F823 .` | 0 | Kein Befund | Laufprotokoll |
-| `check-unused-imports.py --update`, dann die Prüfung | 0 | 1.591 erfasst, keiner neu | Laufprotokoll |
-| `make check-documentation` | 0 | Bestanden | Laufprotokoll |
-| Die 13 Module erneut nach dem Merge von Framework-`master` `cdb7c6bf`, mit Parent-`master` `57f5d626` | 0 bei 8, 1 bei 5 | Gleiches Ergebnis wie vor dem Merge | `logs/after-merge/` |
-| Die 13 Module erneut nach dem Merge von Framework-`master` `74c6c3f4` (#241, HAProxy-SPOP-Module) | 0 bei 8, 1 bei 5 | Gleiches Ergebnis wie zuvor | `logs/after-merge2/` |
-| `tests.security_regression.test_ci_root_bootstrap_hardening` (liest den Envoy-Launcher), auf dieser Änderung und auf Basis `c6f4ad2e` | 1 | 24 Tests; auf beiden Seiten dieselben 3 Fehlschläge | Laufprotokoll |
-| `test_traefik_i12_native_acceptance`, auf dieser Änderung und auf Basis `c6f4ad2e` | 1 | 62 Tests; auf beiden Seiten derselbe 1 Fehlschlag und dieselben 6 Fehler (etwa `AF_UNIX path too long`). Ein erster Lauf auf frischer Speicherwurzel hatte einen Fehler mehr: Der Test legt `go-cache` ohne sein Elternverzeichnis an. | Laufprotokoll |
-| Sonar `analyze secrets` auf dem Diff | 0 | Kein Secret | Laufprotokoll |
+- `python -P -m unittest`
+- `make check-documentation`
+- `tests.security_regression.test_ci_root_bootstrap_hardening`
 
 ## Sicherheitsauswirkung
 

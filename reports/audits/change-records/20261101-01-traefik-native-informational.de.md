@@ -60,23 +60,14 @@ Aufruf und Geltungsbereich.
 
 ## Befehle und Ergebnisse
 
-Alle Shellbefehle verwenden RTK; Python gehört dem Framework. Die koordinierende
-Aufgabe bewahrt exakte Aufrufe, Quelldigests und Laufausgaben außerhalb beider
-Checkouts auf.
-
-| Befehl | Exitcode | Kurzergebnis | Lauf-ID oder erlaubter Evidencepfad |
-| --- | --- | --- | --- |
-| Framework-Spezialoverlay, dann `go test -run '^TestInformationalResponse' -v ./...` auf unveränderter Connector-Basis `a6001a09210bc9516256d28af5da45d73f0fe2f2` | 1 | 10 finale Informationsantwortfälle und 3 Request-EOS-Fälle scheiterten; 3 Kontrollen ohne Informationsantwort bestanden | `unit-red/observed-red.json` unter dem externen Aufgabenstamm |
-| Öffentlicher Framework-Einstieg mit sechs exakten Go-Selektoren und `--on-demand --strict-skips` | 0 | Alle 31 expandierten Go-Fälle bestanden gegen das Produktdelta | `unit-green/active-tests-5pnrf4rn/summary.json` unter dem externen Aufgabenstamm |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
-
-Der Reproduzierer bestätigte P3 für 103 statt final 201 und einen übersehenen
-finalen Marker; ein beabsichtigtes Deny lieferte 200 mit geschützten Upstream-
-Testbytes. Der korrigierte Go-Paarlauf hielt diese Bytes zurück und unterschied
-den eigenen Ablehnungsbody. Die negativen Headergrenztests erhalten
-Validierungsfehler. Dieser Bericht behauptet keinen eigenen Framework-
-Schwachstellenfix.
+Die Regressionsfixture verlangt P3-Prüfung der finalen `201`-Header statt der
+informativen `103`-Header einschließlich des ausschließlich finalen Markers.
+Sie muss den connector-eigenen Ablehnungsbody unterscheiden und die Fehler der
+Headergrenzvalidierung erhalten. Dieser Bericht behauptet keinen eigenen
+Framework-Schwachstellenfix.
 
 ## Dokumentation und Runtime-Evidenz
 
@@ -95,7 +86,7 @@ Der englische Link steht vor der deutschen Sprachbezeichnung.
 Keine Änderung an Prüfern oder Runtime-Quellen. Die Connector-Integration bleibt
 von einer bestandenen Prüfung des daraus entstandenen exakten Paars abhängig.
 
-Die Integrationsfortsetzung behebt fünf neue PR-Befunde: `go:S3776` in den Tests
+Die Integrationsfortsetzung überarbeitet die aufgeführten Quellrollen: `go:S3776` in den Tests
 für finale Entscheidungen und impliziten Abschluss, `python:S3776` in Hostprobe
 und Runner sowie `python:S1186` im absichtlich stillen Request-Log-Override.
 Kohärente Helfer erhalten Assertions, Operationsreihenfolge und alle 31 Go-Fallnamen.
@@ -104,11 +95,10 @@ Schwelle, Gate, Warnung, Prüfung oder Assertion wird abgeschwächt oder unterdr
 Native Tools aktualisieren Quelldigests und generierte Registrierung; das
 Standardinventar bleibt bei 100 Fällen und 80 Ausführungen.
 
-Die initiale Sonar-Master-Baseline enthält 83 offene Framework-Issues, getrennt
-von den fünf auftragsbezogenen PR-Issues. Die unabhängige Connector-Master-Baseline
-enthält fünf Issues, seine ursprüngliche PR-Analyse keines. Diese datierten
-Inventare liegen getrennt im externen Evidenceverzeichnis `integration/`.
-Unabhängiger Baseline-Code bleibt unverändert.
+Datierte Framework-/Connector-Baselineinventare und auftragsbezogene
+PR-Analysen sind getrennte externe Artefakte. Sie dürfen nicht als Ergebnisse
+einer anderen Revision ausgegeben werden. Unabhängiger Baseline-Code bleibt
+unverändert.
 
 Der Nutzer hat die reguläre Integration von Framework #146 und danach
 Connector #435 mit dem tatsächlich entstandenen Framework-Master-SHA autorisiert.
@@ -125,11 +115,7 @@ koordinierende Aufgabe.
 
 ## Einschränkungen und Restrisiko
 
-Die erste rote Ausgabe wurde über das Ausführungstool beobachtet; die erhaltene
-Kurznotiz ist ein Beobachtungsbericht und kein wörtliches Rohlog. Basis-SHAs und
-Quelldelta identifizieren das lokale Paar, bis neue Commits vorliegen.
-Hostvoraussetzungen und Identitätsprüfungen müssen ohne abgeschwächte Isolation
-erfüllt sein.
+Quellverfügbarkeit, Go-Pakettests und echte Hostfähigkeit bleiben getrennte Grenzen. Exakte Paarbindung, Hostvoraussetzungen und Identitäts-/Isolationsprüfungen müssen erhalten bleiben. Tatsächliche Ausführungsnotizen und Rohlogs werden extern geführt; eine Kurznotiz ist kein wörtliches Rohlog.
 
 ## Finaler Diff- und Review-Status
 

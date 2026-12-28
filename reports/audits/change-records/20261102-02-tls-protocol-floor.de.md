@@ -43,26 +43,15 @@ Das gewählte [CodeQL-SSL-Modell](https://github.com/github/codeql/blob/6e9f9e38
 - `.github/workflows/ci-findings-regressions.yml`: betroffene Pfade aufnehmen und die neue Regression zusammen mit drei bestehenden tatsächlichen Loopback-/Kindprozesskontrollen ohne zulässige Skips ausführen. Scanner-Abfragen, Kategorien, Ausschlüsse und Berechtigungen bleiben unverändert.
 - Native Generatoren aktualisieren genau drei Inventar-Quellhashes, ergänzen sieben archivierte Definitionen (7.966 auf 7.973) und aktualisieren Quell-/Aufrufermetadaten der Migration. Alle Fall-IDs und Selektoren bleiben unverändert: Standard 100 Fälle/80 Ausführungen, optional 2.586/1.140 und 1.993 ursprüngliche IDs erhalten.
 
-Der erste PR-Lauf zeigte die bestehende Abhängigkeit der Komponenten-Zertifikatshilfe von einer nicht verfügbaren ausführbaren Datei `rtk`. Ihre Subprozessargumente rufen nun das installierte `openssl` direkt auf, passend zu den benachbarten Envoy-/HTX-Fixture-Hilfen. Lokale Shell-Prüfungen bleiben RTK-umhüllt; keine Toolinstallation oder Authentifizierungsänderung wird eingeführt. Run 41399496348 am ersten Head 11b0da7 scheiterte vor der tatsächlichen Clientprozesskontrolle; dieser Fehler zählt nicht als PASS. Prüfungen des Folge-Heads müssen das veraltete Ergebnis ersetzen.
+Die Subprozessargumente der Komponenten-Zertifikatshilfe rufen nun das installierte `openssl` direkt auf, passend zu den benachbarten Envoy-/HTX-Fixture-Hilfen. Shell-Prüfungen verwenden direkte native Befehle; keine Toolinstallation oder Authentifizierungsänderung wird eingeführt. Folgeprüfungen müssen den exakten resultierenden Head qualifizieren.
 
-Der tatsächliche Client-Unterprozess erzwingt zusätzlich die feste zugelassene Speicherwurzel des Harnesses. CI verwendet eine private, laufbezogene `I12_TEST_ROOT` darunter, mit umask 077 erstellt, statt ihrer anderen Runner-Temporärwurzel. Ein negativer Direktaufruf mit einem Verzeichnis außerhalb der Grenze scheitert vor Capture-I/O; Quellpfad-/Zulassungsprüfungen bleiben erhalten. Run 41400064668 an 7b5427f bestand die Protokollmethoden, scheiterte aber an dieser Ausführungskontextanforderung des Komponententests; Prüfungen des finalen Heads müssen den gesamten Schritt abschließen.
+Der tatsächliche Client-Unterprozess erzwingt zusätzlich die feste zugelassene Speicherwurzel des Harnesses. CI verwendet eine private, laufbezogene `I12_TEST_ROOT` darunter, mit umask 077 erstellt, statt ihrer anderen Runner-Temporärwurzel. Ein negativer Direktaufruf mit einem Verzeichnis außerhalb der Grenze scheitert vor Capture-I/O; Quellpfad-/Zulassungsprüfungen bleiben erhalten. Prüfungen des finalen Heads müssen den gesamten Schritt abschließen.
 
 ## Befehle und Ergebnisse
 
-Alle Verfahren verwenden RTK und den Framework-eigenen Interpreter. `FRAMEWORK_ROOT` bezeichnet den Task-Worktree; `RUN_ROOT` bezeichnet die konfigurierte externe Evidenzwurzel für Run-ID `framework-tls-floor-20261102`. Genaue Aufrufe und Lifecycle-Ergebnisse verbleiben im dortigen Ausführungsplan; Rohlogs und private Zertifikatschlüssel werden hier nicht kopiert.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-| Befehl oder beobachtetes Verfahren | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| Fokussierte Quell-Untergrenzenregression vor den fünf Zuweisungen | Ungleich null | Fünf Subtest-Fehler: `MINIMUM_SUPPORTED` unterscheidet sich von TLS 1.2; belegt die fehlende explizite Eigenschaft, keinen aushandelbaren alten Exploit | RUN_ROOT |
-| Framework-Interpreter, `-m unittest discover -s tests/security_regression -p test_tls_protocol_floor.py -v`, mit explizitem Framework-Quellkontext und externer Temporärwurzel | 0 | Sieben Methoden bestanden, keine Skips; sämtliche 32 Szenarien oben bestanden | RUN_ROOT |
-| Drei explizite bestehende Selektoren: Envoy mit geprüftem Loopback und wurzelgebundener Evidenz, HAProxy HTX mit geprüftem Loopback-Zertifikat, tatsächlicher harmloser TLS-Clientprozess des Companions | 0 | Drei bestanden nach Korrektur des quellenabhängig erwarteten argv | RUN_ROOT |
-| Versuch mit lokalem pytest | Ungleich null | `No module named pytest`; keine Abhängigkeit installiert | RUN_ROOT |
-| Exakter neuer Workflow-Python-Block, aus der eingecheckten YAML extrahiert und mit Framework-Interpreter ausgeführt | 0 | Zehn Methoden bestanden, keine Skips: sieben neue und drei tatsächliche Kontrollen | RUN_ROOT |
-| Native `update-inventory-bindings.py --apply` / `--check`, `update-test-archive.py` / `--check`, `build-migration-map.py` / `--check` | 0 | Sämtliche Generierungs-/Aktualitätsprüfungen bestanden; obige Zahlen und Selektoren erhalten | RUN_ROOT |
-| `py_compile` für sechs Quellen, `actionlint .github/workflows/ci-findings-regressions.yml`, beide nativen CI-Sicherheitsvertragsskripte | 0 | Syntax, Workflow-Lint und Scanner-/Evidenzverträge bestanden | RUN_ROOT |
-| Neues unabhängiges Kandidatenreview auf Bypass/Regression, nur lesend | Abgeschlossen | Kein konkreter verbleibender Bypass oder neu eingeführter Verhaltensfehler gefunden | Aktueller Task |
-| `rtk make check-documentation check-canonical-common-pins check-canonical-python-pins check-canonical-workflow-pins check-canonical-crs-contract-pins` mit explizitem Framework-Interpreter/Build-Root | 0 | Dokumentation, Record-Paar, Pfade/Links und alle vier kanonischen Pinprüfungen bestanden | RUN_ROOT |
-| Hosted-CodeQL/CI/Sonar | Vor Commit ausstehend | Ergebnisse des exakten Kandidaten müssen beobachtet werden; frühere Revisionen werden nicht eingesetzt | Aktueller Task |
+- `make check-documentation check-canonical-common-pins check-canonical-python-pins check-canonical-workflow-pins check-canonical-crs-contract-pins`
 
 ## Sicherheitsauswirkung
 
@@ -81,5 +70,4 @@ Die vollständige historische I12-Kampagne liegt außerhalb dieser angefragten �
 Lokales Python ist 3.14.4; der CI-Pin ist 3.14.8. Lokale Prüfungen ersetzen keine Hosted-Prüfungen des exakten Heads. Ein CodeQL-kompatibles Quellmuster beweist allein kein Verschwinden: Unverändertes Kandidaten-SARIF muss mit identischen Regeln und gleichem Umfang verglichen werden. Branch-Evidenz und Meldungszustand auf Master bleiben getrennt; automatisches `Fixed` erfordert gesondert autorisierten Merge und erfolgreichen Master-Scan. Kein ausnutzbarer alter Handshake und keine vollständige Laufzeitqualifikation werden behauptet.
 
 ## Finaler Diff- und Review-Status
-
-Quell-, Test-, Workflow- und generierte Änderungen sind auf diese Korrektur begrenzt. Unabhängiges Review fand keinen konkreten Bypass/Verhaltensfehler; Whitespace-, Dokumentations- und kanonische Pinprüfungen bestanden. Commit und Hosted-Lifecycle verbleiben zum abschließenden Abgleich. Dieser Record enthält keine Secrets, privaten Zertifikatschlüssel, Zugangsdaten, rohen Anfrage-/Antwortinhalte oder vollständigen Logs.
+Quell-, Test-, Workflow- und generierte Änderungen sind auf diese Korrektur begrenzt. Unabhängiges Review fand keinen konkreten Bypass/Verhaltensfehler; Commit und Hosted-Lifecycle verbleiben zum abschließenden Abgleich. Dieser Record enthält keine Secrets, privaten Zertifikatschlüssel, Zugangsdaten, rohen Anfrage-/Antwortinhalte oder vollständigen Logs.

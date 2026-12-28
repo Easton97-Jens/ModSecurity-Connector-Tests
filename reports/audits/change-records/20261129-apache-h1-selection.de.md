@@ -39,13 +39,7 @@ Katalogselektor, Lifecycle-Runner/Make-Ziel, drei Artefaktschemata, zweisprachig
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit-Code | Kurzes Ergebnis |
-| --- | --- | --- |
-| Fokussierte Profiltests | 0 | Zehn positive und negative Tests bestanden |
-| Überarbeitete Real-Capability-Profil- und Kerntests | 0 | 19 Tests bestanden; echte Apache-Fähigkeiten wählen 21/21, keine Pufferbehauptung |
-| Profil-, bestehende No-CRS- und Kernabschluss-Unit-Tests | 0 | 109 Tests auf eingefrorener überarbeiteter Quelle bestanden |
-| Protokoll-/NGINX-Auswahl- und Katalogwartbarkeitsregressionen | 0 | 21 Tests bestanden |
-| Katalog-, EN/DE-Doku-, Change-Record-, Shellsyntax- und Diffprüfungen | 0 | Alle bestanden; 504 Sprachpaare geprüft |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 
@@ -59,7 +53,7 @@ Test- und Variablendokumentation auf Englisch/Deutsch aktualisiert. Native Runti
 
 Hosted CI und Cloudanalyse folgen dem gebündelten PR-Update. Lokale Sonarprüfungen sind auf Nutzeranweisung ausgesetzt.
 
-Der optionale Parent-Gatetest `test_strict_phase4_targets_invoke_parent_identity_checks` scheitert, weil dem gepinnten externen Parent `RUN_PARENT_FULL_LIFECYCLE_EVIDENCE_CHECK` fehlt; derselbe Fehler wurde auf der unveränderten Framework-Basis reproduziert. Er ist vom grünen Wiederholungslauf dieses Umfangs ausgenommen. Ein erster Quellinspektionstest war durch Änderungen während des geladenen Moduls betroffen; seine Wiederholung und die vollständige eingefrorene Suite bestanden.
+Der optionale Parent-Gatetest `test_strict_phase4_targets_invoke_parent_identity_checks` scheitert, weil dem gepinnten externen Parent `RUN_PARENT_FULL_LIFECYCLE_EVIDENCE_CHECK` fehlt; derselbe Fehler wurde auf der unveränderten Framework-Basis reproduziert. Er ist vom grünen Wiederholungslauf dieses Umfangs ausgenommen. Ein erster Quellinspektionstest war durch Änderungen während des geladenen Moduls betroffen;
 
 ## Einschränkungen und Restrisiko
 

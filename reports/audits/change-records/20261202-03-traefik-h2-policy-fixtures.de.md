@@ -72,14 +72,7 @@ sowie bestehende Wire-/Native-Lifecycle-Verträge.
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| `rtk bypass "$PYTHON" -m unittest modsecurity_connector_tests.test_traefik_h2_response_policy modsecurity_connector_tests.test_traefik_native_h2_acceptance` | 0 | 42 Tests bestanden | Externes task-eigenes `h2-fixture-plan.md` |
-| `rtk bypass git diff --check` | 0 | Keine Whitespacefehler | Lokaler isolierter Framework-Worktree |
-| `rtk bypass env FRAMEWORK_ROOT="$TEST_ROOT" PYTHON="$PYTHON" PYTHONDONTWRITEBYTECODE=1 TMPDIR="$CODEX_TEMP_ROOT" make check-documentation` | 0 | Links, Variablen, 2297 Pfade und Change Record bestanden | Lokaler isolierter Framework-Worktree |
-
-Die obigen Befehle verwenden konfigurierte Interpretervariablen; exakter Aufruf
-und externe Checkout-/Evidenzpfade stehen im lokalen Taskplan.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

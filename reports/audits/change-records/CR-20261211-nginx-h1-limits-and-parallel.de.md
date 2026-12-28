@@ -36,7 +36,7 @@ Die NGINX-Lifecycle-Runner, der Dispatch, der Katalog, die Schemas und die Evide
 
 ## Befehle und Ergebnisse
 
-Die Katalogprüfung für 169 Fälle bestand. Der native Entwicklungslauf bestand alle 13 Fälle auf NGINX 1.31.8 und libModSecurity 3.0.14. Der Limit-Evidenzleser akzeptierte alle sieben Originale und wies 46 manipulierte oder ungültige Eingaben ab.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

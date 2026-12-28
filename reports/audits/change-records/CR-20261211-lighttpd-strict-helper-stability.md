@@ -12,8 +12,7 @@
 | Issue or pull request | Lighttpd H1 qualification; separate Framework PR |
 
 ## Motivation and problem statement
-
-The offline Strict helper suite intermittently lost the response tail. In the fifth fresh-interpreter run of the previous test, the client received only the prefix. The test gave its backend fixture two seconds for readiness, atomic file publications, acknowledgement, tail, and follow-up. Its body assertion hid the backend thread's error. A previous 20-run pass was therefore insufficient stability evidence.
+The offline Strict helper suite intermittently lost the response tail. The test gave its backend fixture two seconds for readiness, atomic file publications, acknowledgement, tail, and follow-up. Its body assertion hid the backend thread's error. Stability requires an independent observation of the pause boundary.
 
 ## Affected components and security boundaries
 
@@ -48,13 +47,9 @@ The smoke entrypoint comment no longer says P4 is unavailable: the existing full
 
 ## Commands and results
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| Repetition loop targeting twenty fresh `unittest -q adapters.lighttpd.harness.test_patched_strict_probe` runs on the prior test | 1 | Stopped on run 5: prefix observed, tail missing; earlier four runs passed | `lighttpd-h1-20261211/tests/strict-helper-master-b83/strict-20-runs.log` |
-| Targeted barrier test after the final change | 0 | 1/1 passed | `lighttpd-h1-20261211/tests/strict-helper-fix-final/targeted.log` |
-| Twenty fresh full helper-suite runs after the final change | 0 | 200/200 passed, zero errors and skips | `lighttpd-h1-20261211/tests/strict-helper-fix-final/suite-1.log` through `suite-20.log` |
-| Twenty fresh full helper-suite runs after merging Framework `bb471a78` | 0 | 200/200 passed, zero errors, skips and warnings on PR head `b7e98ec1` | `lighttpd-h1-20261211/tests/strict-helper-postmerge/suite-1.log` through `suite-20.log` |
-| `update-inventory-bindings.py --check` and `update-test-archive.py --check` after regeneration | 0 | Smoke source-digest binding refreshed; inventory and specialist archive match current sources | local generator checks |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
+
+- `unittest -q adapters.lighttpd.harness.test_patched_strict_probe`
 
 ## Security impact
 

@@ -37,15 +37,9 @@ The manifest contains seven refreshed bindings: two Envoy test sources, one Trae
 
 ## Commands and results
 
-The actual RTK entry was `rtk bypass python3 -B -` from the Framework checkout. Its Python orchestration started the child argument vectors shown after the arrow; the arrow denotes process creation, not a shell operator. `$PYTHON` abbreviates the configured Framework interpreter. The unittest child received `ON_DEMAND_TESTS=1` through its environment. The documentation child used `rtk make`. The context explicitly sets `FRAMEWORK_ROOT`, `TEST_ROOT`, the external output directory, Parent identity and `CONNECTOR_TEST_PROFILE=h1`. Initial context-only attempts lacked the profile/output metadata and exited 2; these are not counted as digest negative controls.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| `rtk bypass python3 -B -` → `$PYTHON connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --check` | 1 / 0 | Before: exactly seven stale digests. After: `INVENTORY_BINDINGS_VERIFIED`. | `framework-inventory-remediation` |
-| `rtk bypass python3 -B -` → `$PYTHON -m modsecurity_connector_ci.lib.active_test_inventory --check` | 2 / 0 | Before: reviewed source digest mismatch. After: all bindings and definitions admitted. | `framework-inventory-remediation` |
-| `rtk bypass python3 -B -` → `$PYTHON connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --apply` | 0 | Seven existing digest slots refreshed atomically. | `framework-inventory-remediation` |
-| `rtk bypass python3 -B -` → `$PYTHON -m unittest -v modsecurity_connector_tests.test_inventory_bindings_maintenance` | 0 | Six maintenance regressions passed, including malformed schema, traversal, symlink and concurrent-change rejection. | `framework-inventory-remediation` |
-| `rtk bypass python3 -B -` → `rtk make check-documentation PYTHON="$PYTHON" BUILD_ROOT="$RUNNER_TEMP/build" TMP_ROOT="$RUNNER_TEMP/tmp"` | 0 | Links, bilingual variables, repository paths and Change Record structure passed. | `framework-inventory-remediation` |
+- `make check-documentation PYTHON="$PYTHON" BUILD_ROOT="$RUNNER_TEMP/build" TMP_ROOT="$RUNNER_TEMP/tmp"`
 
 ## Security impact
 
@@ -64,5 +58,4 @@ Connector runtime matrices and host builds are not repeated for a digest-only in
 The refreshed bindings attest to the current reviewed source content. Future source changes require another explicit refresh. Successful catalog verification does not replace execution of the selected tests.
 
 ## Final diff and review status
-
-The semantic comparison proves that only seven digest values changed; all 529 source hashes are unchanged. Post-change Secrets checks passed. This is a prepared Framework handoff; commit, pull request and Parent pin work remain with the coordinating task.
+The semantic comparison proves that only seven digest values changed; all 529 source hashes are unchanged. This is a prepared Framework handoff; commit, pull request and Parent pin work remain with the coordinating task.

@@ -12,7 +12,7 @@
 
 ## Motivation and problem statement
 
-Eight Required operations need strict interpretation of retained native evidence. Upstream chunks do not prove native append boundaries, and Common bytes supplied to the Engine do not establish Engine retained length. Old late Reject observations with an incomplete HTTP 200 and all 65 bytes forwarded do not prove immediate rejection.
+Eight Required operations need strict interpretation of retained native evidence. Upstream chunks do not prove native append boundaries, and Common bytes supplied to the Engine do not establish Engine retained length. A late Reject transport observation does not establish immediate rejection.
 
 ## Affected components and security boundaries
 
@@ -40,7 +40,10 @@ New standalone helper and `test_nginx_phase4_operations.py`, plus this paired re
 
 ## Commands and results
 
-RTK-wrapped Framework-owned Python unittest discovery initially failed because the helper was absent. Focused phase4 discovery then passed 17 tests, including nine existing input-contract tests. Negative controls cover identity, raw hash, supplied/retained counts, EOS, native split, SAFE mode, ordinary incomplete response and old late Reject. Final checks are recorded in the task handoff.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
+
+Negative controls cover identity, raw hash, supplied/retained counts, EOS,
+native split, SAFE mode, ordinary incomplete response and old late Reject.
 
 ## Security impact
 
@@ -55,8 +58,7 @@ Unit fixtures are deliberately synthetic test inputs and are never runtime evide
 Full integrated Framework suite, native rebuild/runtime and final CI/Sonar remain coordinator-owned. No serialized runtime slot was assigned to this slice.
 
 ## Limitations and residual risk
-
-The enclosing validator must authenticate producer/revision/artifact/role/cleanup bindings. Curl exit 0 establishes successful parsing of retained framing; decoded response bytes are not a packet capture.
+The enclosing validator must authenticate producer/revision/artifact/role/cleanup bindings. decoded response bytes are not a packet capture.
 
 ## Final diff and review status
 

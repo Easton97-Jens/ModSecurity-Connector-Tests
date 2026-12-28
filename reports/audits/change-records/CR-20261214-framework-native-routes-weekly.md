@@ -13,11 +13,10 @@
 | Scope | Framework only; no Parent edits, no MRTS changes |
 
 ## Motivation and problem statement
-
 User decision of 2026-12-14: the weekly no-CRS five-connector run must exercise each
 connector's **selected integration** (Parent readiness report, "Selected integration"
 column) instead of the compatibility route the checked-in capability manifests describe
-by default. Apache and NGINX already ran their native modules; the HAProxy, Envoy,
+by default. the HAProxy, Envoy,
 Traefik, and lighttpd weekly lanes still ran the SPOE/SPOP agent, the ext_authz service,
 the forwardAuth service, and the stock header-mode host respectively.
 
@@ -154,44 +153,10 @@ unchanged.
 
 ## Commands and results
 
-All commands ran with `TEST_ROOT`/`PYTHONPATH` bound to this worktree, the pinned
-framework virtual environment as `PYTHON`, and the pinned ruff on `PATH`.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-- `update-inventory-bindings.py --apply` then `--check`: `INVENTORY_BINDINGS_UPDATED`,
-  then `INVENTORY_BINDINGS_VERIFIED` (four drifted sources re-digested).
-- `update-test-archive.py` write mode then `--check`: archive regenerated;
-  "Specialist archive matches current inventory and retained source definitions".
-- `check-unused-imports.py`: ok (0 recorded, none new).
-- `ruff check` on the four changed Python files: all checks passed.
-- `unittest`: `test_five_connector_no_crs_profile` 10/10 OK;
-  `test_all_connectors_no_crs_workflow_contract` 7/9 (two failures pre-existing on the
-  base, see below); `test_active_test_inventory` 75 OK (2 skipped);
-  `test_no_crs_baseline_shell_environment`, `test_no_crs_outcome_projection` OK;
-  `tests/no_crs/test_no_crs_baseline` OK; `tests.ci_security.test_connector_action_pins`
-  12 OK; `tests.ci_security.test_five_connector_with_crs_no_mrts_contract` 29 OK.
-- `run-active-tests.py --check`: exit 0 (expanded inventory consistent).
-- `sync-canonical-workflow-pins.py --check`: PASS. `check-ci-security-contract.py`: pass.
-- `lint_workflows.py` (actionlint plus shellcheck over the registered workflows):
-  exit 0.
-- `shellcheck` and `sh -n` on the two changed shell scripts: clean.
-- Profile dry render: `--emit-github-matrix` renders the six native rows;
-  `--verify-connector` passes for all six connectors against the real Parent manifests.
-- Selection dry run: `no_crs_baseline.py select` against the four materialized overlay
-  manifests selects exactly `allow_without_marker` and `deny_header_marker_403`.
-- `check-repository-path-references.py`: ok, no local absolute path references.
-- `check-bilingual-docs.py` over this record pair: the pair contributes zero findings
-  (the worktree-wide run reports only pre-existing findings of the Parent-oriented
-  checker, unchanged by this change).
-
-Pre-existing failures, verified identical on a pristine worktree of the base revision,
-therefore not caused by this change: the two `test_all_connectors_no_crs_workflow_contract`
-failures (Makefile apr-util projection and the resolver unittest fragment — both are
-Parent/Framework master-skew artifacts of the local mirror), the NGINX closed-profile
-subtest and the compatibility/native-target distinctness test in
-`test_no_crs_selected_runner_wiring` (the latter needs the Parent submodule content the
-local mirror does not check out), three native-authority reservation failures, six
-`test_collect_no_crs_source_helpers` attribute errors, and eight
-`test_hostruntime_workflow_evidence_contract`/`test_collect_no_crs_source` failures.
+- `tests.ci_security.test_connector_action_pins`
+- `tests.ci_security.test_five_connector_with_crs_no_mrts_contract`
 
 ## Security impact
 
@@ -221,10 +186,7 @@ single checked-in profile boundary.
   inventory and contract test runs instead of the group runner.
 
 ## Limitations and residual risk
-
-- The canonical `host_profile` field of these generic-profile lanes stays `default`;
-  the selected route is recorded through the effective manifest identity, the receipt,
-  and the aggregate. A follow-up could bind the route name into `host_profile` as well.
+- The canonical `host_profile` field of these generic-profile lanes stays `default`; A follow-up could bind the route name into `host_profile` as well.
 - The per-PR CRS single case for HAProxy remains on the SPOE/SPOP route (see above).
 - The native harnesses have not finalized under the generic artifact profile before;
   if a lane cannot finalize, it fails closed (canonical FAIL/BLOCKED), never silently

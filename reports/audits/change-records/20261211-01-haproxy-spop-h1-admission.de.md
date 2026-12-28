@@ -74,46 +74,23 @@ Der Versionsprüfer des benannten Lifecycles initialisiert nun eine
 ModSecurity-Instanz, fragt sie über die deklarierte C-API ab und gibt sie
 immer wieder frei.
 
-Der echte P1-Hostlauf `h1-dec11-02` zeigte vor der Zulassung zwei native
-Cleanup-Zeilen: Ziel mit leerer ID und Folgeanfrage mit gebundener ID. Die
-Zulassung verlangt jetzt genau diese zwei Cleanup-/Detach-Paare in Reihenfolge
-und verwirft fehlende, zusätzliche oder widersprüchliche Ereignisse. Dieser
-fehlgeschlagene Lauf wird nicht als PASS gezählt. Inventar-Digests, verkleinerte
+Die Zulassung verlangt jetzt genau diese zwei Cleanup-/Detach-Paare in Reihenfolge
+und verwirft fehlende, zusätzliche oder widersprüchliche Ereignisse. Inventar-Digests, verkleinerte
 Unused-Imports-Baseline und das generierte Testarchiv wurden durch ihre
 Repository-Werkzeuge an die geänderten Framework-Quellen angepasst.
-Der anschließende Hostlauf `h1-dec11-03` erreichte Reject und deckte eine
-erfundene Common-BODY_LIMIT-JSON-Erwartung auf. Der saubere terminale Pfad
-liefert ein gebundenes P4/403-Owner-EOS und einen typisierten nativen
-Host-Abort ohne OUTCOME-Zeile. Die Zulassung prüft nun diese Originalbelege
-und projiziert P2-Request-Zähler nicht als P4-Response-Ereignisse. Dieser
-fehlgeschlagene Lauf zählt nicht als PASS.
+Der deklarierte saubere Terminalpfad verwendet ein gebundenes P4/403-Owner-EOS
+und einen typisierten nativen Host-Abort ohne OUTCOME-Zeile. Die Zulassung prüft nun diese Originalbelege
+und projiziert P2-Request-Zähler nicht als P4-Response-Ereignisse.
 
-Der frische Lauf `h1-dec11-04` schloss alle sieben Original-Hostfälle mit
-jeweils PASS ab. Die direkte Originalzulassung lieferte acht kanonische Fakten
-ohne offene Pflichten. Der benannte Lifecycle endete danach vor der
-kanonischen Initialisierung mit Exit 139, weil der Versionsprüfer
-`msc_who_am_i` ohne die erforderliche ModSecurity-Instanz aufrief. Eine
-isolierte korrigierte Probe lieferte v3.0.17 und schloss das Cleanup ab.
-Der vollständige benannte Lauf muss nach dem Fix wiederholt werden.
+Die Versionsabfrage muss `msc_who_am_i` mit der erforderlichen ModSecurity-Instanz aufrufen. Ein korrigierter isolierter Versionsprobe ersetzt nicht die vollständige benannte Lifecycle- und Cleanup-Prüfung; deren Ergebnisse werden extern geführt.
 
 ## Befehle und Ergebnisse
 
-Der Hauptagent führte diese Befehle im isolierten Kandidatenkontext mit
-Python 3.15.2, expliziten Parent-/Framework-Wurzeln und einem kurzen externen
-`TMPDIR` aus. Die zulässige Task-Evidenzwurzel ist
-`chat05-continuation-20261211`.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| `python3 -m unittest modsecurity_connector_tests.test_haproxy_spop_h1_observer modsecurity_connector_tests.test_haproxy_spop_h1_admission modsecurity_connector_tests.test_haproxy_spop_h1_dispatch modsecurity_connector_tests.test_haproxy_spop_h1_retention` | 0 | 70 Tests nach den Cleanup-, Reject-Provenienz- und nativen Versionsprüfer-Regressionen bestanden. | `chat05-continuation-20261211` |
-| `python3 -P -m unittest -q connector_suite.modsecurity_connector_tests.test_haproxy_htx_filter_security_contract connector_suite.modsecurity_connector_tests.test_haproxy_native_companion_events` | 0 | 19 Tests nach Anpassung dreier veralteter Quellform-Prüfungen bestanden. | `chat05-continuation-20261211` |
-| `response_companion_client_test_v2` und `_v3` | 0 | Client-Protokolltests gegen Parent-v2 und Kandidat-v3 bestanden; C17 mit `-Wall -Wextra -Werror -Wconversion`. | `chat05-continuation-20261211/c-tests` |
-| `response_companion_transport_test` | 0 | Transport-Protokolltest vor dem Versionsguard bestanden; die geschützte Quelle besteht strenge C17-Syntaxprüfungen gegen Parent-v2 und -v3. | `chat05-continuation-20261211/c-tests` |
-| `msc_init → msc_who_am_i(instance) → msc_cleanup` | 0 | Exakte manifestgebundene native Bibliothek lieferte ModSecurity v3.0.17 und gab die Instanz frei. | `h1-dec11-04` |
-
-| `update-inventory-bindings.py --apply` und `--check` | 0 | Vier geänderte Quelldigests aktualisiert; anschließender Check verifiziert. | `chat05-continuation-20261211` |
-| `update-test-archive.py` und `--check` | 0 | Generiertes Spezialistenarchiv aktualisiert und verifiziert. | `chat05-continuation-20261211` |
-| `check-unused-imports.py --update` und anschließender Check mit Ruff 0.17.4 | 0 | Baseline nur verkleinert; keine neuen ungenutzten Importe. | `chat05-continuation-20261211` |
+Die englischen/deutschen H1-Observer-Dokumente müssen dieselben sieben
+Originalfälle, acht kanonischen Pflichten, Strict/Reject und Zulassungsvoraussetzungen
+beschreiben. Unit-Prüfungen und native Kompilierung lassen keinen Hostbeleg zu.
 
 ## Sicherheitsauswirkung
 
@@ -124,19 +101,10 @@ behauptet keine Connector-Sicherheitsbehebung oder Produktionslaufzeitwirkung.
 
 ## Dokumentation und Runtime-Evidenz
 
-Die englischen/deutschen H1-Observer-Dokumente beschreiben sieben
-Originalfälle, acht kanonische Pflichten, Strict/Reject und
-Zulassungsvoraussetzungen. Sie stellen klar, dass bestandene Unit-Tests und
-native Kompilierung keinen Hostbeleg zulassen. Für diesen Framework-Kandidaten
-lieferten die Hostversuche `h1-dec11-02` und `h1-dec11-03` diagnostische
-Originale, bestanden aber die Zulassung nicht. Lauf `h1-dec11-04` bestand
-sieben Originalfälle und die direkte Zulassung, stoppte aber vor der
-kanonischen Initialisierung am Versionsprüfer. Ein vollständiger benannter
-Lifecycle oder Retention-Receipt wurde noch nicht übernommen.
+Die Versionsabfrage muss `msc_who_am_i` mit der erforderlichen ModSecurity-Instanz aufrufen. Ein korrigierter isolierter Versionsprobe ersetzt nicht die vollständige benannte Lifecycle- und Cleanup-Prüfung; deren Ergebnisse werden extern geführt.
 
 ## Nicht ausgeführte Prüfungen
-
-Das vollständige Repository-Dokumentations-/Linkgate bestand. CI der aktuellen Revision und SonarQubeCloud-Quality-Gates stehen aus. Ein frischer benannter Hostlauf und die Zulassung der aufbewahrten Originale benötigen committete passende Artefakte. Die fokussierten EN/DE-Paar- und Staged-Whitespace-Prüfungen bestanden; der Secrets-Scan des Hauptagenten bestand vor dem Recordreview.
+CI der aktuellen Revision und SonarQubeCloud-Quality-Gates stehen aus. Ein frischer benannter Hostlauf und die Zulassung der aufbewahrten Originale benötigen committete passende Artefakte.
 
 ## Einschränkungen und Restrisiko
 
@@ -147,5 +115,4 @@ Hostbelegen und den erforderlichen CI-/Review-Gates der aktuellen Revision ab.
 Keine fehlende Runtime-Pflicht wird als abgeschlossen bezeichnet.
 
 ## Finaler Diff- und Review-Status
-
-Der unabhängige lesende Review fand keinen konkreten False-PASS-Defekt im geänderten Framework-H1-Zulassungspfad. Staged-Diff-Whitespace-, fokussierte EN/DE-Paar- und Change-Record-Strukturprüfungen bestanden. Dieser Record deckt Komponentenevidenz ab; native Host- und kanonische Qualifikation, CI der aktuellen Revision und Delivery-Gates werden getrennt verfolgt. Es werden keine Rohlogs, Bodies, Zugangsdaten oder sensiblen Inhalte dokumentiert.
+Der unabhängige lesende Review fand keinen konkreten False-PASS-Defekt im geänderten Framework-H1-Zulassungspfad. Dieser Record deckt Komponentenevidenz ab; native Host- und kanonische Qualifikation, CI der aktuellen Revision und Delivery-Gates werden getrennt verfolgt. Es werden keine Rohlogs, Bodies, Zugangsdaten oder sensiblen Inhalte dokumentiert.

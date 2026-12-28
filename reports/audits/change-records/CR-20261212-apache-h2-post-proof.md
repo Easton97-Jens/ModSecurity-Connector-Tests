@@ -12,7 +12,7 @@
 
 ## Motivation and problem statement
 
-The complete original Apache H2 run on Parent PR #543's source and the integrated Framework master passed 14 of 15 cases. The `phase2_allow` case correctly failed its unchanged upstream POST oracle: the client sent a POST and the upstream recorded its correct body hash, but the proof row claimed GET with zero bytes. The base HTTP handler had already copied and consumed the measured POST entity; the Apache response writer then overwrote its method and byte count with a GET fallback.
+The `phase2_allow` proof must preserve the method, byte count and body hash of the original POST. The base HTTP handler copies the entity and clears temporary state before the Apache response writer runs. A later GET fallback in that writer must not overwrite the proof row. The existing POST oracle remains unchanged.
 
 ## Affected components and security boundaries
 
@@ -36,11 +36,9 @@ The existing Apache H2 unit module adds a regression that passes measured POST a
 
 ## Commands and results
 
-| Command | Exit code | Concise result |
-| --- | --- | --- |
-| `python -m unittest modsecurity_connector_tests.test_apache_h2_acceptance -v` with exact selected source context and approved external storage | 0 | All 19 tests passed |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-The first two local invocations selected an incomplete test environment: one lacked exact source revisions; the next lacked the approved storage root for one existing integrity test. The complete invocation above passed without changing that test.
+- `python -m unittest modsecurity_connector_tests.test_apache_h2_acceptance -v`
 
 ## Security impact
 
@@ -48,7 +46,7 @@ The correction preserves actual upstream request evidence instead of replacing i
 
 ## Documentation and runtime evidence
 
-The failed 15-case host run and its original `phase2_allow` proof identify the defect. A new complete host run on committed exact heads is required to establish the fix. This record has a German companion.
+This language pair describes the Framework source and fixture contract. Original host proofs and new exact committed-pair evidence are retained externally. Unit or source validation does not replace full host acceptance.
 
 ## Checks not run
 

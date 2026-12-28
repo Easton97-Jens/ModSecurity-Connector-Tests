@@ -100,15 +100,14 @@ response-body connector event.
 ## Stock lifecycle profile
 
 `run_lighttpd_stock_lifecycle.sh` runs the bounded stock-host profile and
-stores evidence outside the checkout. The current run root is
-`lighttpd-stock-lifecycle-v6-v10-20260825T100000Z`.
+stores evidence in an explicitly selected external run root.
 
-The profile records V6 as a bounded two-second gateway/proxy backend-read
+The profile requires V6 to use the bounded two-second gateway/proxy backend-read
 timeout fallback: it does not claim direct client-cancel propagation or a
 typed stock connector event; it requires the `read timeout on socket` host
 marker and a same-host 200 follow-up. Raw truncated upstream-response fixtures
 for V7/V11, eight bounded parallel HTTP/1.1 200 responses, and client EOF
-after host termination are retained as host/transport evidence. Restart
+after host termination define host/transport observations to retain externally. Restart
 controls must produce `200 -> 403 -> 200`. PIDFD/session/port/UDS cleanup
 receipts are required for both the first and replacement host.
 

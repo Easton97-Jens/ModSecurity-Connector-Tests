@@ -37,11 +37,7 @@ Temporäre echte Gitcommits mit alten/neuen festen MRTS-Gitlinks verwenden. Die 
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| Beide vorhandenen Updater-/Kandidaten-Unittestmodule | 0 | 79 Tests bestanden, einschließlich sieben neuer Fälle | Integrationslauf 20261103T175654Z-integration; parent-mrts-handoff/final-regressions-green.log |
-| Vier gezielte Fixture-Nachprüfungen | 0 | Korrigierte Kontexte bestehen; Altannahmen anhand exakter Gitobjekte belegt | parent-mrts-handoff/fixture-followup.log und fixture-baseline-provenance.json |
-| Nativer Maintenance-Writer/-Checker, Inventar und Dokumentation | In PR-Belegen erfasst | Vor Veröffentlichung erforderlich | framework-handoff-checks/commands.json |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 
@@ -56,8 +52,7 @@ Dieses EN/DE-Paar dokumentiert ausschließlich Regressionen und Metadaten. Es be
 Lokale Sonar-Vorprüfung, Installation und Authentifizierungsreparatur bleiben ausgesetzt. Frische Hosted-Analyse folgt nach Veröffentlichung; Vollabnahme, Reset-/Multiplexkampagne und geschützte Dispatches bleiben außerhalb dieses Auftrags.
 
 ## Einschränkungen und Restrisiko
-
-Der getrennte historische Migration-Map-Fehler ist unverändert und auf seiner ursprünglichen Basis unabhängig reproduziert. Diese Regressionen beheben ihn nicht und erklären ihn nicht für bestanden. Endpaar-Runtime und Master-CI benötigen eigene Nachweise.
+Der getrennte historische Migration-Map-Fehler ist unverändert und auf seiner ursprünglichen Basis unabhängig reproduziert. Endpaar-Runtime und Master-CI benötigen eigene Nachweise.
 
 ## Finaler Diff- und Review-Status
 

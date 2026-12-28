@@ -37,15 +37,7 @@ A test helper derives digests from the harmless entities emitted by the current 
 
 ## Commands and results
 
-All commands used the Framework-owned Python environment and explicit external temporary roots.
-
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| `rtk bypass python -m unittest -v tests.no_crs.test_protocol_acceptance_contract tests.no_crs.test_non_nginx_h2_registry connector_suite.adapters.composite_harness.test_companion_h2_acceptance` | 0 | 39 tests passed | `chat05-h2-fixture-repair-20261129` |
-| `rtk bypass python -m unittest -v modsecurity_connector_tests.test_haproxy_h2_acceptance modsecurity_connector_tests.test_haproxy_spop_h2_acceptance` | 0 | 25 tests passed | Same run |
-| `rtk bypass python -m unittest -v modsecurity_connector_tests.test_haproxy_combined_spop_htx_harness_contract modsecurity_connector_tests.test_haproxy_empty_header_driver modsecurity_connector_tests.test_no_crs_baseline_shell_environment.BaselineShellEnvironmentTests.test_haproxy_first_byte_stage_output_is_admitted_and_copied` | 0 | 27 tests passed | Same run |
-| `rtk bypass python connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --check` and `update-test-archive.py --check` with the same interpreter | 0 | Existing bindings and generated archive match | Same run |
-| `rtk bypass make check-documentation PYTHON=python` with external root overrides, and `rtk bypass git diff --check` | 0 | Passed | Same run |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 

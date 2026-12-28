@@ -11,10 +11,8 @@
 | Base revision | 534acc1e607c948067ba9bbdbeae6393bc1ac015 |
 
 ## Motivation and problem statement
-
 When `--modsecurity-lib` or `MODSECURITY_LIB_DIR` named an existing directory
-without libModSecurity, the linker fell back to the system library. The native
-self-test then passed, although it had tested another version than the selected one.
+without libModSecurity, the linker fell back to the system library.
 
 ## Affected components and security boundaries
 
@@ -48,13 +46,9 @@ A run without an explicit directory still uses the system library.
 
 ## Commands and results
 
-| Command | Exit | Result |
-| --- | --- | --- |
-| `unittest discover -s tests/contract_api` | 0 | 35 tests passed |
-| New test file without the correction | 1 | The rejection cases fail |
-| Two native targets with an empty library directory | 2 | Rejected with the new message |
-| Seven native self-tests with libModSecurity 3.0.19 | 0 | All passed |
-| `sync-maintenance-test-views.py --check` | 0 | Inventory and archive agree |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
+
+- `unittest discover -s tests/contract_api`
 
 ## Security impact
 

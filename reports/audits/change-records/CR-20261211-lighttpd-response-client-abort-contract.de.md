@@ -69,20 +69,7 @@ vergrößerte Deadline-Struktur explizit mit null.
 
 ## Befehle und Ergebnisse
 
-- Mit einem älteren unveränderten Stock-Binary aus Parent `5e9d8589` scheiterte
-  der neue Reset-Fall in beiden Response-Stadien, weil das Backend über zwei
-  Sekunden offen blieb. Mit dem geänderten Parent-Kandidaten bestanden die
-  gezielten Methoden für Reset und einseitigen Schluss (2/2).
-- Das vollständige Stock-Modul bestand unter privater externer Testwurzel
-  77/77 ohne Skips. Die Service-UID-Methode bestand
-  getrennt (1/1) in einem kurzlebigen, root-eigenen, nicht-sticky Runtime-
-  Fixture. Damit bestanden alle 78 Methoden. Das Fixture wurde entfernt.
-- Ein früher breiter Versuch fand eine C-Harness-Initialisierung, die mit
-  `-Werror=missing-field-initializers` scheiterte. Beide betroffenen
-  C-Harness-Methoden bestanden nach der Korrektur; danach bestand auch der
-  vollständige Lauf mit 77 Methoden.
-- Inventar-Updater und Selektionsarchiv-Generator liefen erfolgreich. Beide
-  Generatoren bestanden im `--check`-Modus.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

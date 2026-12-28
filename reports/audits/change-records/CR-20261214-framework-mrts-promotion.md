@@ -11,8 +11,7 @@
 | Framework base | `148f300c359b4de2200983257bbd879a965b1703` |
 
 ## Motivation and problem statement
-
-The tracked coverage summary reported the complete imported MRTS backlog as pending (399 cases, 0 active at the time of the tracked snapshot). Promotion of imported MRTS cases is computed by the importer: a case becomes active only when request, expectation and rule classification are all reliably derivable. Rules that match only `REQUEST_FILENAME` were classified as unreliable because `REQUEST_FILENAME` was missing from the importer's root-collection list, so the MRTS `MRTS_061` REQUEST_FILENAME negative pass-through probes stayed pending even though their request and expectation are fully computed.
+Promotion of imported MRTS cases is computed by the importer: a case becomes active only when request, expectation and rule classification are all reliably derivable. Rules that match only `REQUEST_FILENAME` were classified as unreliable because `REQUEST_FILENAME` was missing from the importer's root-collection list, so the MRTS `MRTS_061` REQUEST_FILENAME negative pass-through probes stayed pending even though their request and expectation are fully computed.
 
 ## Affected components and security boundaries
 
@@ -39,7 +38,12 @@ Add `REQUEST_FILENAME` to both `ROOT_COLLECTIONS` lists so the importer classifi
 
 ## Commands and results
 
-`make mrts-import` (run-scoped BUILD_ROOT) imported 383 upstream-config-tests cases: 4 active, 379 pending. `python -m unittest tests.security_regression.test_mrts_import_integrity tests.security_regression.test_import_mrts_cases_sonar` ran 15 tests, OK. `make quick-check` passed, including `check-mrts-importer.py` (`{"imported": 4, "status": "pass"}`) and `git diff --check`. Ruff on the changed files reports only the five pre-existing E402 findings that are identical at HEAD. A with-mrts `make generate-test-matrix` render inside the run-directory clone showed `REQUEST_FILENAME | 16` in the collection table and an MRTS source summary of 4 active / 379 pending / 4 runtime-executable.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
+
+- `make mrts-import`
+- `python -m unittest tests.security_regression.test_mrts_import_integrity tests.security_regression.test_import_mrts_cases_sonar`
+- `make quick-check`
+- `make generate-test-matrix`
 
 ## Security impact
 

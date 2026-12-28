@@ -12,11 +12,6 @@
 | Issue or pull request | [Framework PR #139](https://github.com/Easton97-Jens/ModSecurity-test-Framework/pull/139) |
 
 ## Motivation and problem statement
-
-PR #139's Cloud analysis reported 24 issues in the new package/result helpers.
-The Quality Gate failed on the new security rating. Local fixtures confirmed
-that the result reader and writer accepted paths outside the selected runtime
-root and that a malformed failed-ID list could exceed a three-second timeout.
 Package commands also needed an explicit trust boundary for the Framework
 scripts they execute. Rule descriptions and complete issue/hotspot pagination
 were checked before remediation; scanner findings were traced to their actual
@@ -62,8 +57,7 @@ operations and provisioning steps, use trusted executable paths and a system
 child PATH, and preserve the Framework virtual-environment launcher. Script
 names shared by allowlists and invocation sites use constants. Check
 manifest leaves and complete artifact trees before reads or provenance/port
-rewrites. Keep the helper in the manifest source identity. Split complex
-operations and replace the failed-list regex search with token validation;
+rewrites. Keep the helper in the manifest source identity.
 retain ASCII `\d` matching. Existing CLI flags and manifest integrity checks
 remain in use; changed source identity requires fresh packages.
 
@@ -78,35 +72,12 @@ No default inventory or historical matrix is enlarged.
 
 ## Commands and results
 
-Commands used RTK and the Framework-owned Python environment. Portable command
-spellings below normalize local prefixes as `<task-root>`, `<Framework-python>`
-and `<pinned-checkout>`; exact invocations and logs remain in external task
-evidence. No credentials are recorded.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| `rtk bypass <Framework-python> -m unittest` with the seven focused MRTS modules | 0 | 85 tests passed, including 18 new regressions | `<task-root>/evidence/integrated-regressions.log` |
-| `rtk bypass <Framework-python> ci/checks/catalog/check-mrts-importer.py` | 0 | Four fixture cases passed | `<task-root>/evidence/importer-fixtures.log` |
-| `rtk bypass <Framework-python> -m py_compile` on six changed Python files | 0 | Compilation passed | External command record |
-| `rtk bypass sh -n ci/lib/mrts-common.sh ci/provisioning/generate-mrts.sh ci/provisioning/write-mrts-load.sh` | 0 | Shell syntax passed | External command record |
-| `rtk bypass gitleaks dir --redact=100` | 0 | No leaks before inspection or after source changes | `<task-root>/evidence/final-source-secrets.json` |
-| `rtk make check-documentation PYTHON=<Framework-python>` | 0 | Links, bilingual docs, paths and Change Record contract passed | External command record |
-| `rtk bypass git diff --cached --check` | 0 | Scoped staged diff passed whitespace review | External command record |
-| `rtk bypass gitleaks git --redact=100` on the full PR range at `55c8e0c` | 0 | Two commits, no leaks | `<task-root>/evidence/full-pr-range-secrets.json` |
-| `rtk bypass /usr/local/bin/sonar-with-env analyze` on the three changed helpers | 1 | Local agentic analysis unavailable: service returned 403; all three files skipped | `<task-root>/evidence/local-sonar.json` |
-
-The first pushed follow-up `55c8e0c85106aff2f1a0424c0348464938ae34e5`
-passed all ten workflow runs. Its [hosted Sonar run](https://github.com/Easton97-Jens/ModSecurity-test-Framework/actions/runs/41024354280)
-and the revision-bound Cloud readback reported Quality Gate OK, zero
-vulnerabilities/hotspots, rating A and zero duplication. All 24 original issues
-were resolved; two new duplicated-script-name findings prompted the constants
-follow-up. This snapshot belongs to that SHA. Each subsequent pushed head
-requires its own fresh CI/Cloud verification before handoff.
+- `make check-documentation PYTHON=<Framework-python>`
 
 ## Security impact
-
-Original-path fixtures confirm the baseline result read/write escapes and
-failed-list timeout. Current positive and alternate-bypass tests reject outside
+Current positive and alternate-bypass tests reject outside
 siblings, lexical traversal, symlink ancestors/leaves, FIFO/oversized inputs,
 unsafe runtime roots and foreign Framework roots while preserving valid
 packages and observed results. Independent review caught venv-prefix loss and
@@ -122,12 +93,10 @@ adds deterministic package/result fixtures and does not claim new host-runtime
 qualification.
 
 ## Checks not run
-
 No historical protocol/MRTS matrix, new host run, coverage campaign or dependency
 audit: these are outside the scoped helper fixes. Local Sonar agentic analysis
 is unavailable on this connection; hosted PR analysis is the required source
-for the final Quality Gate. The first follow-up's hosted checks passed as
-recorded above; the final head is verified separately after every push.
+for the final Quality Gate. the final head is verified separately after every push.
 
 ## Limitations and residual risk
 
@@ -137,9 +106,7 @@ demo collisions and pending upstream classifications remain visible. Changing
 the Framework pin or merging this PR requires a separate authorized action.
 
 ## Final diff and review status
-
-Package/result changes received independent boundary review. Local
-documentation, staged-diff, whitespace and secret checks passed. The first
+Package/result changes received independent boundary review. The first
 follow-up was pushed normally to the same task branch and PR, with
 local/remote/PR-head equality verified. Its hosted result is recorded above;
 final-head verification remains revision-bound in external delivery evidence.

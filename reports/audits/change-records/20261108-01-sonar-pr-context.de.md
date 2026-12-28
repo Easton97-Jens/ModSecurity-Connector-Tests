@@ -63,34 +63,7 @@ führt der koordinierende Auftrag nach der Registrierung aus.
 
 ## Befehle und Ergebnisse
 
-Explizite Secrets-Prüfungen vor dem Lesen und nach Änderungen bestanden.
-Fokussierte Testergebnisse und exakt gewählte Roots stehen im externen
-Auftragsbericht. Ein erster Aufruf ohne `CONNECTOR_REVISION` und ein zweiter
-ohne `TEST_ROOT` scheiterten beim Import; sie zählen nicht als ausgeführte Tests.
-Mit beiden expliziten Bindungen führte die Legacy-Klasse 48 Tests aus, mit
-26 Fehlschlägen und zwei Fehlern in bestehenden breiteren Workflow-Verträgen.
-Die sechs fokussierten Sonar-Methoden bestanden (1,612 Sekunden), einschließlich
-der acht neuen Negativmutationen. Eine Baseline im Speicher mit ursprünglichem
-Framework-Modul und ursprünglichem Parent-Sonar-Workflow führte 47 Tests mit
-denselben 26 Fehlschlägen und zwei Fehlern aus. Jeder betroffene Methodenkörper
-ist unverändert. Eine separate Methode für nicht vertrauenswürdige PRs wiederholt
-ihren bestehenden Fehler beim Digest des nativen Workflows. Logs liegen unter
-`$RUN_ROOT/contract-fix/`. `RUN_ROOT` bezeichnet den externen Auftragslauf
-`20261108-sonar-free-zero`, der im privaten Ausführungsbericht festgehalten ist.
-Die bereits qualifizierte Framework-Python-
-3.15.2-Umgebung wird unter dem bestehenden Kompatibilitäts-/Lock-Vertrag genutzt.
-
-Mit expliziten Parent-/Framework-Roots und Revisionen, `TEST_ROOT`, Profil und
-vorhandenem privatem Ausgabe-Root wird das native `run-active-tests.py --on-demand
---execution offline.sonar-merged-contract.sonar-standard-matrix-rejects-context-overrides
---strict-skips --output-root <external-output-root>` durch RTK ausgeführt. Der
-finale native Lauf endete mit Exit 0: eine Methode, acht beobachtete Subtests,
-keine Skips und keine erwarteten Fehler. Der Beleg heißt
-`contract-fix/native-context-direct.stdout` unter `RUN_ROOT`.
-Frühere Fehler bleiben erhalten: fehlendes Ausgabeverzeichnis und anschließend
-ein Git-Aufruf der Composite-Expansion nach Aktivierung der Offline-Sperre.
-Das direkte YAML-Lesen entfernt diese sachfremde Expansion aus dem neuen Test;
-Sperren und Provenienzprüfung werden nicht gelockert.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 
@@ -117,7 +90,6 @@ noch eine gespeicherte Issue-Entscheidung. Bestehende Master-Branch-Befunde
 bleiben bis zur unabhängigen Klärung von den korrigierten PR-Kontexten getrennt.
 
 ## Finaler Diff- und Review-Status
-
 Die kanonische Git-Fixture des Kandidatenprüfers committet nun den tatsächlichen
 Diagnosebegleiter zusammen mit dem vertrauenswürdigen Parser und versieht
 Kandidaten-Parser, Begleiter und Paketinitialisierer mit Ausführungssperren.
@@ -126,14 +98,9 @@ Loader-Fixture, fehlende oder ungültige Begleiter-Blobs, falsche Exporttypen,
 ungeprüfte Imports und unveränderten umgebenden Importzustand. Getrennte lokale
 Prüfungen luden die tatsächlichen historischen Parser `62b411` und `31531f` aus
 unveränderlichem Git und expandierten deren tatsächliche Workflow-Daten ohne
-Begleiter; CI-Fixtures benötigen diese historischen Objekte nicht. Die erste
-Korrektur bestand alle 40 kanonischen Prüfermethoden ohne Fehlschläge, Fehler
-oder Skips; die ursprüngliche Parent-Python-3.14-Kandidatenprüfung von `15f2e2`
-nach `476ada7` endete mit Exit 0. Weitere Quellsnapshots behalten getrennte
+Begleiter; CI-Fixtures benötigen diese historischen Objekte nicht. Weitere Quellsnapshots behalten getrennte
 Wiederholungsbelege. Der Parent-Prüfer besitzt die Korrektur des geschlossenen
-Loaders; geschützter Publisher und feste Diagnoseaktion bleiben unverändert.
-Native Generierung und anschließende Aktualitätsprüfung endeten jeweils mit
-Exit 0. Alle 8319 vorhandenen archivierten Definitionen blieben erhalten;
+Loaders; geschützter Publisher und feste Diagnoseaktion bleiben unverändert. Alle 8319 vorhandenen archivierten Definitionen blieben erhalten;
 vier ergänzte Methoden erhöhten die Zahl auf 8323. Die 100 Standardfälle und
 80 Standardselektoren sind unverändert. Die Prüfung des endgültigen committeten
 Paars und gehostete Analyse stehen aus; kein Laufzeitergebnis wird behauptet.
@@ -154,13 +121,7 @@ unverändert; die vier zugeordneten Testresultat-Helfer behalten ihre nativen
 Submodul-Bezeichnungen. Zwei Layoutmethoden mit echtem Git und CLI prüfen
 unveränderte verschachtelte und externe Layouts, weisen verbotene
 ModSecurity-Includes einzeln in allen vier Helfern sowie in Common außerhalb
-seines Laufzeitverzeichnisses zurück und erhalten das erlaubte Laufzeit-Include.
-Alle 40 Architekturmethoden und 9 Migrations-Provenienzmethoden bestanden ohne
-Fehlschläge, Fehler oder Skips. Der Prüfer mit externem Layout endete mit Exit 0.
-Nach nativer Archivgenerierung endete der vollständige native Parent-Lint mit
-Exit 0 in 616,296 Sekunden. Native Generierung und Aktualitätsprüfungen endeten
-mit Exit 0, erhielten alle 8323 bisherigen Definitionen in ihrer Reihenfolge und
-ergänzten die zwei Methoden auf insgesamt 8325. Die 100 Standardfälle und
+seines Laufzeitverzeichnisses zurück und erhalten das erlaubte Laufzeit-Include. Die 100 Standardfälle und
 80 Standardselektoren bleiben unverändert. Dies sind lokale Quellergebnisse;
 die Prüfung des endgültigen committeten Paars und gehostete Analyse stehen aus,
 und kein Host-Laufzeitergebnis wird behauptet.

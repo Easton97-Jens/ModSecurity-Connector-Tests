@@ -38,10 +38,7 @@ Drei Ausgabeschemas und tests/no_crs/test_selected_scope_status.py. Die Tests pr
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| rtk bypass Python unittest tests.no_crs.test_selected_scope_status | 0 | 11 fokussierte Tests PASS, einschließlich beider blockierter Finalisierungsfixtures | profile-schema |
-| rtk bypass make check-no-crs-catalog check-framework-contract-catalog check-documentation | 0 | PASS | profile-schema |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 
@@ -60,5 +57,4 @@ Vollständige Hostabnahme und Hosted-CI/SonarCloud gehören zum koordinierenden 
 Schemaannahme belegt nur die Ausgabestruktur. Sie belegt keinen PASS einer ausgewählten Anfrage oder Phase.
 
 ## Finaler Diff- und Review-Status
-
-Fokussierte Tests11/11, Katalog169, öffentlicher Katalog, Dokumentation und Whitespaceprüfung bestanden. Nur isolierter Framework-Commit; Parent-Gitlink unverändert; MRTS read-only.
+Nur isolierter Framework-Commit; Parent-Gitlink unverändert; MRTS read-only.

@@ -56,20 +56,9 @@ führt zu einem expliziten Fehler.
 
 ## Befehle und Ergebnisse
 
-Die Befehle nutzen den vom Koordinator ausgewählten vorhandenen Framework-Interpreter;
-Befehle verwenden RTK, `PYTHONNOUSERSITE=1` und externe Temp-/Cache-Verzeichnisse.
-Logs liegen in der externen All-required-Task-Analyse. Lokale Interpreter-/Storage-Pfade
-bleiben in Task-Evidence, nicht in versionierter leserbezogener Dokumentation.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| `rtk proxy env … python -m unittest -v tests.no_crs.test_nginx_captured_wire_loader` vor Fix | 1 | Fünf Kontrollen: ein Fehlschlag, drei Fehler; normaler Fallback erfolgreich | stream-c-captured-wire-red.log |
-| Erster kombinierter unittest-Aufruf | 1 | 31 erfolgreiche Prüfungen; falscher Sequence-Testpfad unter `tests.runners` verursachte einen Importfehler | stream-c-captured-wire-green.log |
-| `rtk proxy env … python -m unittest -v tests.no_crs.test_nginx_captured_wire_loader tests.no_crs.test_nginx_native_operation_bundle tests.no_crs.test_nginx_lifecycle_sequence tests.no_crs.test_nginx_http11_framing` | 0 | 52 Tests erfolgreich | stream-c-captured-wire-regressions.log |
-| `rtk proxy env … python -m py_compile` für die drei geänderten Python-Dateien | 0 | Syntax erfolgreich | Externer Bytecode-Cache |
-| Aktuelles `check-change-records.py` / fokussiertes `record_errors` für dieses Paar | 1 / 0 | Globaler Checker nur durch unveränderte historische Sequence-Record-Überschriften blockiert; dieses Paar erfolgreich | stream-c-captured-wire-docs.log |
-| Aktuelles `check-doc-links.py` und `check-variable-documentation.py` | 0 / 0 | Links und zweisprachige Dokumentation erfolgreich | stream-c-captured-wire-links.log; stream-c-captured-wire-bilingual.log |
-| `rtk git diff --check` | 0 | Keine Whitespace-Fehler | Fokussierter Worktree |
+- `tests.runners`
 
 ## Sicherheitsauswirkung
 

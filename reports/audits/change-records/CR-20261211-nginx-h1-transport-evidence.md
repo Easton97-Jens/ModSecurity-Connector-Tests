@@ -10,7 +10,6 @@
 | UTC | 2026-12-11 |
 | Framework base | `8ecfbf2a` |
 
-
 ## Motivation and problem statement
 
 Fifteen NGINX H1 transport cases needed reproducible native invocations and evidence for the transport cause, affected phase, client response and transaction completion.
@@ -39,9 +38,7 @@ The transport driver and reader extend the existing native dispatch, catalog and
 
 ## Commands and results
 
-The original baseline host runs exercised all 15 cases. Twelve satisfied the native reader. The three body interruptions lacked an append before cancellation. The Parent development build with libModSecurity 3.0.17 supplied the missing body evidence and distinguished the internal 400/408 from the empty client wire capture.
-
-The no-CRS catalog, native reader and generated inventory are checked independently. The Parent gitlink and official full-lifecycle acceptance have separate validation.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 

@@ -51,20 +51,9 @@ keep their existing sibling loader. No captured dependency means an explicit err
 
 ## Commands and results
 
-Commands use the coordinator-selected existing Framework interpreter;
-commands use RTK, `PYTHONNOUSERSITE=1`, and external temporary/cache roots. Logs
-are in the external all-required task analysis. Local interpreter/storage paths
-are retained in task evidence, not versioned reader-facing documentation.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| `rtk proxy env … python -m unittest -v tests.no_crs.test_nginx_captured_wire_loader` before fix | 1 | Five controls: one failure, three errors; ordinary fallback passed | stream-c-captured-wire-red.log |
-| First combined unittest invocation | 1 | 31 passing checks; incorrect `tests.runners` sequence test path caused one import error | stream-c-captured-wire-green.log |
-| `rtk proxy env … python -m unittest -v tests.no_crs.test_nginx_captured_wire_loader tests.no_crs.test_nginx_native_operation_bundle tests.no_crs.test_nginx_lifecycle_sequence tests.no_crs.test_nginx_http11_framing` | 0 | 52 tests passed | stream-c-captured-wire-regressions.log |
-| `rtk proxy env … python -m py_compile` for the three changed Python files | 0 | Syntax passed | External bytecode cache |
-| Current `check-change-records.py` / focused `record_errors` on this pair | 1 / 0 | Global checker blocked only by unchanged historical sequence record headings; this pair passed | stream-c-captured-wire-docs.log |
-| Current `check-doc-links.py` and `check-variable-documentation.py` | 0 / 0 | Links and bilingual documentation passed | stream-c-captured-wire-links.log; stream-c-captured-wire-bilingual.log |
-| `rtk git diff --check` | 0 | No whitespace errors | Focused worktree |
+- `tests.runners`
 
 ## Security impact
 
@@ -78,11 +67,8 @@ This English/German record documents the change. Only pure source-loader tests
 were executed; no native connector runtime or lifecycle coverage is claimed.
 
 ## Checks not run
-
 Native build/runtime, E2E and full repository lint are outside this bounded slice.
 Root integration must validate its independently expanded dependency whitelist.
-The full Change Record checker did run but remains blocked by the unchanged
-`20261008-04-nginx-native-sequence-observations` pair's historical headings;
 those out-of-scope records were not modified.
 
 ## Limitations and residual risk

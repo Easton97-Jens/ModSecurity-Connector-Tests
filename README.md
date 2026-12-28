@@ -133,11 +133,12 @@ Have the repository-selected Python available before setup. `setup-dev` invokes
 the development requirements. It accesses the dependency index; it does not
 build or qualify a connector. Make uses `.venv/bin/python` when available.
 
-Choose a private external storage root before checks that produce scratch data:
+Set `TMPDIR` to an existing private directory outside both checkouts before checks
+that produce scratch data. Create a separate run root below that directory:
 
 ```sh
 umask 077
-export TEST_STORAGE_ROOT="$(mktemp -d /var/tmp/modsecurity-tests.XXXXXX)"
+export TEST_STORAGE_ROOT="$(mktemp -d "${TMPDIR:?Set TMPDIR to a private external temporary directory}/modsecurity-tests.XXXXXX")"
 export BUILD_ROOT="$TEST_STORAGE_ROOT/build"
 export SOURCE_ROOT="$TEST_STORAGE_ROOT/src"
 export TMP_ROOT="$BUILD_ROOT/tmp"

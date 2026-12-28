@@ -37,11 +37,7 @@ Nur der Framework-Gitlink und dieses Dokumentenpaar gehören zur Übergabe. Der 
 
 ## Befehle und Ergebnisse
 
-Der separate MRTS-Nachweis erfasst alle 472 Git-Blobs: 431 reguläre Dateien und 41 Link-Blobs, einschließlich exakter Rahmung, Längen, SHA256 und Gitobjektidentitäten. Alle 41 Links und Zielidentitäten bleiben gegenüber dem vorherigen MRTS-Commit gleich und sind innerhalb seines Git-Baums auflösbar.
-
-Externe MRTS-Validierung am ausgewählten Commit umfasst den tatsächlichen Policy-Root-Validator und 41 lokale Standardbibliothekstests mit Python 3.14.4. Die vorhandene gehostete Python-3.14.6-Governance-Prüfung bestand separat; sie validiert ihre eigene Fixture, während die tatsächliche Policy-Root-Prüfung ein separater lokaler Befund ist.
-
-Framework-Quellprüfungen mit Python 3.15.2 bestanden 48 Workflow-Methoden und 222 Subtest-Ausführungen sowie den FIFO-Vertragsblock mit 29 Methoden und expliziten Positiv-/Fehlerkontrollen. Zwei frühere vollständige native Fehlerläufe bleiben dokumentiert: die korrigierte FIFO-Startbeobachtung und ein Runner-Umask-Konflikt in CRS-Fixtures. Beide zuvor fehlgeschlagenen CRS-Methoden und vorhandene Modus-Negativkontrollen bestehen mit ausschließlich kindseitiger Umask 0022; private Runner-/Evidenzverzeichnisse behalten 0077/0700-Isolation. Ein frischer vollständiger nativer Lauf nach diesem Datensatz bleibt erforderlich.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

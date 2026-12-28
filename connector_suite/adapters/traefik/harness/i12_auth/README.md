@@ -38,8 +38,8 @@ commands. The output must be a fresh physical descendant; existing ancestors
 inside that root must belong to the invoking UID and prohibit group/world writes.
 
 ```sh
-rtk proxy "$FRAMEWORK_PYTHON" -P -B "$TEST_ROOT/connector_suite/adapters/traefik/harness/i12_auth/prepare.py" --repository "$CONNECTOR_ROOT" --output "$CODEX_TEMP_ROOT/your-run/auth-inputs" --leg traefik-forwardauth-request
-ON_DEMAND_TESTS=1 rtk proxy "$FRAMEWORK_PYTHON" -P -B -m unittest -v modsecurity_connector_tests.test_traefik_i12_auth
+"$FRAMEWORK_PYTHON" -P -B "$TEST_ROOT/connector_suite/adapters/traefik/harness/i12_auth/prepare.py" --repository "$CONNECTOR_ROOT" --output "$CODEX_TEMP_ROOT/your-run/auth-inputs" --leg traefik-forwardauth-request
+ON_DEMAND_TESTS=1 "$FRAMEWORK_PYTHON" -P -B -m unittest -v modsecurity_connector_tests.test_traefik_i12_auth
 ```
 
 For an independent companion execution select
@@ -72,22 +72,15 @@ It supplies no substitute Framework/MRTS revision when that identity is absent.
 Qualification belongs to independent Root review, including the actual expected
 metadata fields of the selected original case.
 
-Fresh 15 October 2026 evidence found host request 4097 ->401 before authorization,
-native request 1500/4096 ->403, P3 deny ->403, P4 Safe ->200, observer failures ->503,
-and a complete 40019-byte application response while authorization-response
-capacity remained32768. The capacity control separately measured 32768 ->200 with
-backend inclusion and 32769 ->401 with backend exclusion after native allow 200.
-Separate request and companion runs each recorded 13 native allocations, logging
-calls and frees, then zero pending calls/live mappings and clean process cleanup.
+Run measurements, capacity outcomes, lifecycle counters and oracle decisions
+belong in external run artifacts. The capacity values above remain synthetic
+fixture inputs, not recorded host results.
 
-Evidence also retains a metadata mismatch: actual P4 Safe log-only events report
-`late_intervention=false` and omit the `late_intervention_mode` field. This is a fully qualified FAIL of the
-original Safe metadata oracle. The large-response client received bytes before
-native P4, independently demonstrating wire commitment. Client POST requests
-produced native Common events with method GET on the authorization request;
-original application-method inspection is consequently not established here.
-Production diagnosis and any repair belong to the owning handoff, not this
-producer. Full coverage of all original IDs is not claimed.
+The original Safe metadata oracle still requires its declared fields and
+independent commitment proof. Authorization-request method observations alone
+do not establish inspection of the original application method. Product
+diagnosis and any repair belong to the owning handoff; this producer does not
+claim full coverage of the original IDs.
 
 Current preparation exports every committed Parent regular file from the exact
 `HEAD` Git tree, with file modes, SHA256 inventory and Gitlink revision metadata.
@@ -123,7 +116,7 @@ Admission requires integer schema version2 and rejects booleans, old versions
 and a missing version. Version1's profile-name mapping is no longer admitted.
 
 ```sh
-rtk bypass "$FRAMEWORK_PYTHON" -P -B "$TEST_ROOT/connector_suite/adapters/traefik/harness/i12/regenerate_capture.py" --check
+"$FRAMEWORK_PYTHON" -P -B "$TEST_ROOT/connector_suite/adapters/traefik/harness/i12/regenerate_capture.py" --check
 ```
 
 Regeneration requires the selected checkouts and the historical Parent Git

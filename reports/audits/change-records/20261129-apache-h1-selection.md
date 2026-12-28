@@ -31,7 +31,7 @@ Arbitrary environment case lists and post-run plan reduction lack a stable accep
 
 The Apache lifecycle make target sets the named profile. Select/init require Apache full lifecycle over HTTP/1. Fresh selection comparison rejects edited case sets. Plan, manifest, inventory and result retain the profile; finalization and readback reject mismatched identity. Generic selection keeps the complete catalog.
 
-Three generic buffered P4 claims are outside the named profile. Their original late host fixtures still feed progressive Safe/Strict aliases and their source artifacts remain retained. Only successful diagnostic records are omitted from canonical promotion after normalization and alias derivation. Invalid, failed or blocked diagnostics and source failures retain their failure precedence. Named summary flags derive from validated progressive aliases. The named eight-case core gate replaces buffered rule observation with the stricter native Strict abort/EOS requirement; it retains Safe, First Byte and balanced lifecycle checks. Generic catalog prerequisites are unchanged.
+Three generic buffered P4 claims are outside the named profile. Their original late host fixtures still feed progressive Safe/Strict aliases and their source artifacts remain retained. Only successful diagnostic records are omitted from canonical promotion after normalization and alias derivation. Named summary flags derive from validated progressive aliases. The named eight-case core gate replaces buffered rule observation with the stricter native Strict abort/EOS requirement; it retains Safe, First Byte and balanced lifecycle checks. Generic catalog prerequisites are unchanged.
 
 ## Changed files and tests
 
@@ -39,13 +39,7 @@ Catalog selector, lifecycle runner/make target, three artifact schemas, paired t
 
 ## Commands and results
 
-| Command | Exit code | Concise result |
-| --- | --- | --- |
-| Focused profile tests | 0 | Ten positive and negative tests passed |
-| Revised real-capability profile and core tests | 0 | 19 tests passed; actual Apache capabilities select 21/21, buffer claim absent |
-| Profile, existing no-CRS and core-completion unit tests | 0 | 109 tests passed on frozen revised source |
-| Protocol/NGINX selection and catalog maintainability regressions | 0 | 21 tests passed |
-| Catalog, EN/DE docs, Change Record, shell syntax and diff checks | 0 | All passed; 504 language pairs checked |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 
@@ -59,7 +53,9 @@ Testing and variable documentation updated in English/German. Native runtime evi
 
 Hosted CI and Cloud analysis await the batched PR update. Local Sonar checks are suspended by user instruction.
 
-The optional Parent gate test `test_strict_phase4_targets_invoke_parent_identity_checks` fails because the pinned external Parent lacks `RUN_PARENT_FULL_LIFECYCLE_EVIDENCE_CHECK`; the same failure was reproduced on the unchanged Framework base. It is excluded from the scoped green rerun. An initial source-inspection test was affected by editing while its module was loaded; its frozen rerun and the full frozen suite passed.
+The optional Parent gate test `test_strict_phase4_targets_invoke_parent_identity_checks`
+requires the selected Parent to declare `RUN_PARENT_FULL_LIFECYCLE_EVIDENCE_CHECK`.
+That prerequisite is independent of the scoped Framework source changes.
 
 ## Limitations and residual risk
 

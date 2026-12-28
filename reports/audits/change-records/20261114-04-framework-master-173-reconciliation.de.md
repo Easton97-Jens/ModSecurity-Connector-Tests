@@ -43,13 +43,11 @@ Zuordnung. Der native Producer kombiniert stattdessen die tatsächlichen
 Quelldefinitionen.
 
 ## Implementierungsentscheidung
-
 Der aufgelöste Common-Prüfer ist byteidentisch mit Upstream #173. Eine gemeinsame
 Assertion der zwei echten Layouttests erwartet jetzt die logische Identität
 `common/{directory}/{name}{suffix}`. Alle vier Ablehnungen migrierter Helfer
 je Layout, Common-Ablehnung außerhalb Runtime und Runtime-Zulassung bleiben
-unverändert. Allein die Rücknahme dieser Assertion reproduziert die gesamte
-Testdatei der Basis.
+unverändert.
 
 ## Geänderte Dateien und Tests
 
@@ -63,21 +61,7 @@ aktiven Inventars bleiben unverändert.
 
 ## Befehle und Ergebnisse
 
-Die Einstiegspunkte verwenden das vorhandene Framework-Python 3.15.2 und
-ausdrückliche Wurzeln; exakte Argumente und qualifizierte Logs bleiben privat.
-
-| Einstiegspunkt / Verfahren | Exit | Ergebnis | Laufreferenz |
-| --- | --- | --- | --- |
-| Reguläres `git merge --no-commit --no-ff` der Upstream-Revision | 1 | Zwei Konflikte, durch geprüfte Quellidentität und native Erzeugung aufgelöst | master-173-Abgleich, 2026-11-14 |
-| `rtk bypass python -B -P -m unittest -v modsecurity_connector_tests.test_repository_architecture.RepositoryArchitectureTests` | 0 | 38 Methoden bestanden | Derselbe Lauf |
-| `rtk bypass python -B -P -m unittest -v modsecurity_connector_tests.test_repository_architecture.CommonSecurityContractLayoutTests` | 0 | Beide echten Git-Layouts samt Negativkontrollen bestanden | Derselbe Lauf |
-| `rtk bypass python -B -P -m unittest -v modsecurity_connector_tests.test_migration_source_provenance` | 0 | 9 Methoden bestanden | Derselbe Lauf |
-| Vier ausgewählte Adoptions-/Eventmodule gegen externen Parent `5bab6e9d` | 1/0/1/1 | Apache-Suite bricht vor Tests ab; Event11 besteht; HAProxy24 scheitert an fehlenden Produktverträgen | Ursprüngliche Verbrauchsdiagnose |
-| `rtk bypass python -B -P -m unittest -v modsecurity_connector_tests.test_apache_common_adoption` | 0 | 27 an gebundener kompatibler Fixture bestanden | Passende Quell-Fixture |
-| `rtk bypass python -B -P -m unittest -v modsecurity_connector_tests.test_event_runtime_security_contract` | 0 | 11 an gebundener kompatibler Fixture bestanden | Passende Quell-Fixture |
-| `rtk bypass python -B -P -m unittest -v modsecurity_connector_tests.test_haproxy_adoption_rule_id` | 0 | 12 an gebundener kompatibler Fixture bestanden | Passende Quell-Fixture |
-| `rtk bypass python -B -P -m unittest -v modsecurity_connector_tests.test_haproxy_common_adoption` | 0 | 12 an gebundener kompatibler Fixture bestanden | Passende Quell-Fixture |
-| Natives `ci/tools/sync-maintenance-test-views.py --write`, danach qualifizierte Postimages und `--check` | 0/0 | 8450 Definitionen; 100 Fälle / 80 Selektoren unverändert | Nativer Ansichtsproducer |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 
@@ -87,11 +71,10 @@ exakten Upstream-Prüfer und die Testinversion eines Literals. Keine Validierung
 Quellzulassung, CI-Anforderung oder Quality Gate wurde gelockert.
 
 ## Dokumentation und Runtime-Evidenz
-
 Dieses Record-Paar beschreibt Quell- und Fixture-Nachweise. Die kompatible
 Read-only-Fixture ist externer Parent #448 an
 `b1017969f766209eb9401820a4aca01d71180636`, Baum
-`16ae9d0cea7e231f5322f3ff7ca6ebc25ddac085`. Dort bestehen alle 62 Methoden;
+`16ae9d0cea7e231f5322f3ff7ca6ebc25ddac085`.
 138 ausgewählte Quellhashes bleiben fest. Dies qualifiziert Parent #445 nicht:
 dessen ursprünglicher HEAD/Index und die frühere fehlgeschlagene Diagnose
 bleiben unverändert. Keine SDK-Builds, Hostausführung oder Gesamtabnahme erfolgte.
@@ -111,9 +94,7 @@ endgültige Runtime-Nachweise und Promotion des tatsächlichen MRTS-main-Pins
 bleiben eigenständig zugeordnete Arbeit.
 
 ## Finaler Diff- und Review-Status
-
-Quellüberlappung und erhaltene Diagnosekontrollen bestanden die unabhängige
-Prüfung. Native Erhaltungsprüfungen bewahren die Definitionen beider
+Native Erhaltungsprüfungen bewahren die Definitionen beider
 Quellbranches. Der Koordinator verantwortet finale gestagte Whitespace-/
 Dokumentationsprüfungen und veröffentlicht tatsächliche Commit-, CI- und
 Merge-Ergebnisse getrennt; nichts davon wird aus Fixtures abgeleitet.

@@ -82,26 +82,11 @@ in den Speicher und schreibt keine Datei.
 
 ## Befehle und Ergebnisse
 
-Run-ID `claude-pr454-review-20261120`. Evidenzpfade sind relativ zum
-aufgabeneigenen Verzeichnis dieses Laufs außerhalb des Checkouts.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| `update-inventory-bindings.py --check`, vor der Korrektur | 1 | `SOURCE_DIGEST_DRIFT` nur für das `.inc` und `source-map.json`, mit beiden Connector-Revisionen | claude-pr454-review-20261120 |
-| `update-inventory-bindings.py --apply`, danach `--check` | 0 / 0 | `INVENTORY_BINDINGS_UPDATED`, `INVENTORY_BINDINGS_VERIFIED`; struktureller Vergleich: genau 2 geänderte Hash-Felder | claude-pr454-review-20261120 |
-| `update-test-archive.py`, danach `update-test-archive.py --check` | 0 / 0 | Archiv neu erzeugt; Prüfung stimmt überein | claude-pr454-review-20261120 |
-| `python3 -P -m modsecurity_test_framework.connector ... --check` | 0 | `active_case_count` 100 | claude-pr454-review-20261120 |
-| `make framework-go-test GO_TEST_MODULE=connectors/envoy/ext_proc` (Standardinventar) | 0 | 2 von 2 ausgewählten Fällen bestanden | `logs/default-go-test-2.log` |
-| `ON_DEMAND_TESTS=1 python3 -m unittest` für `test_inventory_bindings_maintenance` und zwei `ActiveTestInventoryTests` | 0 | 8 Tests bestanden, 0 übersprungen | claude-pr454-review-20261120 |
-| `ON_DEMAND_TESTS=1 GOFLAGS='-tags=libmodsecurity -v' make framework-go-test GO_TEST_MODULE=connectors/envoy/ext_proc` gegen den korrigierten Connector | 0 | 8 Pakete ok; 20 neue Tests bestanden, 0 übersprungen | `out-after2/go-test.log` |
-| Dasselbe mit `-race` | 0 | 8 Pakete ok; 0 Data Races; 20 neue Tests bestanden | `out-after-race/go-test.log` |
-| Dasselbe Overlay ohne `entry_wait_bounds_test.go` gegen Connector `a79f78f3e5f9a612d854e3924cf2a7e43eb47ab7` | 1 | Nur erwartete Fehler: 2 unbegrenzte direkte Cleanups, blockierter `Sweep`, Claim wartet über 2 s; alle übrigen Tests bestanden | `out-before-prhead2/go-test.log` |
-| Dasselbe Overlay ohne die drei Coordinator-Dateien gegen Connector `b79c3d93efbb8330f121caf8fb7c1a7874195e57` | 1 | Nur erwartete Fehler: gehaltener Claim, unbegrenzte Response-Arbeit, 8 ungültige Redirects lieferten 302, Abbruch mit Double und echter Engine versetzte den Coordinator in den Fault-Zustand; Kontrollfälle bestanden | `out-before-base/go-test.log` |
-| `ON_DEMAND_TESTS=1 make -C connectors/haproxy self-test-spoa-runtime` mit diesem Framework, Connector `b79c3d93…` | 2 | Neuer Fall meldet `rule_id=0 did not serialize as ""` | `out-haproxy-before2/` |
-| Dasselbe gegen den korrigierten Connector | 2 | Neuer Fall besteht; ein späterer, unveränderter Protokoll-Selbsttest scheitert ohne Meldung | `out-haproxy-after2/` |
-| Dasselbe mit dem unveränderten Framework `95f22893…` gegen beide Connector-Revisionen | 2 / 2 | Derselbe stumme Fehler des Protokoll-Selbsttests: vorbestehend, unabhängig von dieser Änderung | `out-haproxy-pristine-*/` |
-| `gofmt -l` auf den neuen Go-Dateien | 0 | Keine Ausgabe | claude-pr454-review-20261120 |
-| `make check-change-records`, `check-doc-links`, `check-bilingual-docs`, `check-repository-path-references` | 0 | Alle bestanden (die Pfadprüfung wies zunächst einen lokalen Pfad in diesem Record zurück, danach bestanden) | claude-pr454-review-20261120 |
+- `python3 -P -m modsecurity_test_framework.connector ... --check`
+- `make framework-go-test GO_TEST_MODULE=connectors/envoy/ext_proc`
+- `make check-change-records`
 
 ## Sicherheitsauswirkung
 

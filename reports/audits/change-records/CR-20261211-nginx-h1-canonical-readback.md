@@ -12,7 +12,7 @@
 
 ## Motivation and problem statement
 
-The native H1 run recorded all 129 selected executions. Canonical verification rejected whole-file placeholders in transport origins and a missing measured transport phase. Two P4 results inherited another case's native receipt during legacy alias normalization.
+Canonical transport projection must use the actual origin records and preserve the transport phase. Separately invoked P4 cases must retain their own case-bound original receipts through alias normalization.
 
 ## Affected components and security boundaries
 
@@ -36,7 +36,7 @@ The no-CRS baseline reader and transport hardening checker change together with 
 
 ## Commands and results
 
-The projection module passed ten tests and the independent transport checker passed 23 tests. Three original r3 transport bundles were reopened successfully with the corrected sources.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 

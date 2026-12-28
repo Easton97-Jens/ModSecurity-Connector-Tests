@@ -12,13 +12,13 @@
 | Issue oder Pull Request | [Framework-PR #169](https://github.com/Easton97-Jens/ModSecurity-test-Framework/pull/169); finale Delivery-Identitäten und CI-Belege bleiben extern |
 
 ## Motivation und Problemstellung
-
 Reale moderne Protokollqualifikation vorbereiten, ohne die 100 Standardfälle
-oder bestehende Assertions zu ändern. Der ursprüngliche NGINX-Vorbereitungslauf
-zeigte vier erforderliche H2-Reset-Fehler. Diese Fortsetzung beweist und behebt
-deren Abhängigkeitsursache, verstärkt Client- und Evidenzkontrollen und ergänzt
-getrennte H2-Vorbereitungspfade für Apache, lokales HTX, SPOP/HTX-Companion und
-Envoy. Die umfassende Abnahme bleibt **NOT_RUN**; eine globale Bereitschaft der
+oder bestehende Assertions zu ändern. Requestlokale H2-Resets benötigen die
+passende NGINX-Abhängigkeitsverdrahtung und einen Client, der die tatsächliche
+Reset-Zustellung unabhängig prüft. Die Fortsetzung enthält die entsprechende
+Abhängigkeitskorrektur, Client-/Evidenzkontrollen sowie getrennte
+H2-Vorbereitungspfade für Apache, lokales HTX, SPOP/HTX-Companion und Envoy.
+Die umfassende Abnahme bleibt **NOT_RUN**; eine globale Bereitschaft der
 Vorbereitung wird nicht erklärt.
 
 ## Betroffene Komponenten und Sicherheitsgrenzen
@@ -86,9 +86,9 @@ Amendment mit unveränderlichem Migrationshash als Anker. Historische Lock mit
 24 Quellen und sämtliche Actionpins bleiben unverändert. Nur die geprüften
 Ersatzbytes sind zugelassen; Rückkehr ohne Diagnosen, breitere Uploadpfade,
 falsche Baselineanker und geänderte Sicherheitsbedingungen werden weiterhin
-abgewiesen. Zehn gezielte Vertragstests bestehen.
+abgewiesen.
 
-Die gehostete c042-Analyse meldete 83 offene Vorkommen. Jedes wird anhand seines
+Jedes wird anhand seines
 Vorkommens und seiner Quellgrenze geprüft. Validierung, Traffic und Cleanup der
 Adapter sind ohne entfernte Prädikate aufgeteilt; wiederholte Nachweisdateinamen
 sind Konstanten. Runtimewurzeln weisen lexikalische Traversierung explizit ab
@@ -102,7 +102,7 @@ Der kanonische Apache-CRS-Launcher führt vor Hoststart einen frischen nativen
 Ausführungskontext-Preflight durch. Er erbt Launcher-Credentials, prüft natives
 PASS und übereinstimmende beobachtete UID/GID, erhält den privaten Snapshot und
 gibt im Joblog nur den numerischen Identitätsnachweis aus. Fehler oder Nicht-PASS
-verhindern den Hoststart. Sechs gezielte Kontrollen bestehen; die drei kanonischen
+verhindern den Hoststart. Die drei kanonischen
 CRS-Ergebnisdateien, echte 403-/Regel942270-Audit- und Cleanupanforderungen bleiben.
 
 - NGINX-Lifecycle-Runner, Protokollvertrag/-client/-regeln und Negativkontrollen
@@ -119,67 +119,7 @@ CRS-Ergebnisdateien, echte 403-/Regel942270-Audit- und Cleanupanforderungen blei
 
 ## Befehle und Ergebnisse
 
-`F` bezeichnet den ausgewählten Framework-Checkout, `P` den expliziten
-Parent-Checkout und `PYTHON` den vorhandenen Framework-eigenen Interpreter
-Python 3.15.2. Alle Shellbefehle laufen über RTK. Exakte Befehle, Umgebung,
-Quellhashes, private Pfade, Preflight und Rohresultate bleiben in der externen
-Fortsetzungsevidenz. Für die Abweichung von der konfigurierten Python-Version
-wurde keine Toolchain installiert.
-
-| Befehl oder Verfahren | Ergebnis | Externe Evidenz |
-| --- | --- | --- |
-| Vier unveränderte NGINX-H2-Regressionsfälle vor dem Patch | 4 FAIL; nativer Abort sofort, Reset erst nach gehaltenem Peer-Timeout | `h2/baseline-and-diagnosis.json` |
-| Unabhängiges Raw-TLS-H2-Experiment mit/ohne PING | Ungepatchter RST verzögert; PING löst Ausgabe aus; gepatchter RST ohne PING bei gesundem Peer/Folge-Request | `h2/diagnosis.md` |
-| Frische native gepatchte NGINX-H2-/H3-Builds | PASS; genaue Quell-/Archiv-/Patch-Identität erhalten | `h2/targeted-before-after.json` |
-| Dieselben vier H2-Regressionsfälle nach dem Patch | 4 PASS; alle ursprünglichen Reset-/Isolationsassertions erhalten | `h2/targeted-before-after.json` |
-| Acht bestehende benachbarte H2-/H3-Hostfälle | 8 PASS am frischen H3-fähigen Build; eigenes Cleanup geprüft | `h2/targeted-before-after.json` |
-| Gezielte NGINX-Patch-/Archivprüfungen | 25 PASS | `h2/unit-validation.json` |
-| Reale TLS-1.2-only-Negativhandshakes und CLI-/Debug-Kontrollen | 3 Handshake-Ablehnungen, 28 Kontrollen PASS | `validation/client-current/` |
-| Strikte C17-Callback-ABI-Positiv- und Const-Negativkompilierung | Kanonische Callback-Typen bestehen; zwei inkompatible kanonische Zuweisungen scheitern | `validation/abi-controls/` |
-| Lokales natives HTX-H2 mit acht Szenarien | 8 PASS, 24 Transaktionen, 8 Cleanup-Barrieren bei weiter aktivem Peer/TLS | `profiles/haproxy/verification-receipt.json` |
-| `rtk bypass env ... "$PYTHON" -P -m unittest connector_suite.modsecurity_connector_tests.test_haproxy_h2_acceptance -v` | 15 PASS; Archiv-, Beobachter-, Reader- und Artefaktzulassungskontrollen | `profiles/haproxy/unit-final.log` |
-| HTX-Korruption realer Bundles, Artefaktnegative und tatsächlicher Wire-Schreibfehler | 100 Kontrollen PASS; realer Schreibfehler bleibt FAIL bei geprüftem Cleanup | `profiles/haproxy/focused-controls.json` |
-| Nativer Envoy-H2-Kandidat | 8 PASS, 24 Transaktionen, 8 Cleanup-Barrieren bei aktivem Peer | `profiles/envoy/candidate-verification-hardened.json` |
-| Finaler SPOP/HTX-v4-Kandidat | 8 PASS, 24 Transaktionen, 8 Cleanup-Barrieren bei aktivem Peer; EOS-Regel des Eigentümers über eindeutiges Handle/Lease korreliert | `profiles/spop/candidate-verification-hardened.json` |
-| Apache-Quell-/Cache-/Provisionierungsverträge | 191 PASS, 5 Pin-abhängige Skips; frischer HTTPD-/Modulbuild PASS; H2-Cleanuptiming in Prüfung | `apache/final-apache-contracts` |
-| `rtk bypass make check-documentation PYTHON="$PYTHON"` und begrenztes `rtk bypass git diff --check` | Exit 0; Links, zweisprachige Variablen, Repository-Pfade, Change-Record-Vertrag und Whitespace bestehen | `profiles/haproxy/change-record-documentation.log` |
-
-Ein SPOP/HTX-v4-Zwischenkandidat hatte sechs bestandene und zwei fehlgeschlagene
-Szenarien. Der finale Kandidat schließt die eigentümerspezifische
-EOS-/Handoff-Beobachtungslücke durch einen diagnostischen Beobachter in einer
-Quellkopie; Common-Produktquellen bleiben unverändert. Apaches erste tatsächliche H2-Auswahl bestand sechs Szenarien und erhielt
-Strict-/Upstream-Resetfehler. Unabhängige Frames ohne/mit PING zeigen fehlende
-Abortbenachrichtigung statt NGINX-Queueing; Parent besitzt die H2-Errorbucket-
-Korrektur. Der lokale CRS-Preflight blockiert an der nicht zugeordneten
-Default-Workeridentität der vorhandenen Fixture; gehostetes CRS und Aggregate
-am aktuellen Paar bleiben erforderlich.
-
-Ein anschließender vollständiger verwalteter Apache-Build bestand; seine erste
-H2-Auswahl bestand alle acht Fälle und drei H1-Nachbarn. Die Wiederholung mit
-gehärtetem Beobachter erhielt dann einen intermittierenden Strict-Cleanupfehler:
-Reset und Folgezugriff gelangen, aber natives Cleanup wartete auf den gehaltenen
-Peer. Der frühere PASS ersetzt diesen Fehler nicht; Ursache und finale
-Wiederholung am eingecheckten Commitpaar bleiben zu prüfen.
-
-Gepinnte HTTPD-Quellen und eine native APR-Interleavingkontrolle zeigen einen
-zweiten Abhängigkeitsfehler: Der Abschluss eines gehaltenen Resetstreams reiht
-seine Bereinigung ein, ohne den Poller der physischen Verbindung zu wecken;
-ein Wakeup allein kehrt in den unterbrochenen Poll zurück. Der versionierte
-zweiteilige Patch weckt den Poller und gibt ausstehende Bereinigung an den
-bestehenden sicheren äußeren Cleanuppunkt zurück. Shutdown und Abort behalten
-Priorität. Fünf native Kontrollen prüfen ursprünglichen Timeout, unzureichendes
-Wakeup allein, kombinierte Korrektur und beide Shutdownpfade. Frischer verwalteter
-Build und echte Qualifizierung am eingecheckten Commitpaar bleiben getrennt nötig.
-
-Die unabhängige Prüfung nahm die frühere Envoy-Cancelqualifizierung zurück:
-Upstreamfreigabe erlaubte normalen EOS-Abschluss. Der gehärtete Treiber hält EOS
-bis zum nativen Cancelcleanup. Beide Leser weisen nun widersprüchliches TLS/ALPN,
-fehlende Request-/Body-/Barrierennachweise, falsche Phasen/doppelte Entscheidungen
-und falsche Resetcodes zurück. SPOP-Wirewriterfehler umgehen kein eigenes Cleanup.
-Neunzehn gezielte Tests, frische acht Fälle je Profil und der tatsächliche
-Writerfehler-Cleanup-Test bestehen; die begrenzte unabhängige Zweitprüfung
-schließt diese Lücken. Originalreceipts und ausdrückliche Qualifizierungskorrektur
-bleiben erhalten. Kandidatennachweise ersetzen keine Läufe am finalen Paar.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 
@@ -196,12 +136,6 @@ privaten Schlüssel oder rohen Response-Handles; SPOP/HTX korreliert Hashes.
 
 Leitfaden und Record in EN/DE beschreiben getrennte 25-/32-Registries, Befehle,
 beobachtbare Grenzen und Kandidatenevidenz. Frühere versiegelte Läufe bleiben
-historisch: Das ursprüngliche Commit-Paar hatte 21/25 bestandene neue
-NGINX-Fälle, vier H2-Fehler und acht benachbarte PASS. Das unabhängige kausale
-Experiment und unveränderte gezielte Wiederholungen schließen diesen konkreten
-Abhängigkeitsfehler. Historische und Kandidatenevidenz werden nicht als finale
-Commit-Head-Qualifikation umetikettiert. Absolute lokale Pfade und vollständige
-Quell-/Artefaktidentitäten bleiben in externen Belegen.
 
 Die sechs offenen und 30 durch Analyse geschlossenen Sonar-Vorkommen erhalten
 jeweils eine sachliche Einzelprüfung in externem `sonar/per-occurrence-review.json`

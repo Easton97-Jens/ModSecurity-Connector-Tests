@@ -41,9 +41,9 @@ Envoy-Runner/Helper und Vertragstests, direkter und Companion-H2-Runner, native_
 
 ## Befehle und Ergebnisse
 
-Der fokussierte unittest-Aufruf für `test_envoy_h2_acceptance` und `test_non_nginx_h2_registry` bestand 19 Tests. Sechs erhaltene native Reports für beide Envoy-Routen und phase2_allow, phase4_off und phase4_strict melden PASS und Cleanup PASS. Die aufbewahrte Laufkennung lautet `e06-h2-register`. Native Inventarbindungen und Archiv wurden generiert. Danach bestand `make check-active-inventory` mit 100 automatisch expandierten Fällen. Die fokussierte H1-Suite bestand 31 Tests. Change-Record-, zweisprachige Variablendokumentations- und Diff-Prüfung bestanden. Natives H1-Kind und First-Byte-Receipt bestanden. Der vollständige Parent-Finalizer besitzt eigene Abnahmeanforderungen.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-Der H1-Source-Collector bestand zehn native Fälle. Der vollständige Parent-Finalizer braucht ein eigenes terminales Resultat. Die fokussierten Envoy- und HTTP-Autorisierungssuiten bestanden nach B4 mit 39 Tests. Der reguläre TLS-Safe-Smoke und ein separater Pfad-und-Query-Kontrolllauf bestanden. Das neu erzeugte Spezialarchiv und das Standardinventar mit 100 Fällen bestanden ihre Prüfungen.
+- `make check-active-inventory`
 
 ## Sicherheitsauswirkung
 
@@ -62,5 +62,4 @@ Gehostete CI und Remote-Sonar-Analyse lagen außerhalb dieser lokalen Änderung.
 Das Framework-Ergebnis beschreibt die gewählte Hostprofil-/Quellenkombination. Der Koordinator muss den kanonischen H1-Abschluss und finale generierte Bindungen nach allen H1-Quelländerungen abgleichen.
 
 ## Finaler Diff- und Review-Status
-
-Die Änderungen wurden auf den aktuellen Framework-master übertragen. Die fokussierte H1/H2-, HTTP-Autorisierungs- und Registersuite bestand 58 Tests gegen den ausgewählten gepatchten Parent-Checkout. Native Inventarbindungen und Spezialarchiv wurden aus den aktuellen Quellen regeneriert. Das Standardinventar enthält weiterhin 100 expandierte Fälle. Dokumentations- und Diffprüfungen bestanden. Die Parent-Runtime-Finalisierung hat eigene Ergebnis- und Provenienzanforderungen. Parent und MRTS besitzen eine eigene Auslieferung.
+Die Änderungen wurden auf den aktuellen Framework-master übertragen. Native Inventarbindungen und Spezialarchiv wurden aus den aktuellen Quellen regeneriert. Das Standardinventar enthält weiterhin 100 expandierte Fälle. Die Parent-Runtime-Finalisierung hat eigene Ergebnis- und Provenienzanforderungen. Parent und MRTS besitzen eine eigene Auslieferung.

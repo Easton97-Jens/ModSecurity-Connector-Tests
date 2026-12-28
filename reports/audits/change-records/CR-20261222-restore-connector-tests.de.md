@@ -64,8 +64,8 @@ Eine Korrektur gehört zu PR #308: `test_compiler_guides.py` erwartete ModSecuri
 3.0.18, obwohl der kanonische Pin 3.0.19 ist. Ein Connector-Branch mit dieser Revision
 hat Anleitungen mit 3.0.19, deshalb schlug seine Prüfung der Versionsübergabe fehl.
 
-SonarQube Cloud meldete ein wiederholtes Literal in der wiederhergestellten Prüfung der
-Beispielmatrix. Es ist jetzt eine Konstante; die Prüfung selbst ist unverändert.
+Das wiederholte Literal der wiederhergestellten Beispielmatrix-Prüfung liegt nun
+in einer Konstante; die Prüfung selbst bleibt unverändert.
 
 ## Geänderte Dateien und Tests
 
@@ -80,17 +80,9 @@ Beispielmatrix. Es ist jetzt eine Konstante; die Prüfung selbst ist unveränder
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit | Ergebnis |
-| --- | --- | --- |
-| `sync-maintenance-test-views.py --check` | 0 | Inventar und Archiv stimmen überein |
-| `make` für 14 Prüfungen von Dokumentation, Pins, Locks und Workflows | 0 | Alle bestanden |
-| `unittest discover` für `makefile_contract`, `contract_api`, `ci_security` | 0 | 492 Tests bestanden |
-| `unittest discover` für `no_crs` | 1 | 710 Tests, 19 fehlgeschlagene Fälle; die Basis-Revision meldet dieselben 19 |
-| `unittest discover` für `security_regression` | 1 | 593 Tests, 33 fehlgeschlagene Fälle; die Basis-Revision meldet dieselben 33 und einen weiteren |
-| `run-active-tests.py --check`; Gruppen für Envoy, Traefik und lighttpd; vier Go-Module | 0 | Alle bestanden mit libModSecurity 3.0.19 |
-| Sieben native Selbsttests | 0 | Alle bestanden mit den geänderten Linker-Argumenten und libModSecurity 3.0.19 |
-| 44 Connector-Prüfskripte | gemischt | 37 bestanden, 4 fehlgeschlagen, 3 blockiert, wie mit `42f34b33`; beide durch PR #306 entstandenen Fehler sind weg |
-| Lokale Connector-Kopie mit Pin auf diese Änderung: Versionsübergabe, Konfigurationsreferenz, Python-Versionsvertrag, Sonar-Umfang, Capabilities | 0 | Alle bestanden; mit `8564b6e2` schlägt jede davon fehl |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
+
+- `unittest discover`
 
 ## Sicherheitsauswirkung
 

@@ -59,23 +59,10 @@ mutations.
 
 ## Commands and results
 
-Focused RED: four pure-helper failures because nonempty fields were accepted
-(log SHA-256 `984446026f4a7c1afda32d1072cf9683f750de234cd1f2bb70e0311c6a0abf70`),
-and one sealed-bundle error at the old URI equality check (log SHA-256
-`2e09cc8e7a1c714aa0ae52ca7c7c29b490561404959a7d71be9b25c4af8c71b5`).
-Focused GREEN: 30 tests passed (log SHA-256
-`df74f19ecb390bc8010ead80d08e78c175943f899efc6123d49d8d9dfab873ed`).
-The complete no-CRS contract suite passed 405 tests (log
-SHA-256 `a52e74f27d55a938adc4cd89e73964ee4a2021ac1bbf16e07b31b143cd417e8d`).
-`make check-documentation` passed. The first broad `make lint` attempt stopped
-with exit 2 at the repository-root guard because an ambient `FRAMEWORK_ROOT`
-named a different checkout (log SHA-256
-`18b7c63ef0d732ecb34719ad419f732b655a35fee2f83908d54e6e3d060ed33c`);
-it is not counted as a pass. A fresh run with all repository roots explicitly
-bound to this worktree passed with exit 0, including the NGINX archive/digest,
-provenance, pin, workflow, catalog, documentation and final whitespace checks
-(log SHA-256
-`04cc905cee257a016a4c500f30297d15d94afe4e3aba4f0c06d13cad010793d6`).
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
+
+- `make check-documentation`
+- `make lint`
 
 ## Security impact
 

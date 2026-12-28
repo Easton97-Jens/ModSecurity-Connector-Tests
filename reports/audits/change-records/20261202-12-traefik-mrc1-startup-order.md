@@ -37,7 +37,7 @@ Remove only the pre-host companion wait; preserve the eager provenance wait/rece
 
 ## Commands and results
 
-Focused Framework-owned Python unittest run: 29 tests passed (exit 0). New regression failed against old source (exit 1). Initial full run with an overly long external TMPDIR hit two AF_UNIX path limits; rerun with short external TMPDIR passed. Exact commands and subsequent documentation/inventory/diff checks are retained in external `t07-resume-20261202/mrc1-start-order/plan.md`.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 

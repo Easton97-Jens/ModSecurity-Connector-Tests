@@ -61,26 +61,10 @@ Rule-, Reihenfolge-, Seal- und Pfadmutationen ab.
 
 ## Befehle und Ergebnisse
 
-Fokussiertes RED: vier Pure-Helper-Fehler, weil nichtleere Felder akzeptiert
-wurden (Log-SHA-256
-`984446026f4a7c1afda32d1072cf9683f750de234cd1f2bb70e0311c6a0abf70`),
-und ein versiegelter Bundle-Fehler an der alten URI-Gleichheitsprüfung
-(Log-SHA-256
-`2e09cc8e7a1c714aa0ae52ca7c7c29b490561404959a7d71be9b25c4af8c71b5`).
-Fokussiertes GREEN: 30 Tests bestanden (Log-SHA-256
-`df74f19ecb390bc8010ead80d08e78c175943f899efc6123d49d8d9dfab873ed`).
-Die vollständige No-CRS-Contract-Suite bestand 405 Tests
-(Log-SHA-256
-`a52e74f27d55a938adc4cd89e73964ee4a2021ac1bbf16e07b31b143cd417e8d`).
-`make check-documentation` bestand. Der erste breite `make lint`-Versuch endete
-mit Exit 2 am Repository-Root-Guard, weil ein geerbtes `FRAMEWORK_ROOT` auf
-einen anderen Checkout zeigte (Log-SHA-256
-`18b7c63ef0d732ecb34719ad419f732b655a35fee2f83908d54e6e3d060ed33c`);
-er wird nicht als PASS gewertet. Ein frischer Lauf mit allen Repository-Roots
-explizit an diesen Worktree gebunden bestand mit Exit 0, einschließlich NGINX-
-Archiv/Digest-, Provenance-, Pin-, Workflow-, Katalog-, Dokumentations- und
-finaler Whitespace-Prüfung (Log-SHA-256
-`04cc905cee257a016a4c500f30297d15d94afe4e3aba4f0c06d13cad010793d6`).
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
+
+- `make check-documentation`
+- `make lint`
 
 ## Sicherheitsauswirkung
 
@@ -92,8 +76,8 @@ Schwachstelle.
 ## Dokumentation und Runtime-Evidenz
 
 Dieses englisch/deutsche Change-Record-Paar dokumentiert den Framework-Vertrag.
-R7 bleibt aufbewahrte Parent-Runtime-FAIL-Evidence, kein Framework-PASS und
-wird nicht umetikettiert. Nach dem Fix lief noch keine gehostete Runtime.
+Historische Parent-Runtime-Artefakte bleiben ausschließlich extern und an ihre
+ursprüngliche Revision gebunden; sie sind kein Framework- oder Current-Head-Nachweis.
 
 ## Nicht ausgeführte Prüfungen
 

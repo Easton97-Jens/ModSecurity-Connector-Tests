@@ -12,10 +12,9 @@
 | Issue oder Pull Request | Lokale Implementierungsübergabe; bei Vorbereitung noch kein Migrations-PR erstellt |
 
 ## Motivation und Problemstellung
-
 Framework-Interpreter und geplanter Patch-Updater wechseln von CPython 3.14 auf
 3.15; der vertrauenswürdige OSV-Basis-Bootstrap bleibt erhalten. Für offizielles
-PyYAML 6.0.3 fehlt ein geprüftes CP315-Wheel; die binäre Installation scheiterte.
+PyYAML 6.0.3 fehlt ein geprüftes CP315-Wheel;
 Der Nutzer autorisierte den Build des verifizierten offiziellen Quellcodes
 anstelle eines inoffiziellen Wheels.
 
@@ -81,37 +80,7 @@ Bäume. Beide gepflegten englisch/deutschen Sicherheitsleitfäden wurden angepas
 
 ## Befehle und Ergebnisse
 
-`PYTHON314`, `PYTHON315`, `PYTHON315_BIN`, `SYSTEM_PATH`, `RUFF` und `BUILD_EVIDENCE`
-bezeichnen die Framework-eigenen Interpreter und externe Evidenzwurzel der
-Aufgabe. Hostspezifische Zuordnungen stehen ausschließlich im lokalen
-Ausführungsplan. Befehle liefen im Framework-Worktree.
-
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| `rtk bypass env TMPDIR=$BUILD_EVIDENCE/contracts/tmp PYTHONPYCACHEPREFIX=$BUILD_EVIDENCE/contracts/pycache $PYTHON314 -m unittest tests.ci_security.test_ci_security_contract tests.ci_security.test_framework_ci_security_contract tests.ci_security.test_python_version_contract -q` | 0 | 60 Tests in der bestehenden 3.14-Umgebung bestanden | `framework-python315-20261102`, begrenzte Contract-Evidenz |
-| `rtk bypass env TMPDIR=$BUILD_EVIDENCE/contracts/tmp PYTHONPYCACHEPREFIX=$BUILD_EVIDENCE/contracts/pycache $PYTHON314 -m unittest tests.ci_security.test_update_workflow_tools.WorkflowToolUpdaterTests.test_canonical_validation_snapshot_is_private_and_rejects_redirects tests.ci_security.test_update_workflow_tools.WorkflowToolUpdaterTests.test_proposed_tree_validation_accepts_a_tool_only_candidate tests.ci_security.test_update_workflow_tools.WorkflowToolUpdaterTests.test_proposed_tree_validation_does_not_modify_the_source_checkout -q` | 0 | Drei Snapshot-/Proposed-Tree-Tests bestanden | Dieselbe Aufgabe, begrenzte Contract-Evidenz |
-| `rtk bypass $PYTHON314 ci/checks/security/check-ci-security-contract.py` | 0 | CI-Sicherheitsvertrag bestanden | Dieselbe Aufgabe, Tool-Transkript |
-| `rtk bypass env TMPDIR=$BUILD_EVIDENCE/updater PYTHONDONTWRITEBYTECODE=1 $PYTHON315 -m unittest tests.ci_security.test_update_python_version tests.ci_security.test_updater_readiness tests.ci_security.test_sync_canonical_python_pins tests.ci_security.test_ci_dependency_source_build` | 0 | Source-Installer-Worker meldete 50 bestandene Tests unter tatsächlichem CPython 3.15.2 | Dieselbe Aufgabe, Source-Installer-Worker-Transkript |
-| `rtk bypass env PATH=$PYTHON315_BIN:$SYSTEM_PATH TMPDIR=$BUILD_EVIDENCE/updater PYTHONDONTWRITEBYTECODE=1 bash ci/tools/install-hash-locked-ci-dependencies.sh` | 0 | Source-Installer-Worker beobachtete tatsächlichen Pure-Wheel-Build, Installation und pip-Prüfungen | Dieselbe Aufgabe, Source-Installer-Worker-Transkript |
-| Official OSV `POST /v1/querybatch` for PyYAML 6.0.3, setuptools 84.2.1, wheel 0.48.0, Cython 3.3.1, packaging 26.3 | 0 | Koordinator beobachtete keine Schwachstellen-IDs in dieser Advisory-Momentaufnahme exakter Versionen | Dieselbe Aufgabe, Koordinator-Transkript |
-| `rtk bypass env TMPDIR=$BUILD_EVIDENCE/contracts/tmp PYTHONPYCACHEPREFIX=$BUILD_EVIDENCE/contracts/pycache PYTHON=$PYTHON314 BUILD_ROOT=$BUILD_EVIDENCE/contracts/build make check-documentation` | 0 | Links, zweisprachige Variablendokumentation, Repository-Pfade und Change-Record-Struktur bestanden | Dieselbe Aufgabe, Dokumentations-Worker-Transkript |
-| `rtk bypass $RUFF format ci/checks/security/check-ci-security-contract.py ci/checks/security/check-python-version.py ci/tools/update-workflow-tools.py tests/ci_security/test_python_version_contract.py tests/ci_security/test_ci_security_contract.py tests/ci_security/test_framework_ci_security_contract.py` | 0 | Drei Dateien formatiert, drei unverändert | Dieselbe Aufgabe, Contract-Worker-Transkript |
-| `rtk bypass $RUFF check ci/checks/security/check-ci-security-contract.py ci/checks/security/check-python-version.py ci/tools/update-workflow-tools.py tests/ci_security/test_python_version_contract.py tests/ci_security/test_ci_security_contract.py tests/ci_security/test_framework_ci_security_contract.py` | 0 | Alle Prüfungen bestanden; Upstream-Warnung zur 3.15-Unterstützung bleibt | Dieselbe Aufgabe, Contract-Worker-Transkript |
-| `rtk bypass git diff --check` | 0 | Whitespace-Prüfung vor Dokumentationsübergabe bestanden | Dieselbe Aufgabe, begrenzte Contract-Evidenz |
-
-
-Zusätzliche Koordinator-Prüfungen bestanden auf echtem Python 3.15.2: 72 Vertrags-/Generatortests, 16 Canonical-Maintenance-Tests, native Python-/Workflow-Pin-/Berechtigungsprüfungen, Actionlint für fünf geänderte Workflows und Ruff-Lint/-Format über 19 geänderte Python-Dateien. Unabhängiges Source-Build-Review fand keinen Blocker bei Helper-SHA `cf25436ad89407c416b64635924f8eecd1cb9d66d40faa7776ab7a433aa591ea`. Build-Werkzeuglizenzen geprüft: PyYAML/setuptools/wheel MIT, Cython Apache-2.0, packaging Apache-2.0 OR BSD-2-Clause.
-
-Gehostetes CPython-3.15.2-Setup, geprüfter Source-Build, Pure-Wheel-Installation und Pip-Prüfungen bestanden; der gehostete Wheel-SHA entsprach beiden lokalen Builds. Erste CI zeigte alte Inline-Installationsannahmen und fünf Typisierungs-/Importfehler in Tests. Folgekorrekturen prüfen echte argumentlose Delegation und ausführbare Helper-Kontrollen und erhalten Installation-vor-Snapshot/Anwendung/Validierung. Die 27 betroffenen Workflow-/CRS-Tests und 24 typisierten Builder-/Maintenance-Tests bestanden auf 3.15; Runtime-Helper und Security-Gates wurden nicht abgeschwächt.
-
-Sonar-Nachbesserungen erhalten alle Gates und begrenzen temporäre Build-Pfade
-durch explizite `RUNNER_TEMP`-Zulassung: physischer externer Pfad, aktuelle UID,
-keine gemeinsamen Schreibrechte und vertrauenswürdige Vorfahren. Generische
-Public-Temp-Umgebungs-Fallbacks entfallen. ASCII-only-Regex-Semantik bleibt
-explizit, während Komplexität, Literale und Test-Assertion-Grenzen vereinfacht
-wurden. Source-Build und Pip-Prüfungen bestanden erneut; kein Finding wurde
-unterdrückt oder als False Positive markiert. Der gemeinsame Framework-PR
-ersetzt den anfänglichen Migrations-PR.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 
@@ -131,15 +100,16 @@ historische Ausnahmen und Scanabdeckung. Tatsächliche Quellbuild-Evidenz unter
 Runtime- oder Produktionsreife-Evidenz wurde nicht erhoben.
 
 ## Nicht ausgeführte Prüfungen
-
 Gehostete CI, veröffentlichte Migrations-PR-Prüfungen und Quality Gates waren
 bei dieser lokalen Übergabe nicht ausgeführt. Vollständige Repository-Integration bleibt bis zu frischer Evidenz Sache
-des Koordinators; die vier lokalen Dokumentationsprüfungen bestanden. Connector-Runtime-Suiten und MRTS-Ausführung waren für diese
+des Koordinators; Connector-Runtime-Suiten und MRTS-Ausführung waren für diese
 Framework-Änderung nicht erforderlich.
 
-Lokales Pyright war mangels installiertem Node-Executable nicht ausführbar; der unverändert gepinnte gehostete Node-/Pyright-Pfad bleibt erforderlich. Ein optionales vollständiges Provenienz-Regressionsmodul zeigte einen bestehenden ModSecurity-Release-Listen-Fixture-Widerspruch außerhalb dieser Python-Migration; seine neuen Source-/OSV-Grenzfälle bestanden separat.
+Lokales Pyright war mangels installiertem Node-Executable nicht ausführbar; der unverändert gepinnte gehostete Node-/Pyright-Pfad bleibt erforderlich. Ein optionales vollständiges Provenienz-Regressionsmodul zeigte einen bestehenden ModSecurity-Release-Listen-Fixture-Widerspruch außerhalb dieser Python-Migration;
 
-Lokale vollständige CI-Security-Discovery führte 348 Tests aus: Zwei Fehler entstanden am unveränderten FIFO-Child-Startup-Readiness-Limit, direkt und über die verschachtelte CRS-Suite; der Child wies die FIFO trotzdem ab. Ein gezielter Wiederholungslauf dieses unveränderten FIFO-Falls bestand. Die 27 betroffenen Workflow-/CRS-Tests hatten bereits separat bestanden. Diese Timing-Grenze bleibt ausdrücklich dokumentiert; Timeout- und Ablehnungsanforderungen wurden nicht gelockert. Frische gehostete Prüfungen bleiben erforderlich.
+FIFO-Child-Startup-Readiness und Ablehnung der FIFO sind getrennte Anforderungen.
+Timeout- und Ablehnungsgrenzen bleiben unverändert. Lokale und gehostete
+Prüfungen benötigen eigene externe Laufartefakte.
 
 ## Einschränkungen und Restrisiko
 

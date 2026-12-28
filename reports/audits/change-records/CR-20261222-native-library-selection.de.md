@@ -11,10 +11,8 @@
 | Basis-Revision | 534acc1e607c948067ba9bbdbeae6393bc1ac015 |
 
 ## Motivation und Problemstellung
-
 Nannte `--modsecurity-lib` oder `MODSECURITY_LIB_DIR` ein vorhandenes Verzeichnis ohne
-libModSecurity, wich der Linker auf die Systembibliothek aus. Der native Selbsttest
-bestand dann, obwohl er eine andere als die ausgewählte Version geprüft hatte.
+libModSecurity, wich der Linker auf die Systembibliothek aus.
 
 ## Betroffene Komponenten und Sicherheitsgrenzen
 
@@ -49,13 +47,9 @@ ohne ausdrückliches Verzeichnis nutzt weiterhin die Systembibliothek.
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit | Ergebnis |
-| --- | --- | --- |
-| `unittest discover -s tests/contract_api` | 0 | 35 Tests bestanden |
-| Neue Testdatei ohne die Korrektur | 1 | Die Ablehnungsfälle schlagen fehl |
-| Zwei native Ziele mit leerem Bibliotheksverzeichnis | 2 | Mit der neuen Meldung abgelehnt |
-| Sieben native Selbsttests mit libModSecurity 3.0.19 | 0 | Alle bestanden |
-| `sync-maintenance-test-views.py --check` | 0 | Inventar und Archiv stimmen überein |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
+
+- `unittest discover -s tests/contract_api`
 
 ## Sicherheitsauswirkung
 

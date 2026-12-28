@@ -12,10 +12,8 @@
 | Issue or pull request | [Framework PR #136](https://github.com/Easton97-Jens/ModSecurity-test-Framework/pull/136) |
 
 ## Motivation and problem statement
-
 The CRS v4.30.0 update correctly synchronized canonical pins, fixture and
-schemas. Two CI runs nevertheless failed on historical commit and rule-digest
-literals in the portable contract test. The validation preceding automated
+schemas. The validation preceding automated
 maintenance PR publication omitted that test suite.
 The broad native check then exposed a second missing derived view: the public
 package catalog still held the previous CRS provenance.
@@ -76,38 +74,7 @@ checks restoration after a partially regenerated catalog fails validation.
 
 ## Commands and results
 
-All shell checks use RTK. The commands below are the executed commands with
-portable aliases replacing machine-specific paths; the exact mapping remains
-in the task-owned execution plan. `FRAMEWORK_PYTHON` denotes the Framework
-interpreter, `PR136_ROOT` the isolated checkout, `PR136_TMP_ROOT`,
-`PR136_DOC_TMP_ROOT` and `PR136_DOC_BUILD_ROOT` the external task directories
-used for each check, `PR136_BUILD_ROOT` the external build directory,
-`PR136_EVIDENCE_ROOT` the external task evidence root, and
-`ACTIONLINT_BIN` the existing Actionlint executable.
-
-| Command | Exit code | Result | Evidence |
-| --- | --- | --- | --- |
-| `rtk proxy env TMPDIR="$PR136_TMP_ROOT" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 "$FRAMEWORK_PYTHON" -m unittest tests.ci_security.test_five_connector_with_crs_no_mrts_contract.FiveConnectorWithCrsNoMrtsContractTest.test_canonical_profile_fixture_and_schema_are_closed -v` | 1 → 0 | Original stale commit reproduced; corrected canonical test passed. | `$PR136_ROOT/.codex/plans/pr136-ci-repair.md; runs 37312711723, 37312711744` |
-| `rtk proxy env TMPDIR="$PR136_TMP_ROOT" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 "$FRAMEWORK_PYTHON" -m unittest tests.ci_security.test_sync_crs_contract_views.SyncCrsContractViewsTests.test_next_crs_release_preserves_portable_contract_and_rejects_drift -v` | 0 | Future CRS update and stale fixture/schema controls passed. | `$PR136_ROOT/.codex/plans/pr136-ci-repair.md` |
-| `rtk proxy env TMPDIR="$PR136_TMP_ROOT" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 "$FRAMEWORK_PYTHON" -m unittest tests.ci_security.test_five_connector_with_crs_no_mrts_contract tests.ci_security.test_sync_crs_contract_views tests.ci_security.test_unified_common_maintenance_workflow -q` | 0 | 54 tests passed. | `$PR136_ROOT/.codex/plans/pr136-ci-repair.md` |
-| `rtk proxy env TMPDIR="$PR136_TMP_ROOT" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 "$FRAMEWORK_PYTHON" -m unittest tests.ci_security.test_unified_common_maintenance_workflow tests.security_regression.test_common_version_descriptor_series tests.security_regression.test_runtime_component_lock tests.ci_security.test_five_connector_with_crs_no_mrts_contract -v` | 0 | 61 candidate tests passed. | `$PR136_EVIDENCE_ROOT/maintenance-gate-validation.md` |
-| `rtk proxy env TMPDIR="$PR136_TMP_ROOT" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 "$FRAMEWORK_PYTHON" -m unittest tests.ci_security.test_ci_security_contract tests.ci_security.test_framework_ci_security_contract tests.ci_security.test_update_workflow_tools.WorkflowToolUpdaterTests.test_proposed_tree_validation_accepts_a_tool_only_candidate tests.ci_security.test_unified_common_maintenance_workflow` | 0 | 64 security and publisher tests passed. | `$PR136_EVIDENCE_ROOT/maintenance-gate-validation.md` |
-| `rtk proxy env TMPDIR="$PR136_TMP_ROOT" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 "$FRAMEWORK_PYTHON" -m unittest tests.ci_security.test_canonical_maintenance tests.ci_security.test_unified_common_maintenance_workflow tests.ci_security.test_ci_security_contract tests.ci_security.test_framework_ci_security_contract tests.ci_security.test_update_workflow_tools.WorkflowToolUpdaterTests.test_proposed_tree_validation_accepts_a_tool_only_candidate` | 0 | 77 catalog, rollback, security and publisher tests passed. | `$PR136_EVIDENCE_ROOT/maintenance-gate-validation.md` |
-| `rtk proxy env TMPDIR="$PR136_TMP_ROOT" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 "$FRAMEWORK_PYTHON" -m unittest tests.ci_security.test_ci_security_contract.CiSecurityContractTest.test_unified_common_maintenance_rejects_catalog_publication_scope_regressions` | 0 | Subsequent publication-scope negative regression passed. | `$PR136_EVIDENCE_ROOT/maintenance-gate-validation.md` |
-| `rtk proxy env TMPDIR="$PR136_TMP_ROOT" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 "$FRAMEWORK_PYTHON" ci/tools/generate-framework-contract-catalog.py` | 0 | Generated catalog corrected through its source contract; only CRS tag and commit changed. | `$PR136_ROOT/.codex/plans/pr136-ci-repair.md` |
-| `rtk proxy env TMPDIR="$PR136_TMP_ROOT" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 make test-contract-api PYTHON="$FRAMEWORK_PYTHON" FRAMEWORK_ROOT="$PR136_ROOT" BUILD_ROOT="$PR136_BUILD_ROOT" TMP_ROOT="$PR136_TMP_ROOT"` | 0 | Freshness check and all 23 package API tests passed. | `$PR136_EVIDENCE_ROOT/contract-api.log` |
-| `rtk proxy env TMPDIR="$PR136_TMP_ROOT" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 make test-ci-security-contract PYTHON="$FRAMEWORK_PYTHON" FRAMEWORK_ROOT="$PR136_ROOT" BUILD_ROOT="$PR136_BUILD_ROOT" TMP_ROOT="$PR136_TMP_ROOT"` | 0 | Final native CI-security target: 313 tests passed. | `$PR136_EVIDENCE_ROOT/ci-security-final.log` |
-| `rtk proxy env TMPDIR="$PR136_TMP_ROOT" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 PYTHON="$FRAMEWORK_PYTHON" FRAMEWORK_ROOT="$PR136_ROOT" CONNECTOR_ROOT="$PR136_ROOT" OUTPUT_ROOT="$PR136_EVIDENCE_ROOT" BUILD_ROOT="$PR136_BUILD_ROOT" TMP_ROOT="$PR136_TMP_ROOT" bash "$PR136_EVIDENCE_ROOT/lint-remainder.sh"` | 1 | Dependency, YAML, Python/workflow contracts and 9 workflow-security tests passed; harness used an unsupported output root for the next evidence check. | `$PR136_EVIDENCE_ROOT/lint-remainder.sh; lint-remainder.log` |
-| `rtk proxy env TMPDIR="$PR136_TMP_ROOT" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 PYTHON="$FRAMEWORK_PYTHON" FRAMEWORK_ROOT="$PR136_ROOT" CONNECTOR_ROOT="$PR136_ROOT" OUTPUT_ROOT="$PR136_ROOT" BUILD_ROOT="$PR136_BUILD_ROOT" TMP_ROOT="$PR136_TMP_ROOT" bash "$PR136_EVIDENCE_ROOT/lint-remainder-final.sh"` | 0 | Corrected read-only evidence root; remaining native guards, catalogs, documentation and whitespace checks passed. | `$PR136_EVIDENCE_ROOT/lint-remainder-final.sh; lint-remainder-final.log` |
-| `rtk proxy "$PR136_EVIDENCE_ROOT/tools/ruff" check --no-cache ci/tools/canonical_maintenance.py ci/checks/security/check-ci-security-contract.py tests/ci_security` | 0 | Lint passed. | `$PR136_ROOT/.codex/plans/pr136-ci-repair.md` |
-| `rtk proxy "$PR136_EVIDENCE_ROOT/tools/ruff" format --check ci/tools/canonical_maintenance.py ci/checks/security/check-ci-security-contract.py tests/ci_security` | 0 | 25 files passed formatting. | `$PR136_ROOT/.codex/plans/pr136-ci-repair.md` |
-| `rtk proxy "$ACTIONLINT_BIN" .github/workflows/check-common-versions.yml` | 0 | Workflow passed. | `$PR136_ROOT/.codex/plans/pr136-ci-repair.md` |
-| `rtk proxy env TMPDIR="$PR136_TMP_ROOT" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 make check-documentation PYTHON="$FRAMEWORK_PYTHON" FRAMEWORK_ROOT="$PR136_ROOT" BUILD_ROOT="$PR136_DOC_BUILD_ROOT" TMP_ROOT="$PR136_DOC_TMP_ROOT"` | 0 | Four documentation checks passed. | `$PR136_ROOT/.codex/plans/pr136-ci-repair.md` |
-| `rtk proxy git ls-remote --tags https://github.com/coreruleset/coreruleset.git 'refs/tags/v4.30.0' 'refs/tags/v4.30.0^{}'` | 0 | Tag peeled to approved CRS commit. | `$PR136_ROOT/.codex/plans/pr136-ci-repair.md` |
-| `rtk proxy git ls-remote --tags https://github.com/aws/aws-lc.git 'refs/tags/v5.11.0' 'refs/tags/v5.11.0^{}'` | 0 | Tag matches approved AWS-LC commit. | `$PR136_ROOT/.codex/plans/pr136-ci-repair.md` |
-| `rtk proxy curl -fsSL --max-time 30 -o "$PR136_EVIDENCE_ROOT/crs-rule.conf" https://raw.githubusercontent.com/coreruleset/coreruleset/e03a4f6dabc7a30ebd8c52c97d28a154f590a48f/rules/REQUEST-942-APPLICATION-ATTACK-SQLI.conf` | 0 | Exact-commit rule downloaded. | `$PR136_EVIDENCE_ROOT/crs-rule.conf` |
-| `rtk proxy sha256sum "$PR136_EVIDENCE_ROOT/crs-rule.conf"` | 0 | Expected 8dadc742af2bb6b7e5b48570cb0201930cd9cfe9e3de94776e736605ea7be228 verified. | `$PR136_EVIDENCE_ROOT/crs-rule.conf` |
-| `rtk proxy git diff --check` | 0 | Whitespace review passed. | `$PR136_ROOT/.codex/plans/pr136-ci-repair.md` |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 
@@ -126,10 +93,8 @@ canonical Node.js. Local Python is 3.14.7; CI checks independently with canonica
 Python 3.14.8.
 
 ## Limitations and residual risk
-
 The full native lint run exposed the missing catalog after passing its earlier
 targets. After regeneration, the API target and the resumed native checks pass;
-the affected CI-security target also passes all 313 tests against the final correction.
 New PR-head CI remains pending at commit preparation. The maintenance allowlist
 adds only the derived catalog. Manual
 test/record edits remain outside it. No merge or Parent gitlink update is

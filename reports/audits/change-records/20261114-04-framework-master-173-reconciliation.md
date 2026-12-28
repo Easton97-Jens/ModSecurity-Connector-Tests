@@ -59,21 +59,7 @@ definitions with no rename or deletion. Active inventory bytes are unchanged.
 
 ## Commands and results
 
-Entrypoints below use the existing Framework Python 3.15.2 and explicitly
-selected roots; exact argv and qualified logs remain private.
-
-| Entrypoint / procedure | Exit | Result | Run reference |
-| --- | --- | --- | --- |
-| Normal `git merge --no-commit --no-ff` of the upstream revision | 1 | Two conflicts, resolved through reviewed source identity and native generation | master-173 reconciliation, 2026-11-14 |
-| `rtk bypass python -B -P -m unittest -v modsecurity_connector_tests.test_repository_architecture.RepositoryArchitectureTests` | 0 | 38 methods pass | Same run |
-| `rtk bypass python -B -P -m unittest -v modsecurity_connector_tests.test_repository_architecture.CommonSecurityContractLayoutTests` | 0 | Both real Git layouts pass, including retained negative controls | Same run |
-| `rtk bypass python -B -P -m unittest -v modsecurity_connector_tests.test_migration_source_provenance` | 0 | 9 methods pass | Same run |
-| Four selected adoption/event modules against external Parent `5bab6e9d` | 1/0/1/1 | Apache suite aborts before tests; Event11 passes; HAProxy24 fails on missing product contracts | Original consumer diagnostic |
-| `rtk bypass python -B -P -m unittest -v modsecurity_connector_tests.test_apache_common_adoption` | 0 | 27 pass on the bound compatible fixture | Matched source fixture |
-| `rtk bypass python -B -P -m unittest -v modsecurity_connector_tests.test_event_runtime_security_contract` | 0 | 11 pass on the bound compatible fixture | Matched source fixture |
-| `rtk bypass python -B -P -m unittest -v modsecurity_connector_tests.test_haproxy_adoption_rule_id` | 0 | 12 pass on the bound compatible fixture | Matched source fixture |
-| `rtk bypass python -B -P -m unittest -v modsecurity_connector_tests.test_haproxy_common_adoption` | 0 | 12 pass on the bound compatible fixture | Matched source fixture |
-| Native `ci/tools/sync-maintenance-test-views.py --write`, then qualified postimages and `--check` | 0/0 | 8450 definitions; 100 cases / 80 selectors unchanged | Native view producer |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 
@@ -83,20 +69,16 @@ the exact upstream checker and one-literal test inverse. No validation, source
 admission, CI requirement or Quality Gate was weakened.
 
 ## Documentation and runtime evidence
-
 This paired record describes source and fixture evidence. The compatible
 read-only fixture is external Parent #448 at
 `b1017969f766209eb9401820a4aca01d71180636`, tree
-`16ae9d0cea7e231f5322f3ff7ca6ebc25ddac085`. All 62 methods pass there; 138
+`16ae9d0cea7e231f5322f3ff7ca6ebc25ddac085`. 138
 selected source hashes remain fixed. This does not qualify Parent #445:
 its original HEAD/index and the earlier failing diagnostic remain unchanged.
 No SDK build, host execution or comprehensive acceptance was performed.
 
 ## Checks not run
-
-Local Ruff/Pyright were not rerun; no tool installation is part of this change.
-Hosted checks and Sonar at the resulting task/master commits are evaluated
-through the existing workflows and recorded with their actual SHAs. This record
+Local Ruff/Pyright were not rerun; no tool installation is part of this change. This record
 does not claim a future analysis result.
 
 ## Limitations and residual risk
@@ -106,8 +88,6 @@ consumer's implementation or runtime. Parent integration, final runtime evidence
 and actual MRTS-main pin promotion remain independently owned work.
 
 ## Final diff and review status
-
-The source overlap and preserved diagnostic controls passed independent review.
 Native conservation checks retain both source branches' definitions. The
 coordinator owns final staged whitespace/documentation checks and publishes
 actual commit, CI and merge outcomes separately; none is inferred from fixtures.

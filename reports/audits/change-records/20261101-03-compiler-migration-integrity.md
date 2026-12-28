@@ -66,28 +66,12 @@ the module minimum, not a toolchain pin. Versions and dependencies are unchanged
 
 ## Commands and results
 
-Commands use RTK, Framework Python, explicit Parent/Framework roots and external
-output/temp roots. Run: `pr348-test-migration-20261101.GnuEMR`.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-| Command or recorded procedure | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| Compiler import before external Parent repair | 1 | Deleted provisioning path reproduced | Same run, coordinator command record |
-| Existing compiler module before expectation repair | 1 | 20 pass, two stale-contract failures | Same run, coordinator command record |
-| `make check-apache-common-adoption ON_DEMAND_TESTS=1` before golden repair | 2 | 21 pass, one stale-golden failure | Same run, coordinator command record |
-| Existing compiler module plus eight actual target controls | 0 | All 22 methods; four valid targets accepted, four invalid names/variable rejected | `compiler-followup/compiler-tests-validation.md` contains full explicit invocation |
-| Combined existing compiler/Apache modules through `python -m unittest` | 0 | 44 methods pass | Same run, coordinator command record |
-| `make check-apache-common-adoption ON_DEMAND_TESTS=1` selecting this Framework | 0 | Native target passes after repair | Same run, coordinator command record |
-| Native bindings/archive/map generation and checks | 0 | One existing binding refreshed; counts/IDs preserved | Same run, coordinator command record |
-| `python -m modsecurity_test_framework.connector --check` | 0 | Public inventory admitted; not test execution | Same run, coordinator command record |
-| Framework documentation scripts: `check-change-records.py`, `check-variable-documentation.py`, `check-doc-links.py`, `check-repository-path-references.py` | 0 each | Record contract; 348 tracked EN/DE pairs; links; 2153 scanned paths, zero old paths | Explicit Framework root; untracked record structure checked directly |
-| `make check-documentation check-canonical-common-pins check-canonical-python-pins check-canonical-workflow-pins check-canonical-crs-contract-pins` after staging | 0 | 350 bilingual checks, links, paths, records and all four canonical pin checks pass | Explicit Framework root and Framework Python; new pair included |
-
-An early map-generation invocation ran before the archive completed and failed
-with exit 1. The correct serial regeneration and subsequent checks passed; this
-ordering failure is not hidden. External Parent repair selects the moved
-provisioning source with `source_path` and corrects two harness links; all 18
-generated compiler guides then match tracked bytes. That repair is not part of
-this Framework commit.
+- `make check-apache-common-adoption ON_DEMAND_TESTS=1`
+- `python -m unittest`
+- `python -m modsecurity_test_framework.connector --check`
+- `make check-documentation check-canonical-common-pins check-canonical-python-pins check-canonical-workflow-pins check-canonical-crs-contract-pins`
 
 ## Security impact
 
@@ -140,9 +124,4 @@ by #147. No semantic #150 adjustment or additional host campaign is required.
 All initial-head receipts above remain historical; reconciled local checks and
 fresh exact-head hosted CI/Sonar are required before integration/pinning.
 
-Fresh reconciled local validation passed: all 44 existing methods,
-bindings/archive/map checks, public admission (inventory SHA-256
-`147ebacc795c634bd9d4b21cfbcd408e635dd55de8b757be2671d3b056ac1cb8`),
-354 bilingual checks, 2159 path-reference scans with zero old paths,
-links/record contract and all four canonical pin checks. Each command exited 0.
 These replace neither the new-head hosted checks nor actual master verification.

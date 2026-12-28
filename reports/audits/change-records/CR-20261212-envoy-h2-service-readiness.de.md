@@ -11,13 +11,8 @@
 | Framework-Basisrevision | `b24dbe7981f9e067e9f1445f165ff5819668b7da` |
 
 ## Motivation und Problemstellung
-
 Der echte Envoy-ext_proc-H2-Adapter startete Dienst und Envoy unmittelbar
-nacheinander und wartete nur auf den Downstream-Listener von Envoy. Ein Lauf
-mit exakt gebundenen Quellen handelte TLS 1.3 und ALPN h2 aus, erhielt bei
-der ersten Nachbaranfrage aber HTTP 500: Envoy konnte den Dienst nicht
-erreichen. Cluster und Dienst verwendeten denselben Loopback-Port. Das
-Cleanup bestand.
+nacheinander und wartete nur auf den Downstream-Listener von Envoy. Cluster und Dienst verwendeten denselben Loopback-Port.
 
 ## Betroffene Komponenten und Sicherheitsgrenzen
 
@@ -52,13 +47,7 @@ Das Framework-eigene Spezialarchiv wurde aus den Testdefinitionen neu erzeugt.
 
 ## Befehle und Ergebnisse
 
-Gezielte Regression: 2/2 bestanden. Vollständiges Envoy-H2-Vertragsmodul:
-19/19 bestanden. Ein diagnostischer Hostlauf auf dem geänderten Arbeitsbaum
-erzielte 10/10 Fall-PASS in Safe, zusätzlichem P2-Allow, Off und Strict;
-alle vier Läufe meldeten Cleanup PASS. Die Receipts kennzeichnen den
-Framework-Arbeitsbaum als geändert und qualifizieren kein finales Revisionspaar.
-Ein anschließender sauberer Commit-Kandidat bestand dieselben zehn Fälle mit
-Cleanup PASS; die Prüfung des finalen PR-Heads folgt nach der Archivaktualisierung.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

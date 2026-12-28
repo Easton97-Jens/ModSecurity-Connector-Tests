@@ -60,21 +60,12 @@ globale Full-Lifecycle-PASS-Prüfung bleibt unverändert.
 
 ## Befehle und Ergebnisse
 
-Alle Shell-Befehle verwendeten RTK und externe Temp-/Cache-/Log-Roots.
-Öffentliche Tests reproduzierten den unbekannten Tagged-Typ und Event-only-
-Generierung; Artefakt- und Signed-Exit-Regressionen waren vor den jeweiligen
-Korrekturen rot.
-Auch FIFO- und explizite Manifest-Host-Regressionen waren vor der Korrektur rot.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| `rtk proxy` mit `make test-contract-api` | `0` | 23 Tests und Katalogprüfung bestanden | Externes Analyselog `config-public-api-suite.log` |
-| `rtk proxy` mit fokussierter Configtest-Unittest-Discovery | `0` | 27 Tests in 3.144 s bestanden, einschließlich FIFO-/Manifest-Host-/Bounded-Copy-Kontrollen | Externes Analyselog `config-all-focus.log` |
-| `rtk proxy` mit Signed-Exit-Unittest-Modul | `0` | 3 Tests mit gültiger Artefakt-Authority bestanden; exakter Exit-Mismatch, kein fehlender Nachweis | Externes Analyselog `config-exit-authority-focus.log` |
-| `rtk proxy` mit `make test-no-crs-contract` | `0` | 159 Tests in 112.402 s bestanden | Externes Analyselog `framework-configtest-frozen-no-crs-20261001.log` und `.exit` |
-| `rtk proxy` mit `make lint` | `0` | Vollständiger Framework-Lint erfolgreich abgeschlossen | Externes Analyselog `framework-configtest-final-lint-20261001.log` und `.exit` |
-| `rtk proxy` mit `make check-documentation` | `0` | Links, zweisprachige Variablen, Repository-Pfade und Change Records bestanden | Externes Analyselog `framework-configtest-docs.log` |
-| `rtk proxy` mit `git diff --check` | `0` | Whitespace-Prüfung vor Dokumentationsübergabe bestanden | Lokaler Framework-Worktree |
+- `make test-contract-api`
+- `make test-no-crs-contract`
+- `make lint`
+- `make check-documentation`
 
 ## Sicherheitsauswirkung
 
@@ -84,19 +75,7 @@ falsche Exits, Directives/Diagnosen, fremde Identitäten, veränderte Dateien un
 
 ## Dokumentation und Runtime-Evidenz
 
-Testing-Guide und Record haben inhaltsgleiche EN/DE-Companions. Unit-/Public-
-Contract-Prüfungen sind von der separat beobachteten Retained-Build-Diagnose
-`nginx-configtest-retained-jaYdBrvH` getrennt. Ihre echten NGINX-Binary-/Modul-
-Aufrufe durchliefen den echten Parent-Collector und kanonischen Framework-Finalizer.
-Der positive kanonische Record `invalid_boolean` ist PASS; die Wrong-Module-
-Kontrolle ist FAIL, obwohl beide echten Prozess-Exits `1` waren. Alle fünf
-aufbewahrten Dateien wurden erneut gehasht, die verwaltete Layoutprüfung hatte
-null Fehler, und der externe Diagnosechecker hatte Exit `0`
-(`nginx-configtest-retained-check-20261001.json`). Keine Events oder HTTP-
-Requests wurden erzeugt; Daemonstart-/Listener-Fakten bleiben falsch. Source-
-und kanonische Aggregate bleiben FAIL, weil Required-Requests nicht ausgeführt
-wurden. Dies beweist nur eine Retained-Build-Diagnose-Konfigurationsausführung,
-keinen neuen Exact-Head-Full-Lifecycle-PASS.
+Guide und Record haben passende Sprachpaare. Unit- und öffentliche Vertragsprüfungen bleiben von einer echten Konfigurationstest-Invokation getrennt. Der Collector und der kanonische Finalizer müssen ursprüngliche Dateien und Prozessstatus erneut prüfen. Ein Konfigurationstest erzeugt keine HTTP-Requests oder Lifecycle-Abnahme; tatsächliche Resultate und Diagnosen gehören in externe Laufartefakte.
 
 ## Nicht ausgeführte Prüfungen
 
@@ -111,7 +90,6 @@ Reload-Pflichten erfüllt dieser Configtest nicht. Globale Promotion verlangt
 weiterhin sämtliche ausgewählten Pflichtcases und echte Lifecycle-Evidence.
 
 ## Finaler Diff- und Review-Status
-
 Am ursprünglichen Übergabepunkt waren die Framework-Änderungen uncommittet;
 finale begrenzte Diffprüfung und lokaler Commit standen noch aus. Diese lokale
 Übergabe wurde anschließend als
@@ -119,8 +97,7 @@ finale begrenzte Diffprüfung und lokaler Commit standen noch aus. Diese lokale
 Die obigen Befehle, neun verbleibenden Konfigurationsrecords und Runtime-
 Beobachtungen beschreiben diesen historischen Stand; der spätere
 [Size-Configtest-Record](20261003-01-nginx-size-configtest.de.md) dokumentiert
-seine eigene Folgeänderung. Fokus-, No-CRS-, vollständige Lint- und
-Dokumentationsprüfungen bestanden am ursprünglichen Punkt; eine unabhängige
+seine eigene Folgeänderung. eine unabhängige
 Prüfung fand keinen verpflichtenden Blocker. Dieser Record attestiert keine
 Remote-Delivery, Parent-Pointer-Änderung oder globalen Lifecycle-Erfolg.
 Sensitive Runtime-Artefakte bleiben außerhalb versionierter Dokumentation.

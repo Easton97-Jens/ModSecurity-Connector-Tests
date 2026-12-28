@@ -12,16 +12,12 @@
 | Issue or pull request | [Framework #222](https://github.com/Easton97-Jens/ModSecurity-test-Framework/pull/222) |
 
 ## Motivation and problem statement
-
 Canonical Traefik finalization rejected retained genuine HTTP client observations
-because its traffic ledger accepted only the Envoy client schema. A real Native
-H1 run reached the host stage and then stopped at this validation boundary.
+because its traffic ledger accepted only the Envoy client schema.
 
 ## Affected components and security boundaries
-
 Framework canonical no-CRS finalizer and focused ledger tests. Parent source and
-gitlink are unchanged; MRTS remains read-only. The boundary protects run identity,
-payload absence and the distinction between observed traffic and case promotion.
+gitlink are unchanged; MRTS remains read-only.
 
 ## Acceptance criteria
 
@@ -52,35 +48,18 @@ capability promotion from client observations alone.
 
 ## Commands and results
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| Framework-owned Python focused ledger and canonical collection tests | 0 | 21 tests passed | External task run t07-resume-20261202 |
-| Read-only actual Native H1 source ledger validation | 0 | Seven real rows accepted against their canonical manifest | canonical-native-final-b |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-**Hosted CI inventory follow-up.**
-
-The first PR-head lint run rejected thirteen stale existing source digests in
-`connector_suite/config/testing/active-cases.json`. The native
-`update-inventory-bindings.py --check` reproduced `INVENTORY_BINDINGS_DRIFT`;
-`--apply` refreshed only existing Framework-owned hash slots. Execution rows,
-case selection, source membership and the default case limit are unchanged.
-The generated specialist archive was refreshed through its own generator.
-
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| `python -P connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --check` before correction | 1 | Thirteen stale source digests reproduced | t07-resume-20261202/inventory-binding-plan.md |
-| `python -P connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --apply` | 0 | Existing digest slots refreshed only | Same task plan |
+- `python -P connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --check`
+- `python -P connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --apply`
 
 ## Security impact
-
 Unknown or unbounded metadata and wrong identity remain rejected. No raw bodies
-are admitted. The existing Envoy validator remains active for its own evidence
-type, and traffic observations cannot add a passing case or verified capability.
+are admitted.
 
 ## Documentation and runtime evidence
-
 Paired records explain the schema correction. Focused fixtures prove validation
-behavior. The real failed-run ledger was read without changing original evidence;
+behavior.
 this is not a fresh successful canonical host run.
 
 ## Checks not run
@@ -95,7 +74,5 @@ readiness. Nested metadata validation cannot replace retained artifact/native
 proof verification.
 
 ## Final diff and review status
-
-Scoped source/test diff reviewed; documentation, archive and whitespace checks
-are recorded in the external execution plan. No push, PR or master merge by this
+Scoped source/test diff reviewed; No push, PR or master merge by this
 worker. Local Secrets analysis was not run under the user's Sonar suspension.

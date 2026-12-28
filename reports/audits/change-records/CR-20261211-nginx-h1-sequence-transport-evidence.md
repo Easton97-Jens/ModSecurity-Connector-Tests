@@ -38,7 +38,7 @@ The change updates the runtime sequence client and driver, the sealed sequence v
 
 ## Commands and results
 
-The focused client and driver suite passed 45 tests. The sequence validator passed 29 tests. The independent reader reopened the 17 existing sequence bundles from the private H1 run. Strict wire captures require a new host run.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 

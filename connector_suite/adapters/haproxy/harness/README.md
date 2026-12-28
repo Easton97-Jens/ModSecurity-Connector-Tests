@@ -4,9 +4,7 @@
 
 Status: framework live-YAML runtime entrypoint
 Runtime status: live request-side YAML execution through HAProxy, SPOA/SPOP,
-and libmodsecurity. Current evidence:
-No-CRS `46 PASS / 0 FAIL / 8 BLOCKED`; With-CRS
-`48 PASS / 0 FAIL / 7 BLOCKED`.
+and libmodsecurity. Run-specific evidence and results belong in the selected external run directory.
 
 `run_haproxy_smoke.sh` exists as the connector-side entrypoint for the framework
 runtime-smoke runner. It lists shared YAML cases with `case_cli.py`,
@@ -77,38 +75,17 @@ observations. It rejects a fabricated Common BODY_LIMIT record for this route.
 Engine decisions, native host actions and client effects remain separate
 observations, including the peer and legitimate follow-up streams.
 
-Earlier component checkpoints passed 31 HTX/P4 validator tests and 30
-SPOP/bundle tests. Subsequent security fixes added negative mutations for
-retained disruptive P4 outcomes, extra abort/error rows, precommit denials,
-interrupted targets and duplicate/foreign Common records. The final combined
-HTX/SPOP validator checkpoint passed 39/39 tests (`fix6`). The later four-module
-regression passed 65/65 tests, and an independent replay of real-case positive
-and negative controls passed 87/87 assertions. The native H2 probe records the
-SHA256 of the request body actually sent. Generic SPOP teardown errors require
-independent client-RST or upstream-abort evidence for the selected target.
+Negative controls cover retained disruptive P4 outcomes, extra abort/error rows,
+precommit denials, interrupted targets and duplicate/foreign Common records.
+The native H2 probe records the SHA256 of the request body actually sent.
+Generic SPOP teardown errors require independent client-RST or upstream-abort
+evidence for the selected target. The H1 P3 fixture retains its native precommit
+denial fields; missing or contradictory values are rejected.
 
-At Parent `d8b629e135d8090ce4130b61bbf05a7a8f6e3162` and Framework
-`15dfb99ed7bb8294e4bf2872b7e7da8b288de61a`, the prepared HTX/SPOP builds
-passed. `h2-htx-dec12-06` and `h2-spop-dec11-04` each passed all twelve native
-profile cases and separate bundle revalidation with `complete_profile=true`.
-Neither profile contains a case-level `NOT_EXECUTED`. The bundle receipts are:
-
-- HTX: `02f62d7984cc63735648ea976a31860e550cc8489a8e93c967700c5ae88feb52`
-- SPOP: `86a45865ce5c96e7a682d3cdbb15712c5c6486ec8c80ed18dd6bb63b2af65ef4`
-
-Post-merge regression passed 71/71 H1 tests and 65/65 H2 tests. Inventory,
-generated archive and documentation checks passed with a populated Parent
-checkout. The H1 P3 fixture now includes the five native precommit denial
-fields observed in the real host row; missing or contradictory values are
-covered by negative controls.
-
-These runs qualify their selected source pair. `catalog_promotion` remains
-`not_performed`; the SPOP report records `full_acceptance_campaign=NOT_RUN`.
-The historical 51 cases, full active matrix, Parent gitlink/pin integration
-and current-revision PR gates remain open.
-The receipts above qualify only Framework `15dfb99e` and its recorded Parent
-`d8b629e1` pair. Every later PR head requires its own host qualification and
-applicable gates.
+These contracts do not promote catalog capabilities or establish complete
+profile acceptance. Each selected source pair requires its own bound evidence
+and applicable gates; execution results and bundle receipts belong outside the
+repository.
 
 The framework can prepare a local HAProxy binary without global installation
 through `modules/ModSecurity-test-Framework/ci/provisioning/prepare-haproxy-runtime.sh`.
@@ -198,7 +175,7 @@ That self-test verifies in-process phase-1 header blocking, request-body
 processing, and CRS SQLi decisions when the CRS target is used. Only
 `make smoke-haproxy` may promote live enforcement status.
 
-Current live request-side evidence covers:
+The request-side fixture scope includes:
 
 - `REQUEST_URI`
 - `REQUEST_HEADERS` and `REQUEST_HEADERS_NAMES`

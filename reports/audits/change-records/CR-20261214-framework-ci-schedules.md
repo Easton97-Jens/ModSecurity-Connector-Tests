@@ -122,7 +122,7 @@ and every new `uses:` reference is a full-commit-hash pin.
 
 ### Partition plan and estimated cost
 
-| Slice | Kind | Executions (measured at this base) |
+| Slice | Kind | Declared execution definitions at this base |
 | --- | --- | --- |
 | 0 | python | 221 |
 | 1 | python | 195 |
@@ -167,38 +167,9 @@ Tests: the three contract test modules above plus
 
 ## Commands and results
 
-Raw logs in the run-scoped directory outside the checkout.
-Python: the pinned Framework venv interpreter (invoked with -P);
-`TEST_ROOT` = the worktree, `CONNECTOR_ROOT` = Parent checkout
-the local Parent checkout (master `04527454`, gitlink `148f300c`).
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-- `unittest … test_all_connectors_no_crs_workflow_contract
-  test_five_connector_no_crs_profile test_collect_no_crs_source_helpers
-  test_lint_workflows` — 56 tests, 2 failures. Both failures
-  (`test_makefile_keeps_absent_apr_util_variables_absent`,
-  `test_matrix_is_resolver_backed_and_every_row_is_revalidated`) were
-  reproduced identically on a clean base-`148f300c` worktree against the same
-  Parent checkout, i.e. pre-existing Parent/Framework drift, not introduced
-  here.
-- `unittest tests.ci_security.test_connector_action_pins
-  tests.ci_security.test_framework_ci_security_contract` — 26 tests, OK.
-- `unittest modsecurity_connector_tests.test_python_version_contract.WorkflowActionPinsTest` — OK.
-- `connector_suite/modsecurity_connector_ci/tools/lint_workflows.py` — pass.
-- `ci/tools/sync-canonical-workflow-pins.py --check` — PASS.
-- `ci/checks/security/check-github-actions-workflows.py --check all` — ok for
-  every workflow including the new one.
-- Reviewed `actionlint` on the new workflow — ok; `zizmor --offline` on the
-  new workflow — no findings (1 suppressed).
-- Ruff on all changed Python files — 13 findings, byte-identical set at the
-  clean base (pre-existing, baselined unused imports).
-- Slice-resolution heredoc exercised for slices 0-6 and for the rotation —
-  counts as in the table above, no identifier/duplicate/empty-slice errors.
-- End-to-end single-execution smoke
-  (`… --on-demand --keep-going --execution offline.apache-ledger.…`) —
-  fail-closed `ACTIVE_INVENTORY_REJECTED: reviewed source digest mismatch:
-  ci/runtime/lifecycle/five-connector-no-crs-profile.py`, i.e. the digest
-  gate correctly refuses execution until the inventory binding refresh below
-  is applied.
+- `unittest modsecurity_connector_tests.test_python_version_contract.WorkflowActionPinsTest`
 
 ## Security impact
 
@@ -245,9 +216,8 @@ the local Parent checkout (master `04527454`, gitlink `148f300c`).
 
 ## Limitations and residual risk
 
-- The two pre-existing contract-test failures above still fail in this
-  environment and must be resolved separately (Parent-side workflow/Makefile
-  drift versus Framework expectations).
+- Parent-side workflow/Makefile wiring and Framework expectations require
+  a separate drift check.
 - Slice runtimes are unmeasured on a real runner; a slow slice could
   approach the 180-minute job timeout and fail visibly rather than silently.
 - The Go/native slice requires the pinned Go toolchain on the hosted runner

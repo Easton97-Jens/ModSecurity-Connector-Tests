@@ -57,49 +57,36 @@ Ein kanonisches Apache-Ereignis wird erst nach der Transaktionsfilterung und Val
 
 ## Befehle und Ergebnisse
 
-Dies sind vom koordinierenden Agenten gemeldete beobachtete Ergebnisse. Die Nachweise liegen unter `candidate-de557/` in der externen Laufwurzel des Auftrags; gezielte Collector-Logs liegen unter `c12/collector-fix-tests/`. Soweit eine Zeile kein späteres Paar nennt, gehören die früheren Kandidatenprüfungen zu Parent `2547a4f5` und Framework `de557e2a`. H1 c4 gehört zum sauberen Paar Parent `b066d58e` und Framework `cce82792`; die Collector-Korrekturtests verwenden die nachfolgende Arbeitsbaumkorrektur. Ergebnisse werden nicht auf spätere Heads übertragen.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-| Befehl oder Prüfung | Exit-Code | Kurzes Ergebnis | Evidenzreferenz |
-| --- | --- | --- | --- |
-| Unittest-Modul für Phase-4-Response-Regressions-Wiring | 0 | 23/23 Tests bestanden | `apache-closeout-20261211` |
-| `update-inventory-bindings.py --check` nach nativem `--apply` | 0 | Aktuelle Bindungen stimmen überein | `apache-closeout-20261211` |
-| `update-test-archive.py --check` nach Neugenerierung | 0 | Aktuelles Archiv stimmt überein | `apache-closeout-20261211` |
-| Aktive-Testinventar-Prüfung / Parent `make check-active-inventory` | 0 | Inventar gültig | `apache-closeout-20261211` |
-| Framework `make check-documentation` | 0 | Dokumentationsprüfungen bestanden | `apache-closeout-20261211` |
-| Parent `make check-connector-config-reference` und `make check-bilingual-docs` | 0 | Generierte Referenzen und Sprachparität bestanden | `apache-closeout-20261211` |
-| Apache-C-Standard-Wiring, C-Standards und Common-Adoption-Prüfungen | 0 | Gezielte Prüfungen bestanden | `apache-closeout-20261211` |
-| Apache-Intervention-, Response-Limit-, Event-Sink-, Request-Transaction- und RulesSet-Cleanup-Prüfungen | 0 | Gezielte Suiten und native Harnesses nach Fixture-Reparaturen bestanden | `apache-closeout-20261211` |
-| Parent `make check-apache-autotools-bootstrap` im Hostkontext | 0 | Aktuelles Kandidatenmodul kompiliert, geladen und bestanden | `candidate-de557/logs/autotools-bootstrap-final-retry.log` |
-| Common-SDK-, Security-, Flow-Integrity- und Helper-Prüfungen | 0 | Gezielte Prüfungen bestanden | `apache-closeout-20261211` |
-| `make check-native-engine-body-inspection` (früherer Diagnoseversuch) | 2 | 17 Tests ausgeführt; Transportstart- und Strict-Envoy-Profil-Prüfungen deckten später behobene Fixture-Fehler auf | `apache-closeout-20261211`, `logs/check-native-engine-body-inspection.log` |
-| `make check-native-engine-body-inspection` mit `TEST_STORAGE_ROOT` auf der privaten kurzen externen Wurzel | 0 | Vollständige Suite nach Fixture-Reparaturen auf den ausgewählten Worktrees bestanden, 17/17 | `apache-closeout-20261211` |
-| `make build-apache`, `make check-config-apache`, `make start-smoke-apache` | 0 | Aktueller Kandidaten-Build, Konfigurationsladung und Start bestanden | `candidate-de557/logs/` |
-| `make smoke-apache` | 0 | Alle 54 Apache-Smoke-Fälle bestanden | `candidate-de557/logs/smoke-apache.log` |
-| Registrierte H2-Wire-Suite | 0 | Alle 15 Fälle mit ursprünglichen Bundle-Validatoren bestanden | `candidate-de557/h2-final/h2-final-summary.json` |
-| H1-Config-, Current-Response- und SDK-Append-Fehlerkontrollen | 0 | 5/5 Config, fünf Current-Modi und ursprüngliches SDK-Fehlerorakel bestanden | `candidate-de557/controls/` |
-| Ursprüngliche H1- und H2-ErrorDocument-Regressionsmodi | 0 | Beide bestanden; H2 403 und H2-200-Folgeaufruf auf derselben Verbindung | `candidate-de557/controls/error-document-h1/`, `error-document-h2/` |
-| H1 `full-lifecycle-apache` auf sauberem Paar, Lauf c4 | 0 | 21/21 Fälle PASS; beide Worktrees sauber; keine fehlenden oder übersprungenen Fälle | `candidate-de557/evidence/no-crs-evidence/apache/ap-h1-clean-c4/result.json` |
-| Separater originaler H1-c4-Evidence-Check und sieben Gates, `make -k` | 2 | Evidence-Check, Transport, Lifecycle und Transport-Härtung bestanden; First-Byte, No-Buffer, Event-Privacy und Promotion scheiterten wegen fehlender `run_id` in allen 17 kanonischen Apache-Ereignissen | `candidate-de557/logs/h1-clean-c4-all-gates.log` |
-| Collector-Helper-Unittest-Modul nach Laufidentitätskorrektur | 0 | 26/26 bestanden, einschließlich vier neuer Regressionstests | `c12/collector-fix-tests/helpers.log` |
-| Kombinierte Collector- und Lifecycle-Evidence-Unittest-Module | 0 | 75 Tests ausgeführt; drei übersprungen, weil der Parent-Gitlink noch vom ausgewählten Framework-HEAD abweicht; diese drei müssen nach der dedizierten Pin-Integration laufen | `c12/collector-fix-tests/collector-evidence.log` |
-| Vollständiges Framework-`make quick-check` vor Collector-Korrektur | 2 | Früheres 45-Sekunden-Provenienzlimit durch gezielten unveränderten Test mit externem Bytecode-Cache aufgelöst; vollständige Wiederholung scheiterte danach am Canonical-Pin-Check wegen Framework-Root des ursprünglichen Submoduls | `c12/framework-check/quick-check.log` |
+- `make check-active-inventory`
+- `make check-documentation`
+- `make check-connector-config-reference`
+- `make check-bilingual-docs`
+- `make check-apache-autotools-bootstrap`
+- `make check-native-engine-body-inspection`
+- `make build-apache`
+- `make check-config-apache`
+- `make start-smoke-apache`
+- `make smoke-apache`
+- `make -k`
+- `make quick-check`
 
 ## Sicherheitsauswirkung
 
-Diese Änderung liefert ausdrückliche adversariale Precommit- und Terminalbyte-Fixtures für die separate Parent-Korrektur und erhält die Transaktionsidentität bei der Projektion von Apache-Ereignissen. Die ursprünglichen H1-/H2-ErrorDocument-Hostregressionen bestanden auf dem früheren Kandidaten ohne Änderung ihrer Ablehnungskriterien. Der H1-c4-Lifecycle auf sauberem Paar bestand 21/21; seine separaten Identitätsgates scheiterten jedoch und erfordern nach der Collector-Korrektur einen vollständigen neuen Lauf. H2-SDK-Append-Fehler und die Abnahme auf finalem Head und integriertem Master bleiben offen. Kein Validator und kein Ablehnungskriterium wurde abgeschwächt.
+Die Änderung liefert explizite adversariale Precommit- und Terminalbyte-Fixtures für die getrennte Parent-Korrektur und erhält die Transaktionsidentität bei der Projektion von Apache-Ereignissen. Ursprüngliche H1/H2-ErrorDocument-Ablehnungskriterien und alle Identitätsgates bleiben erforderlich. Kein Validator oder Ablehnungskriterium wird gelockert.
 
 ## Dokumentation und Runtime-Evidenz
 
-Der Generator aktualisiert den englischen und deutschen Apache-Konfigurationsreferenztext gemeinsam. Dieser Bericht besitzt ein abgestimmtes englisches Gegenstück. Aktueller Apache-Build, Konfiguration, Start, Smoke 54/54, registrierte H2 15/15, H1-Config 5/5, fünf H1-Current-Modi, H1-SDK-Fehlerorakel, beide ErrorDocument-Regressionen, Autotools und Native-Engine-Body 17/17 bestanden auf Parent `2547a4f5` / Framework `de557e2a`. Der H2-ErrorDocument-Trace zeigt Stream 1 mit 403 und Stream 3 mit 200 auf derselben Verbindung. Auf dem sauberen Paar Parent `b066d58e` / Framework `cce82792` endete H1 c4 mit 21/21 PASS; die separaten Gates für First-Byte, No-Buffer, Event-Privacy und Promotion deckten jedoch die fehlende Event-Laufidentität auf. Nach der Collector-Korrektur müssen der vollständige H1-Lauf und alle ursprünglichen Gates auf dem finalen Head bestehen. H2-SDK-Fehlergruppe, vollständige Suiten und unabhängiger Audit bleiben offen. Ein späterer Head und der integrierte Master brauchen passende Nachweise.
+Der Generator hält die Apache-Konfigurationsreferenzen in beiden Sprachen zusammen. Dieses Record-Paar dokumentiert den Framework-Vertrag. H1/H2-ErrorDocument, SDK-Fehler, Ereignisidentität und alle ursprünglichen Gates behalten ihre getrennten Akzeptanzbedingungen. Tatsächliche Build-, Host-, CI- und Cloudresultate werden außerhalb des Repositories an ihren Quellrevisionen geführt. Dieses Dokument behauptet keine Lieferung, Integration oder aktuelle Hostabnahme.
 
 ## Nicht ausgeführte Prüfungen
 
 Die Validierung läuft. Der Koordinator muss den vollständigen H1-Lifecycle und alle ursprünglichen Gates auf der Collector-Korrektur wiederholen, das gesamte Framework-`quick-check` mit ausdrücklich ausgewähltem Framework-Root erneut ausführen, die Parent-Vollsuiten und H2-SDK-Fehlergruppe abschließen, die drei pinabhängigen Tests nach dedizierter Pin-Integration ausführen und den unabhängigen Schlussaudit abschließen. CI und eine abgeschlossene SonarQube-Cloud-Analyse mit null neuen PR-Issues und grünem Quality Gate müssen den ausgelieferten Head belegen. Merge und Abnahme des integrierten Masters stehen aus.
 
 ## Einschränkungen und Restrisiko
-
-Statische Wiring-Prüfungen belegen Fixture-Struktur und Quellverträge, nicht das tatsächliche HTTP/2-Transportverhalten oder die Byteunterdrückung. Die früheren Native-Engine-Fehler bleiben als Diagnosehistorie erhalten; die korrigierten Fixtures haben die vollständige Wiederholung mit 17 Tests bestanden. Ein erfolgreicher Build allein belegt keine Konfigurations-, Traffic- oder Lifecycle-Abnahme. Dieser Bericht behauptet weder Auslieferung, Merge, finale Hostabnahme noch ein Cloud-Qualitätsergebnis.
+Statische Wiring-Prüfungen belegen Fixture-Struktur und Quellverträge, nicht das tatsächliche HTTP/2-Transportverhalten oder die Byteunterdrückung. Die früheren Native-Engine-Fehler bleiben als Diagnosehistorie erhalten; Ein erfolgreicher Build allein belegt keine Konfigurations-, Traffic- oder Lifecycle-Abnahme. Dieser Bericht behauptet weder Auslieferung, Merge, finale Hostabnahme noch ein Cloud-Qualitätsergebnis.
 
 ## Finaler Diff- und Review-Status
 
-Der Koordinator hat die abgegrenzten Arbeitsbaumänderungen geprüft und vor dem Hinzufügen dieses Berichts erfolgreiche Whitespace-Prüfungen beobachtet. Framework-PR #256 steht remote noch auf `de557e2a`; der lokal committete Head `cce82792` enthält die offizielle Entfernung zweier veralteter F401-Baseline-Einträge und die vorherige Change-Record-Aktualisierung. Die neue Collector-Identitätskorrektur und diese Berichtsaktualisierung benötigen Commit und Review. Lokale Baseline-Prüfungen meldeten keine neuen Einträge. CI und SonarQube Cloud müssen für den finalen PR-Head erneut abgeschlossen werden. Dieses Berichtspaar wird für Secrets-Scan, finalen Diff-Review und weitere Validierungsnachweise zurückgegeben; Integration ist noch offen.
+Die Collector-Identitätskorrektur, die offizielle Entfernung veralteter F401-Baseline-Einträge und die Dokumentation bleiben getrennte Quelländerungen. Finaler Diff-Review, Secrets-Prüfung sowie CI-/Cloud- und Hostnachweise gehören zur jeweiligen Übergabe. Aufgezeichnete Prüfresultate werden extern geführt; Integration wird hier nicht behauptet.

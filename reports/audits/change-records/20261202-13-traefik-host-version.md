@@ -37,7 +37,7 @@ Use the existing staged-host resolver for both generic and full-lifecycle Traefi
 
 ## Commands and results
 
-Focused Framework-owned Python unittest run: 21 tests passed (exit 0). The expanded regression failed four full-lifecycle assertions against old source (exit 1). Exact validation and metadata/documentation checks are retained in external `t07-resume-20261202/host-version-fix/plan.md`.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 

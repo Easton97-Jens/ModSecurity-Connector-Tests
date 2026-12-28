@@ -80,26 +80,11 @@ memory with `open_memstream` and writes no file.
 
 ## Commands and results
 
-Run ID `claude-pr454-review-20261120`. Evidence paths are relative to that
-run's task-owned directory outside the checkout.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| `update-inventory-bindings.py --check`, before repair | 1 | `SOURCE_DIGEST_DRIFT` for the `.inc` and `source-map.json` only, with both Connector revisions | claude-pr454-review-20261120 |
-| `update-inventory-bindings.py --apply`, then `--check` | 0 / 0 | `INVENTORY_BINDINGS_UPDATED`, `INVENTORY_BINDINGS_VERIFIED`; structural comparison: exactly 2 changed hash fields | claude-pr454-review-20261120 |
-| `update-test-archive.py`, then `update-test-archive.py --check` | 0 / 0 | Archive regenerated; check matches | claude-pr454-review-20261120 |
-| `python3 -P -m modsecurity_test_framework.connector ... --check` | 0 | `active_case_count` 100 | claude-pr454-review-20261120 |
-| `make framework-go-test GO_TEST_MODULE=connectors/envoy/ext_proc` (default inventory) | 0 | 2 of 2 selected cases passed | `logs/default-go-test-2.log` |
-| `ON_DEMAND_TESTS=1 python3 -m unittest` of `test_inventory_bindings_maintenance` and two `ActiveTestInventoryTests` | 0 | 8 tests passed, 0 skipped | claude-pr454-review-20261120 |
-| `ON_DEMAND_TESTS=1 GOFLAGS='-tags=libmodsecurity -v' make framework-go-test GO_TEST_MODULE=connectors/envoy/ext_proc` against the fixed Connector | 0 | 8 packages ok; 20 new tests pass, 0 skipped | `out-after2/go-test.log` |
-| Same with `-race` | 0 | 8 packages ok; 0 data races; 20 new tests pass | `out-after-race/go-test.log` |
-| Same overlay without `entry_wait_bounds_test.go` against Connector `a79f78f3e5f9a612d854e3924cf2a7e43eb47ab7` | 1 | Expected failures only: 2 unbounded direct cleanups, stalled `Sweep`, claim waiting beyond 2 s; all other tests pass | `out-before-prhead2/go-test.log` |
-| Same overlay without the three coordinator files against Connector `b79c3d93efbb8330f121caf8fb7c1a7874195e57` | 1 | Expected failures only: held claim, unbounded response work, 8 invalid redirects returned 302, fake and real-engine disconnect faulted the coordinator; controls pass | `out-before-base/go-test.log` |
-| `ON_DEMAND_TESTS=1 make -C connectors/haproxy self-test-spoa-runtime` with this Framework, Connector `b79c3d93…` | 2 | New case reports `rule_id=0 did not serialize as ""` | `out-haproxy-before2/` |
-| Same against the fixed Connector | 2 | New case passes; a later, unchanged protocol self-test fails silently | `out-haproxy-after2/` |
-| Same with the unmodified Framework `95f22893…` against both Connector revisions | 2 / 2 | Same silent protocol self-test failure: pre-existing, independent of this change | `out-haproxy-pristine-*/` |
-| `gofmt -l` on the new Go files | 0 | No output | claude-pr454-review-20261120 |
-| `make check-change-records`, `check-doc-links`, `check-bilingual-docs`, `check-repository-path-references` | 0 | All passed (the path check first rejected a local path in this record, then passed) | claude-pr454-review-20261120 |
+- `python3 -P -m modsecurity_test_framework.connector ... --check`
+- `make framework-go-test GO_TEST_MODULE=connectors/envoy/ext_proc`
+- `make check-change-records`
 
 ## Security impact
 
@@ -127,10 +112,6 @@ process was started, so no host runtime evidence is claimed.
 
 ## Limitations and residual risk
 
-- The HAProxy native self-test target exits non-zero in this environment
-  because of a pre-existing, silent protocol self-test failure; the new case
-  is observed only through its own message before the fix and its absence
-  after it.
 - A native call that never returns cannot be produced with the real engine;
   that bound is covered by test doubles that model `commonRuntimeTransaction.Close`.
 - **Specialist Go prerequisite.** `cleanup_bounds_test.go` uses

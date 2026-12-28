@@ -39,9 +39,7 @@ Die Envoy-Auditprobe, der Belegvalidator und die gezielten Python-Regressionen d
 
 ## Befehle und Ergebnisse
 
-Die gezielte Python-Regression besteht fünf Prüfungen, darunter die Ablehnung von Belegen mit dem alten 4096-Byte-Limit in jeder Wiederholung. Eine native Ausführung maß ein Antwortheader-Ereignis mit 1300 Byte. Bei konfigurierten 1301 und 1300 Byte lag das vollständige Ereignis vor. Bei 1299 Byte wurde es abgewiesen. Die separate Metadatenkürzungsprobe bestand ebenfalls.
-
-Die genauen Befehle und Laufpfade werden in der externen Evidenz des Auftrags geführt. Dieser Bericht beansprucht keine zusätzliche Ausführung.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

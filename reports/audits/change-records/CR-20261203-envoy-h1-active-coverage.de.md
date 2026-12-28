@@ -12,7 +12,7 @@
 
 ## Motivation und Problemstellung
 
-Der vollständige Envoy-Lifecycle wählte 80 Fälle aus. Der letzte finalisierte Bericht enthielt 26 bestandene und 54 nicht ausgeführte Fälle. Der H1-Runner erfasste bereits einige passende Client- und Engine-Beobachtungen. Für drei P1-Verhalten fehlten aktive Proben.
+Der Envoy-Lifecycle deklariert 80 Fälle. Der H1-Runner benötigt aktive Proben für die drei P1-Verhalten und eine strenge Zuordnung von Client- und Engine-Beobachtungen zu ihren ursprünglichen Fällen. Ein Fallkatalog oder vorhandener Runner begründet keine vollständige Ausführung oder Abnahme.
 
 ## Betroffene Komponenten und Sicherheitsgrenzen
 
@@ -36,19 +36,7 @@ Der Envoy-H1-Shellrunner und sein Client, der No-CRS-Collector und der Finalizer
 
 ## Befehle und Ergebnisse
 
-Die gezielten Python-Prüfungen waren erfolgreich. 85 Tests wurden gemeldet, davon drei übersprungen. Nativer Build und H1-Hostlauf bestanden. Der Collector verifizierte 15 Fälle. Die Normalisierung und Aliasauflösung über diese Evidenz ergab 34 bestandene Zeilen der unveränderten 80er-Auswahl, einschließlich aller vorher bestandenen Zeilen. Fünf direkte H2-Läufe auf dem sauberen gepinnten Paar bestanden separat.
-
-### Konflikt- und Sonar-Nacharbeit
-
-Die Nacharbeit übernimmt master `5963900cf3a89c66253dc7c9a79e6f6cbd7be70a` in den ursprünglichen PR-Head `21e8fd9133f1fe6763d80512579739ba54ac4b8f`. Der Collector erhält die einmal berechnete Event-Evidenz des Masters für HAProxy-Safe-Wiederverwendung und Envoy-Outcome-Fälle. Die Quellpoolvereinigung bewahrt die Receipt-Bindung des Masters und alle Envoy-Verweise: 536 Bindungen bei unveränderter Auswahl von 80 Ausführungen/100 Fällen. Die kanonischen Generatoren aktualisieren Inventardigests und Spezialistenarchiv. Die ungenutzte `listen`-Bindung im Strict-H1-Helper wird für Sonar `python:S1481` zu `_`; das Verhalten bleibt gleich.
-
-Mit Framework-Python 3.15.2 bestanden vor der anschließenden NGINX-Writer-Integration 16 gezielte Tests: sieben Envoy-/Normalisierungsprüfungen, sechs HAProxy-Safe-Event-Wiederverwendungsprüfungen, zwei Receipt-Collector-Prüfungen und ein kanonischer Receipt-/Finalizer-/Writer-Roundtrip. Dies sind lokale Vertragstests, keine neue native Hostqualifizierung.
-
-### Integration der gemergten PR227- und PR228-Änderungen
-
-Der tatsächliche Master-Tree `e6f5ebc27df7c6582ec47ed3dbc638a27e15fcaa` wurde auf Gleichheit mit dem bei der lokalen Vorbereitung verwendeten PR228-Kandidaten geprüft; die Veröffentlichung bindet den oben genannten tatsächlichen Master-Commit als Integrationselternteil. Bei dieser zusätzlichen Integration war nur das generierte Spezialistenarchiv konfliktbehaftet. Seine kanonische Regeneration erhält die exakte Vereinigung der 722 enthaltenen Quellpfade, 95 nativen Quellpfade und Testdefinitionen beider Eltern. Das Inventar bleibt bytegleich mit 536 Bindungen, 80 Ausführungen und 100 Fällen. Collector und Strict-H1-Sonar-Korrektur bleiben bytegleich zum zuvor geprüften PR229-Kandidaten; der gemeinsame Writer entspricht exakt master.
-
-Sechs gezielte Integrationstests des gemeinsamen Writers bestanden mit Python 3.15.2: der kanonische HAProxy-Receipt-/Finalizer-/Writer-Roundtrip und fünf Projektionsprüfungen für explizite Evidenz mit PASS, unvollständiger Evidenz, BLOCKED und FAIL. Inventar-, Archiv-, Framework-Vertragskatalog-, Dokumentations- und Diff-Prüfungen bestanden. Bereits geprüfte unveränderte Envoy- und Collector-Pfade wurden nicht erneut getestet. Eine frische SonarQube-Cloud-Analyse des veröffentlichten Heads mit null Befunden und feste Repository-Vorgaben sind Merge-Voraussetzungen; gemäß ausdrücklicher Nutzeranweisung muss übrige CI nach frischem Sonar 0 nicht erneut abgewartet werden, sichtbare Fehler bleiben jedoch Blocker. RTK und lokales Sonar entfallen gemäß ausdrücklicher Ausnahme für diese Aufgabe. Parent-Produktcode, dessen Framework-Gitlink und MRTS bleiben unverändert.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 
@@ -68,11 +56,11 @@ Die privaten H1-Lifecycle-Proben führen einen Einzelrequest mit anschließendem
 
 ## Nicht ausgeführte Prüfungen
 
-Der kanonische Zielaufruf erreichte den Host und schrieb einen Endbericht mit 34 bestandenen und 46 nicht ausgeführten ausgewählten Fällen. Die Gesamtvalidierung stoppte an der Provenienzprüfung des geänderten Framework-Arbeitsbaums. Für die Abnahme fehlen ein sauberer Kandidat und die vollständige Abdeckung.
+Kanonische Abnahme verlangt saubere exakte Quellen, unveränderte Provenienzprüfung und vollständige Abdeckung der ausgewählten Originalfälle. Tatsächliche Aufrufe, Endberichte und Ausführungsresultate werden außerhalb des Repositories geführt.
 
 ## Einschränkungen und Restrisiko
 
-46 ausgewählte Fälle haben im lokalen H1-Vergleich weiterhin keinen PASS. H2-Evidenz liegt gesondert vor und benötigt die Anbindung an die kanonische Auswertung. Der ausgewählte P4-Vertrag `minimal` braucht eine fachliche Klärung, da Envoy Off, Safe und Strict zulässt.
+H1- und H2-Nachweise bleiben getrennt, bis sie in die kanonische Auswertung eingebunden sind. Der ausgewählte P4-Vertrag `minimal` benötigt seine ursprüngliche fachliche Klärung, da Envoy Off, Safe und Strict zulässt. Aus Quell- oder Unitprüfungen wird keine neue Profilfreigabe abgeleitet.
 
 ## Finaler Diff- und Review-Status
 
