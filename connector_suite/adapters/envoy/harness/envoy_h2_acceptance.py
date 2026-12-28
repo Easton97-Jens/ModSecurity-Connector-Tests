@@ -501,11 +501,17 @@ def prepare_tls(root):
     return cert, key
 
 
+def fixture_tls_context(cert, key):
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    context.load_cert_chain(cert, key)
+    return context
+
+
 def start_fixture(state, cert, key, root):
     state.fixture = Fixture(("127.0.0.1", 0), root / "upstream.jsonl")
     state.ports.append(state.fixture.server_port)
-    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    context.load_cert_chain(cert, key)
+    context = fixture_tls_context(cert, key)
     state.fixture.socket = context.wrap_socket(state.fixture.socket, server_side=True)
     state.thread = threading.Thread(target=state.fixture.serve_forever, daemon=True)
     state.thread.start()

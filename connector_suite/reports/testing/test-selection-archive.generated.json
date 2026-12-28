@@ -17218,7 +17218,7 @@
         "modsecurity_test_framework.selftests.security_regression.test_tls_protocol_floor.TLSProtocolFloorTests.test_native_client_copy_keeps_a_standalone_verified_context"
       ],
       "source": "framework/tests/security_regression/test_tls_protocol_floor.py",
-      "source_sha256": "be9558558df77370d9aa8f74a84586624144f5544fb031caee4832ce8da08040"
+      "source_sha256": "ab56b877fbf1dcb65ca008b072bc9e74156d9646de6dd55544e30cc54ce92560"
     },
     {
       "contains_selected_definitions": [],

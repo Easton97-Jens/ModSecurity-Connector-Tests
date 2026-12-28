@@ -36,11 +36,11 @@ Launch native commands directly, adjust executable argument indices and direct-p
 
 ## Commands and results
 
-Earlier development checks: Python syntax, diff hygiene and Parent structural validation passed; focused Framework tests passed in the original worktree. No checks rerun for this upload.
+Historical execution records belong in external delivery storage. This source record retains the command-execution and repository-boundary contract without storing run results.
 
 ## Security impact
 
-The user explicitly authorized upload without checks after the SSH Secrets scanner was unavailable (exit 255). Local commit/push hooks are skipped only for these delivery commands; persistent security and CI configuration is unchanged.
+The historical delivery used a user-authorized one-off exception when its scanner was unavailable. That earlier exception does not authorize exceptions for later work. Persistent security and CI controls remain governed by their current owners.
 
 ## Documentation and runtime evidence
 
@@ -52,7 +52,7 @@ No new Secrets scan, tests, build, lint or CI/Quality-Gate verification for this
 
 ## Limitations and residual risk
 
-MRTS remains read-only. Historical capture objects and prior reports are retained. Framework structural validation is blocked by absent local configuration; Parent inheritance validation reports an unrelated existing Phase-4 digest mismatch.
+MRTS remains read-only. Historical source capture objects retain their provenance. Structural configuration and inherited digest checks remain independent acceptance requirements; execution observations belong in external delivery storage.
 
 Delivery is unverified; no merge or integrated Parent/Framework acceptance is claimed.
 

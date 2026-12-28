@@ -36,11 +36,11 @@ Native Befehle direkt starten, Argumentindizes und PID-Erwartungen für direkte 
 
 ## Befehle und Ergebnisse
 
-Frühere Entwicklungsprüfungen: Python-Syntax, Diff-Hygiene und Parent-Strukturprüfung bestanden; gezielte Framework-Tests im ursprünglichen Worktree bestanden. Für diesen Upload keine Prüfungen wiederholt.
+Historische Ausführungsbelege gehören in den externen Lieferspeicher. Dieser Quellnachweis erhält den Befehlsausführungs- und Repository-Grenzvertrag ohne gespeicherte Laufergebnisse.
 
 ## Sicherheitsauswirkung
 
-Der Nutzer hat den Upload ausdrücklich ohne Prüfungen autorisiert, nachdem der SSH-Secrets-Scanner nicht erreichbar war (Exit 255). Lokale Commit-/Push-Hooks werden nur für diese Lieferbefehle ausgelassen; dauerhafte Sicherheits- und CI-Konfiguration bleibt unverändert.
+Die historische Lieferung nutzte bei nicht verfügbarem Scanner eine vom Nutzer freigegebene einmalige Ausnahme. Diese frühere Ausnahme autorisiert keine Ausnahmen für spätere Arbeit. Dauerhafte Sicherheits- und CI-Kontrollen unterliegen ihren aktuellen Ownern.
 
 ## Dokumentation und Runtime-Evidenz
 
@@ -52,7 +52,7 @@ Für diesen Upload keine neue Secrets-Prüfung, Tests, Builds, Lint- oder CI-/Qu
 
 ## Einschränkungen und Restrisiko
 
-MRTS bleibt schreibgeschützt. Historische Capture-Objekte und frühere Berichte bleiben erhalten. Die Framework-Strukturprüfung ist durch fehlende lokale Konfiguration blockiert; die Parent-Vererbungsprüfung meldet eine bestehende sachfremde Phase-4-Digest-Abweichung.
+MRTS bleibt schreibgeschützt. Historische Quell-Capture-Objekte behalten ihre Herkunftsbindung. Strukturkonfiguration und geerbte Digestprüfungen bleiben unabhängige Abnahmeanforderungen; Ausführungsbeobachtungen gehören in den externen Lieferspeicher.
 
 Die Lieferung ist ungeprüft; weder Merge noch integrierte Parent-/Framework-Abnahme werden behauptet.
 
