@@ -49,9 +49,14 @@ from common_canonical_pins import canonical_action, load_canonical_ci_pins
 
 def _workflow_contract():
     from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
+
     return trusted_workflow_contract(
-        "sonarqube.yml", "contracts/private-diagnostics.py",
-        "2ec098ab2af477400c3d333659c751052c8bcb53eb99e91f468940da58f6a368", job_id="sonarqube", step_id="support-payload")
+        "sonarqube.yml",
+        "contracts/private-diagnostics.py",
+        "ffbb8b6376c3ac283f789149d91f39b9272111cc4d5b247d407dec8cd971c773",
+        job_id="sonarqube",
+        step_id="support-payload",
+    )
 
 
 class UpdateError(RuntimeError):
@@ -117,6 +122,7 @@ ALLOWED_UPDATE_PATHS = frozenset(
 INTEGRATION_READONLY_INPUT_PATHS = frozenset(
     {
         ".github/workflows/sonar-trusted-runtime.yml",
+        ".github/workflows/sonar-trusted-runtime-v2.yml",
         ".github/actions/connector-ci/ci-findings-regressions/nginx-b09-regression/action.yml",
         ".github/actions/connector-ci/open-connectors-smoke/open-connectors-smoke/action.yml",
         ".github/actions/connector-ci/quick-framework-check/quick-check/action.yml",
@@ -147,6 +153,7 @@ INTEGRATION_READONLY_INPUT_PATHS = frozenset(
 )
 PROPOSED_READONLY_WORKFLOW_INPUT_PATHS = (
     ".github/workflows/sonar-trusted-runtime.yml",
+    ".github/workflows/sonar-trusted-runtime-v2.yml",
 )
 PROPOSED_PACKAGE_INPUT_PATHS = (
     "modsecurity_test_framework/__init__.py",
@@ -905,11 +912,16 @@ def selected_release_asset(
 def _reviewed_runtime_setup_node(record: dict[str, Any]) -> dict[str, str]:
     """Freeze the YAML-owned runtime Action role before public release resolution."""
     role = _workflow_contract().immutable_runtime_action_pins()["SETUP_NODE"]
-    repository = canonical_action(load_canonical_ci_pins(framework_root()), "SETUP_NODE")
+    repository = canonical_action(
+        load_canonical_ci_pins(framework_root()), "SETUP_NODE"
+    )
     expected = {field: role[field] for field in ACTION_MUTABLE_FIELDS}
-    if (repository != role["repository"]
-            or any(record.get(field) != value for field,value in expected.items())):
-        raise UpdateError("setup-node baseline differs from the frozen workflow runtime tuple")
+    if repository != role["repository"] or any(
+        record.get(field) != value for field, value in expected.items()
+    ):
+        raise UpdateError(
+            "setup-node baseline differs from the frozen workflow runtime tuple"
+        )
     return expected
 
 
@@ -1233,10 +1245,16 @@ def validate_candidate_shape(
 def validate_changed_record(
     group: str, name: str, baseline: dict[str, Any], changes: dict[str, str]
 ) -> None:
-    if group == "actions" and name == canonical_action(load_canonical_ci_pins(framework_root()), "SETUP_NODE"):
+    if group == "actions" and name == canonical_action(
+        load_canonical_ci_pins(framework_root()), "SETUP_NODE"
+    ):
         expected = _reviewed_runtime_setup_node(baseline)
-        if any(changes.get(field) != expected[field] for field in ACTION_MUTABLE_FIELDS):
-            raise UpdateError("frozen runtime setup-node tuple requires explicit workflow contract review")
+        if any(
+            changes.get(field) != expected[field] for field in ACTION_MUTABLE_FIELDS
+        ):
+            raise UpdateError(
+                "frozen runtime setup-node tuple requires explicit workflow contract review"
+            )
         return
     identity = release_identity(baseline, name, require_name_match=group == "actions")
     if group == "tools":
@@ -1353,12 +1371,17 @@ def run_proposed_python(
     if root != proposed_root:
         raise UpdateError("proposed interpreter root must be canonical")
     source_root = framework_root()
-    for relative_text in (*PROPOSED_PACKAGE_INPUT_PATHS, *PROPOSED_READONLY_WORKFLOW_INPUT_PATHS):
+    for relative_text in (
+        *PROPOSED_PACKAGE_INPUT_PATHS,
+        *PROPOSED_READONLY_WORKFLOW_INPUT_PATHS,
+    ):
         relative = Path(relative_text)
         trusted = resolve_regular_file(source_root, relative)
         copied = resolve_regular_file(root, relative)
         if copied.read_bytes() != trusted.read_bytes():
-            raise UpdateError("proposed read-only package or workflow data differs from trusted inputs")
+            raise UpdateError(
+                "proposed read-only package or workflow data differs from trusted inputs"
+            )
     environment = os.environ.copy()
     environment.pop("PYTHONPATH", None)
     bootstrap = (

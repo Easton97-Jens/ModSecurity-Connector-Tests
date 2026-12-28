@@ -173,7 +173,7 @@ import sys
 
 from modsecurity_connector_ci.lib.generated_report_utils import (
     GENERATED_REPORTS, GENERATED_ROOT, runtime_report_root,
-    runtime_report_scope, runtime_report_sources,
+    runtime_report_scope, runtime_report_sources as runtime_report_sources,
 )
 
 

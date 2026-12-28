@@ -160,13 +160,25 @@ class CiSecurityContractTest(unittest.TestCase):
         unsafe_workflow = workflow.replace(
             "python-version-file: .python-version", "python-version-file: untrusted", 1
         )
-        self.assertTrue(any("every setup-python use" in error for error in
-                            CHECKER.setup_python_errors(Path("payload.yml"), unsafe_workflow)))
+        self.assertTrue(
+            any(
+                "every setup-python use" in error
+                for error in CHECKER.setup_python_errors(
+                    Path("payload.yml"), unsafe_workflow
+                )
+            )
+        )
         live_version = workflow.replace(
             "python-version-file: .python-version", "python-version: untrusted", 1
         )
-        self.assertTrue(any("never python-version" in error for error in
-                            CHECKER.setup_python_errors(Path("payload.yml"), live_version)))
+        self.assertTrue(
+            any(
+                "never python-version" in error
+                for error in CHECKER.setup_python_errors(
+                    Path("payload.yml"), live_version
+                )
+            )
+        )
 
         # A multiline uses/input value remains an actual workflow declaration.
         for style in ("|", ">"):
@@ -179,8 +191,14 @@ class CiSecurityContractTest(unittest.TestCase):
                 "          check-latest: false\n"
             )
             with self.subTest(multiline_uses=style):
-                self.assertTrue(any("every setup-python use" in error for error in
-                                    CHECKER.setup_python_errors(Path("multiline.yml"), multiline)))
+                self.assertTrue(
+                    any(
+                        "every setup-python use" in error
+                        for error in CHECKER.setup_python_errors(
+                            Path("multiline.yml"), multiline
+                        )
+                    )
+                )
             multiline_input = (
                 "name: multiline-input\non: push\njobs:\n  check:\n    steps:\n"
                 f"      - uses: {setup_python}" + "a" * 40 + "\n"
@@ -188,8 +206,14 @@ class CiSecurityContractTest(unittest.TestCase):
                 "            unreviewed-version-file\n          check-latest: false\n"
             )
             with self.subTest(multiline_input=style):
-                self.assertTrue(any("every setup-python use" in error for error in
-                                    CHECKER.setup_python_errors(Path("multiline-input.yml"), multiline_input)))
+                self.assertTrue(
+                    any(
+                        "every setup-python use" in error
+                        for error in CHECKER.setup_python_errors(
+                            Path("multiline-input.yml"), multiline_input
+                        )
+                    )
+                )
 
         long_untrusted_value = "untrusted" * 5_000
         untrusted_text = (
@@ -1980,48 +2004,192 @@ class PrivateSonarSourceRoleTest(unittest.TestCase):
         bootstrap_path = ROOT / ".github/workflows/sonar-trusted-runtime.yml"
         bootstrap_text = bootstrap_path.read_text(encoding="utf-8")
         bootstrap_data = CHECKER.yaml.safe_load(bootstrap_text)
-        self.assertEqual(CHECKER.pin_errors(bootstrap_path, bootstrap_text, self.actions), [])
-        self.assertEqual(CHECKER.parsed_action_lock_errors(bootstrap_path, bootstrap_data, self.actions), [])
-        self.assertEqual(CHECKER.parsed_action_lock_errors(
-            bootstrap_path, CHECKER.yaml.load(bootstrap_text, Loader=CHECKER.yaml.BaseLoader), self.actions), [])
-        self.assertEqual(CHECKER.workflow_contract_errors(bootstrap_path, bootstrap_text, bootstrap_data), [])
+        self.assertEqual(
+            CHECKER.pin_errors(bootstrap_path, bootstrap_text, self.actions), []
+        )
+        self.assertEqual(
+            CHECKER.parsed_action_lock_errors(
+                bootstrap_path, bootstrap_data, self.actions
+            ),
+            [],
+        )
+        self.assertEqual(
+            CHECKER.parsed_action_lock_errors(
+                bootstrap_path,
+                CHECKER.yaml.load(bootstrap_text, Loader=CHECKER.yaml.BaseLoader),
+                self.actions,
+            ),
+            [],
+        )
+        self.assertEqual(
+            CHECKER.workflow_contract_errors(
+                bootstrap_path, bootstrap_text, bootstrap_data
+            ),
+            [],
+        )
         with tempfile.TemporaryDirectory() as directory:
             selected = Path(directory)
             copied_path = selected / ".github/workflows/sonar-trusted-runtime.yml"
             copied_path.parent.mkdir(parents=True)
             copied_path.write_text(bootstrap_text, encoding="utf-8")
-            self.assertEqual(CHECKER.pin_errors(
-                copied_path, bootstrap_text, self.actions, workflow_root=selected), [])
-            self.assertEqual(CHECKER.parsed_action_lock_errors(
-                copied_path, bootstrap_data, self.actions, workflow_root=selected), [])
-            self.assertEqual(CHECKER.workflow_contract_errors(
-                copied_path, bootstrap_text, bootstrap_data), [])
+            self.assertEqual(
+                CHECKER.pin_errors(
+                    copied_path, bootstrap_text, self.actions, workflow_root=selected
+                ),
+                [],
+            )
+            self.assertEqual(
+                CHECKER.parsed_action_lock_errors(
+                    copied_path, bootstrap_data, self.actions, workflow_root=selected
+                ),
+                [],
+            )
+            self.assertEqual(
+                CHECKER.workflow_contract_errors(
+                    copied_path, bootstrap_text, bootstrap_data
+                ),
+                [],
+            )
             for wrong_root in (ROOT, selected / "other-root"):
                 with self.subTest(wrong_root=wrong_root):
-                    self.assertTrue(CHECKER.pin_errors(
-                        copied_path, bootstrap_text, self.actions, workflow_root=wrong_root))
-                    self.assertTrue(CHECKER.parsed_action_lock_errors(
-                        copied_path, bootstrap_data, self.actions, workflow_root=wrong_root))
+                    self.assertTrue(
+                        CHECKER.pin_errors(
+                            copied_path,
+                            bootstrap_text,
+                            self.actions,
+                            workflow_root=wrong_root,
+                        )
+                    )
+                    self.assertTrue(
+                        CHECKER.parsed_action_lock_errors(
+                            copied_path,
+                            bootstrap_data,
+                            self.actions,
+                            workflow_root=wrong_root,
+                        )
+                    )
+        # Current A5 data uses the same complete interpreted/raw/FD checks as passive A4.
+        current_path = ROOT / ".github/workflows/sonar-trusted-runtime-v2.yml"
+        current_text = current_path.read_text(encoding="utf-8")
+        current_data = CHECKER.yaml.safe_load(current_text)
+        self.assertEqual(
+            CHECKER.pin_errors(current_path, current_text, self.actions), []
+        )
+        self.assertEqual(
+            CHECKER.parsed_action_lock_errors(current_path, current_data, self.actions),
+            [],
+        )
+        self.assertEqual(
+            CHECKER.parsed_action_lock_errors(
+                current_path,
+                CHECKER.yaml.load(current_text, Loader=CHECKER.yaml.BaseLoader),
+                self.actions,
+            ),
+            [],
+        )
+        self.assertTrue(
+            CHECKER.pin_errors(current_path, current_text + "\n", self.actions)
+        )
+        self.assertTrue(
+            CHECKER.parsed_action_lock_errors(
+                ROOT / ".github/workflows/nested/sonar-trusted-runtime-v2.yml",
+                current_data,
+                self.actions,
+            )
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            selected = Path(directory)
+            copied = selected / ".github/workflows/sonar-trusted-runtime-v2.yml"
+            copied.parent.mkdir(parents=True)
+            copied.write_text(current_text, encoding="utf-8")
+            self.assertEqual(
+                CHECKER.pin_errors(
+                    copied, current_text, self.actions, workflow_root=selected
+                ),
+                [],
+            )
+            self.assertEqual(
+                CHECKER.parsed_action_lock_errors(
+                    copied, current_data, self.actions, workflow_root=selected
+                ),
+                [],
+            )
+            self.assertTrue(
+                CHECKER.pin_errors(
+                    copied, current_text, self.actions, workflow_root=ROOT
+                )
+            )
+            self.assertTrue(
+                CHECKER.parsed_action_lock_errors(
+                    copied, current_data, self.actions, workflow_root=ROOT
+                )
+            )
         from unittest.mock import patch
+
+        for relative in (
+            ".github/workflows/sonar-trusted-runtime.yml",
+            ".github/workflows/sonar-trusted-runtime-v2.yml",
+        ):
+            passive = ROOT / relative
+            passive_text = passive.read_text(encoding="utf-8")
+            with patch.object(
+                CHECKER,
+                "_workflow_contract",
+                side_effect=ValueError("unavailable reviewed source"),
+            ):
+                self.assertTrue(CHECKER.pin_errors(passive, passive_text, self.actions))
+                self.assertTrue(
+                    CHECKER.parsed_action_lock_errors(
+                        passive, CHECKER.yaml.safe_load(passive_text), self.actions
+                    )
+                )
+
         values = CHECKER.load_canonical_ci_pins(ROOT)
         for role in ("CHECKOUT", "SETUP_PYTHON"):
             altered = dict(values)
             altered["CI_ACTION_" + role + "_REPOSITORY"] = "unreviewed/provider"
-            with self.subTest(role=role), patch.object(CHECKER, "load_canonical_ci_pins", return_value=altered):
+            with (
+                self.subTest(role=role),
+                patch.object(CHECKER, "load_canonical_ci_pins", return_value=altered),
+            ):
                 self.assert_role_rejected(self.data)
 
     def test_source_role_rejects_wrong_path_job_fields_and_duplicates(self) -> None:
         bootstrap_path = ROOT / ".github/workflows/sonar-trusted-runtime.yml"
         bootstrap_text = bootstrap_path.read_text(encoding="utf-8")
         bootstrap_data = CHECKER.yaml.safe_load(bootstrap_text)
-        for wrong_path in (ROOT / ".github/workflows/nested/sonar-trusted-runtime.yml",
-                           ROOT / ".github/workflows/other-data.yml"):
-            self.assertTrue(CHECKER.pin_errors(wrong_path, bootstrap_text, self.actions))
-            self.assertTrue(CHECKER.parsed_action_lock_errors(wrong_path, bootstrap_data, self.actions))
-        self.assertTrue(CHECKER.pin_errors(
-            bootstrap_path, bootstrap_text + "\n# altered data bytes\n", self.actions))
-        for mode in ("run", "code-outside-literal", "extra-job", "environment", "permissions", "timeout", "duplicate-step",
-                     "trigger", "on-collision", "typed-key", "renamed-id"):
+        for wrong_path in (
+            ROOT / ".github/workflows/nested/sonar-trusted-runtime.yml",
+            ROOT / ".github/workflows/other-data.yml",
+        ):
+            self.assertTrue(
+                CHECKER.pin_errors(wrong_path, bootstrap_text, self.actions)
+            )
+            self.assertTrue(
+                CHECKER.parsed_action_lock_errors(
+                    wrong_path, bootstrap_data, self.actions
+                )
+            )
+        self.assertTrue(
+            CHECKER.pin_errors(
+                bootstrap_path,
+                bootstrap_text + "\n# altered data bytes\n",
+                self.actions,
+            )
+        )
+        for mode in (
+            "run",
+            "code-outside-literal",
+            "extra-job",
+            "environment",
+            "permissions",
+            "timeout",
+            "duplicate-step",
+            "trigger",
+            "on-collision",
+            "typed-key",
+            "renamed-id",
+        ):
             with self.subTest(bootstrap_mutation=mode):
                 data = CHECKER.yaml.safe_load(CHECKER.yaml.safe_dump(bootstrap_data))
                 job = data["jobs"]["bootstrap"]
@@ -2050,23 +2218,35 @@ class PrivateSonarSourceRoleTest(unittest.TestCase):
                     step["id"] = "unreviewed-data"
                 text = CHECKER.yaml.safe_dump(data, sort_keys=False)
                 self.assertTrue(CHECKER.pin_errors(bootstrap_path, text, self.actions))
-                self.assertTrue(CHECKER.parsed_action_lock_errors(bootstrap_path, data, self.actions))
+                self.assertTrue(
+                    CHECKER.parsed_action_lock_errors(
+                        bootstrap_path, data, self.actions
+                    )
+                )
         with tempfile.TemporaryDirectory() as directory:
             selected = Path(directory)
             copied_path = selected / ".github/workflows/sonar-trusted-runtime.yml"
             copied_path.parent.mkdir(parents=True)
             copied_path.symlink_to(bootstrap_path)
-            self.assertTrue(CHECKER.pin_errors(
-                copied_path, bootstrap_text, self.actions, workflow_root=selected))
-            self.assertTrue(CHECKER.parsed_action_lock_errors(
-                copied_path, bootstrap_data, self.actions, workflow_root=selected))
-        for path in (ROOT / ".github/workflows/nested/sonarqube.yml",
-                     ROOT / ".github/workflows/other.yml"):
+            self.assertTrue(
+                CHECKER.pin_errors(
+                    copied_path, bootstrap_text, self.actions, workflow_root=selected
+                )
+            )
+            self.assertTrue(
+                CHECKER.parsed_action_lock_errors(
+                    copied_path, bootstrap_data, self.actions, workflow_root=selected
+                )
+            )
+        for path in (
+            ROOT / ".github/workflows/nested/sonarqube.yml",
+            ROOT / ".github/workflows/other.yml",
+        ):
             self.assert_role_rejected(self.data, path)
         copied = CHECKER.yaml.safe_load(CHECKER.yaml.safe_dump(self.data))
         copied["jobs"]["other"] = copied["jobs"].pop("sonarqube")
         self.assert_role_rejected(copied)
-        for field,value in (
+        for field, value in (
             ("uses", "./.github/actions/sonar-private"),
             ("run", "echo unreviewed"),
             ("INPUT_OWNER-MODE", "parent-cpp17"),
@@ -2078,18 +2258,24 @@ class PrivateSonarSourceRoleTest(unittest.TestCase):
             with self.subTest(scanner_field=field):
                 data = CHECKER.yaml.safe_load(CHECKER.yaml.safe_dump(self.data))
                 step = data["jobs"]["sonarqube"]["steps"][-1]
-                (step if field in ("uses", "run", "env") else step["env"])[field] = value
+                (step if field in ("uses", "run", "env") else step["env"])[field] = (
+                    value
+                )
                 self.assert_role_rejected(data)
-        for field,value in (("TRUSTED_BOOTSTRAP_COMMIT", "a" * 40),
-                            ("TRUSTED_BOOTSTRAP_WORKFLOW_SHA256", "a" * 64),
-                            ("TRUSTED_WRAPPER_MAIN_SHA256", "a" * 64),
-                            ("TRUSTED_WRAPPER_METADATA_SHA256", "a" * 64)):
+        for field, value in (
+            ("TRUSTED_BOOTSTRAP_COMMIT", "a" * 40),
+            ("TRUSTED_BOOTSTRAP_WORKFLOW_SHA256", "a" * 64),
+            ("TRUSTED_WRAPPER_MAIN_SHA256", "a" * 64),
+            ("TRUSTED_WRAPPER_METADATA_SHA256", "a" * 64),
+        ):
             with self.subTest(loader_field=field):
                 data = CHECKER.yaml.safe_load(CHECKER.yaml.safe_dump(self.data))
                 data["jobs"]["sonarqube"]["steps"][-2]["env"][field] = value
                 self.assert_role_rejected(data)
-        for field,value in (("uses", "unreviewed/node@" + "a" * 40),
-                            ("with", {"node-version": "26"})):
+        for field, value in (
+            ("uses", "unreviewed/node@" + "a" * 40),
+            ("with", {"node-version": "26"}),
+        ):
             with self.subTest(node_field=field):
                 data = CHECKER.yaml.safe_load(CHECKER.yaml.safe_dump(self.data))
                 data["jobs"]["sonarqube"]["steps"][-3][field] = value
@@ -2098,7 +2284,8 @@ class PrivateSonarSourceRoleTest(unittest.TestCase):
             with self.subTest(duplicate_step=index):
                 data = CHECKER.yaml.safe_load(CHECKER.yaml.safe_dump(self.data))
                 data["jobs"]["sonarqube"]["steps"].append(
-                    data["jobs"]["sonarqube"]["steps"][index].copy())
+                    data["jobs"]["sonarqube"]["steps"][index].copy()
+                )
                 self.assert_role_rejected(data)
             with self.subTest(missing_step=index):
                 data = CHECKER.yaml.safe_load(CHECKER.yaml.safe_dump(self.data))
@@ -2107,18 +2294,37 @@ class PrivateSonarSourceRoleTest(unittest.TestCase):
 
     def test_upstream_lock_and_generic_release_checks_remain_required(self) -> None:
         from unittest.mock import patch
+
         policy = CHECKER._workflow_contract()
         repository = policy.UPSTREAM.rsplit("@", 1)[0]
         record = policy.readonly_action_pins()[repository]
         self.assertEqual(
-            CHECKER.action_pin_errors(self.path, 1, policy.UPSTREAM, record["version"], self.actions), [])
-        for reference,comment in ((repository + "@" + "a" * 40, record["version"]),
-                                  (policy.UPSTREAM, "v0.0.0")):
-            self.assertTrue(CHECKER.action_pin_errors(self.path, 1, reference, comment, self.actions))
+            CHECKER.action_pin_errors(
+                self.path, 1, policy.UPSTREAM, record["version"], self.actions
+            ),
+            [],
+        )
+        for reference, comment in (
+            (repository + "@" + "a" * 40, record["version"]),
+            (policy.UPSTREAM, "v0.0.0"),
+        ):
+            self.assertTrue(
+                CHECKER.action_pin_errors(
+                    self.path, 1, reference, comment, self.actions
+                )
+            )
         changed = dict(self.actions)
         changed[repository] = {**record, "immutable_commit": "a" * 40}
-        self.assertTrue(CHECKER.action_pin_errors(self.path, 1, policy.UPSTREAM, record["version"], changed))
-        with patch.object(CHECKER, "_workflow_contract", side_effect=ValueError("unavailable reviewed source")):
+        self.assertTrue(
+            CHECKER.action_pin_errors(
+                self.path, 1, policy.UPSTREAM, record["version"], changed
+            )
+        )
+        with patch.object(
+            CHECKER,
+            "_workflow_contract",
+            side_effect=ValueError("unavailable reviewed source"),
+        ):
             self.assert_role_rejected(self.data)
         reference = CHECKER.CHECKOUT_ACTION + "@" + "a" * 40
         self.assertTrue(

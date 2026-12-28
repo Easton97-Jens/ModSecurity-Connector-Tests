@@ -1,4 +1,6 @@
 # Keep admitted source and generated binding bytes identical to their Git blobs.
+.github/workflows/sonar-trusted-runtime.yml text eol=lf
+.github/workflows/sonar-trusted-runtime-v2.yml text eol=lf
 connector_suite/modsecurity_connector_ci/lib/active_test_inventory.py text eol=lf
 connector_suite/modsecurity_connector_tests/test_active_test_inventory.py text eol=lf
 connector_suite/modsecurity_connector_tests/test_ci_security_workflows.py text eol=lf

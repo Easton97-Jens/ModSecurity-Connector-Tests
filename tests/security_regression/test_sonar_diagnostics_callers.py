@@ -10,7 +10,7 @@ from modsecurity_test_framework.workflow_payloads import trusted_workflow_contra
 
 _DIAGNOSTICS = trusted_workflow_contract(
     "sonarqube.yml", "contracts/private-diagnostics.py",
-    "2ec098ab2af477400c3d333659c751052c8bcb53eb99e91f468940da58f6a368", job_id="sonarqube", step_id="support-payload")
+    "ffbb8b6376c3ac283f789149d91f39b9272111cc4d5b247d407dec8cd971c773", job_id="sonarqube", step_id="support-payload")
 ACTION_PATH, COMMIT = _DIAGNOSTICS.ACTION_PATH, _DIAGNOSTICS.COMMIT
 PARENT_REFERENCES, PREVIOUS_COMMIT = _DIAGNOSTICS.PARENT_REFERENCES, _DIAGNOSTICS.PREVIOUS_COMMIT
 REFERENCE, UPSTREAM = _DIAGNOSTICS.REFERENCE, _DIAGNOSTICS.UPSTREAM
@@ -18,7 +18,7 @@ canonical_role, scanner_allowed, scanner_step = _DIAGNOSTICS.canonical_role, _DI
 validate_frozen_metadata = _DIAGNOSTICS.validate_frozen_metadata
 
 from modsecurity_test_framework.workflow_sources import (
-    WorkflowSourceError, expand_workflow_source, read_composite_action_source,
+    WorkflowSourceError, expand_workflow_source,
 )
 import yaml
 
@@ -93,9 +93,9 @@ class DiagnosticCallerTests(unittest.TestCase):
         payloads._payloads.cache_clear()
         with patch.object(payloads, "_canonical_workflow", wraps=payloads._canonical_workflow) as current_source:
             first = payloads.trusted_workflow_files(
-                "sonar-trusted-runtime.yml", job_id="bootstrap", step_id="trusted-wrapper")
+                "sonar-trusted-runtime-v2.yml", job_id="bootstrap", step_id="trusted-wrapper")
             second = payloads.trusted_workflow_files(
-                "sonar-trusted-runtime.yml", job_id="bootstrap", step_id="trusted-wrapper")
+                "sonar-trusted-runtime-v2.yml", job_id="bootstrap", step_id="trusted-wrapper")
             self.assertEqual(current_source.call_count, 2)
             self.assertIs(first, second)
             self.assertIsInstance(first, MappingProxyType)
@@ -105,13 +105,13 @@ class DiagnosticCallerTests(unittest.TestCase):
             before = payloads._payloads.cache_info().misses
             with self.assertRaises(payloads.WorkflowPayloadError):
                 payloads.trusted_workflow_files(
-                    "sonar-trusted-runtime.yml", job_id="bootstrap", step_id="unreviewed")
+                    "sonar-trusted-runtime-v2.yml", job_id="bootstrap", step_id="unreviewed")
             self.assertEqual(current_source.call_count, 3)
             self.assertEqual(payloads._payloads.cache_info().misses, before + 1)
             before = payloads._payloads.cache_info().misses
             with self.assertRaises(payloads.WorkflowPayloadError):
                 payloads.trusted_workflow_files(
-                    "sonar-trusted-runtime.yml", job_id="unreviewed", step_id="trusted-wrapper")
+                    "sonar-trusted-runtime-v2.yml", job_id="unreviewed", step_id="trusted-wrapper")
             self.assertEqual(current_source.call_count, 4)
             self.assertEqual(payloads._payloads.cache_info().misses, before + 1)
         original_text = (ROOT / ACTION_PATH).read_text(encoding="utf-8")
@@ -139,12 +139,12 @@ class DiagnosticCallerTests(unittest.TestCase):
         self.assertEqual(payloads._payloads.cache_info().currsize, 4)
         first_contract = payloads.trusted_workflow_contract(
             "sonarqube.yml", "contracts/private-diagnostics.py",
-            "2ec098ab2af477400c3d333659c751052c8bcb53eb99e91f468940da58f6a368", job_id="sonarqube", step_id="support-payload")
+            "ffbb8b6376c3ac283f789149d91f39b9272111cc4d5b247d407dec8cd971c773", job_id="sonarqube", step_id="support-payload")
         second_contract = payloads.trusted_workflow_contract(
             "sonarqube.yml", "contracts/private-diagnostics.py",
-            "2ec098ab2af477400c3d333659c751052c8bcb53eb99e91f468940da58f6a368", job_id="sonarqube", step_id="support-payload")
+            "ffbb8b6376c3ac283f789149d91f39b9272111cc4d5b247d407dec8cd971c773", job_id="sonarqube", step_id="support-payload")
         self.assertIsNot(first_contract, second_contract)
-        files=dict(trusted_workflow_files("sonar-trusted-runtime.yml",job_id="bootstrap",step_id="trusted-wrapper"))
+        files=dict(trusted_workflow_files("sonar-trusted-runtime-v2.yml",job_id="bootstrap",step_id="trusted-wrapper"))
         _DIAGNOSTICS.validate_frozen_runtime(files)
         for name in files:
             mutant=dict(files);mutant[name]+="\n"
@@ -161,10 +161,43 @@ class DiagnosticCallerTests(unittest.TestCase):
             role.unlink();role.symlink_to(ROOT/ACTION_PATH)
             with self.assertRaises((ValueError,OSError)):validate_frozen_metadata(root,ACTION_PATH,read)
 
+
+        # A4 survives only as an exact passive source; it is not the current runtime.
+        predecessor = _DIAGNOSTICS.PASSIVE_PREDECESSOR_PATH
+        previous = (ROOT / predecessor).read_bytes()
+        self.assertFalse(_DIAGNOSTICS.validate_bootstrap_source(previous.decode("utf-8")))
+        self.assertTrue(_DIAGNOSTICS.validate_passive_bootstrap_source(previous.decode("utf-8"), predecessor))
+        self.assertFalse(_DIAGNOSTICS.validate_passive_bootstrap_source(original_text, predecessor))
+        self.assertFalse(_DIAGNOSTICS.validate_passive_bootstrap_source(previous.decode("utf-8"), ACTION_PATH))
+        with tempfile.TemporaryDirectory() as temporary:
+            selected = Path(temporary)
+            historical = selected / predecessor
+            historical.parent.mkdir(parents=True)
+            historical.write_bytes(previous)
+            validate_frozen_metadata(selected, predecessor, read)
+            historical.write_bytes(previous + b"\n")
+            with self.assertRaises(ValueError):
+                validate_frozen_metadata(selected, predecessor, read)
+            historical.write_bytes(previous)
+            with self.assertRaises(ValueError):
+                validate_frozen_metadata(selected, predecessor.replace(".yml", ".yaml"), read)
+            with self.assertRaises(ValueError):
+                validate_frozen_metadata(selected, ".github/workflows/nested/sonar-trusted-runtime.yml", read)
+            historical.unlink()
+            historical.symlink_to(ROOT / predecessor)
+            with self.assertRaises((ValueError, OSError)):
+                validate_frozen_metadata(selected, predecessor, read)
+
     def test_parent_may_call_the_previous_reviewed_revision_during_the_transition(self):
-        # Keep this existing selector; no older new-origin bootstrap was approved.
-        self.assertIsNone(PREVIOUS_COMMIT)
+        # Keep this existing selector; A4 is a passive predecessor, never a current runtime role.
+        self.assertEqual(PREVIOUS_COMMIT, "a5e199705f6fb4753abddad0233335a3f50cf1a1")
         self.assertEqual(PARENT_REFERENCES,(REFERENCE,))
+        predecessor_reference = (_DIAGNOSTICS.REPOSITORY + "/" + _DIAGNOSTICS.PASSIVE_PREDECESSOR_PATH + "@" + PREVIOUS_COMMIT)
+        for owner in ("parent", "framework"):
+            with self.assertRaises(ValueError):
+                scanner_step(owner, reference=predecessor_reference)
+            with self.assertRaises(ValueError):
+                scanner_step(owner, reference=REFERENCE.rsplit("@", 1)[0] + "@" + PREVIOUS_COMMIT)
         for reference in (REFERENCE.rsplit("@",1)[0]+"@"+"b"*40,
                           REFERENCE.rsplit("@",1)[0]+"@main",
                           REFERENCE.replace("sonar-trusted-runtime","other-runtime"),
@@ -184,7 +217,7 @@ class DiagnosticCallerTests(unittest.TestCase):
                 for mutation in ("wrong-sha","wrong-path","wrong-profile","wrong-upstream","scope"):
                     mutant=deepcopy(document);sequence=mutant["jobs"]["analysis"]["steps"];target=sequence[-1]
                     if mutation=="wrong-sha":sequence[1]["env"]["TRUSTED_BOOTSTRAP_COMMIT"]="b"*40
-                    elif mutation=="wrong-path":sequence[1]["run"]=sequence[1]["run"].replace(".github/workflows/sonar-trusted-runtime.yml",".github/workflows/other.yml")
+                    elif mutation=="wrong-path":sequence[1]["run"]=sequence[1]["run"].replace(".github/workflows/sonar-trusted-runtime-v2.yml",".github/workflows/other.yml")
                     elif mutation=="wrong-profile":target["env"]["INPUT_OWNER-MODE"]="framework"
                     elif mutation=="wrong-upstream":target["env"]["INPUT_UPSTREAM-ACTION"]=UPSTREAM[:-40]+"b"*40
                     else:target["env"]["INPUT_ARGS"]+=" -Dsonar.sources=unrelated"

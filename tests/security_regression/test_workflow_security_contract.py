@@ -44,6 +44,37 @@ class WorkflowSecurityContractTests(unittest.TestCase):
     def test_framework_workflows_meet_full_contract(self) -> None:
         result = self.run_checker(ROOT / ".github/workflows")
         self.assertEqual(result.returncode, 0, result.stderr)
+        # Both exact passive records require the checker-selected Framework root.
+        import importlib.util
+        from unittest.mock import patch
+
+        spec = importlib.util.spec_from_file_location("passive_workflow_guard_test", CHECKER)
+        self.assertIsNotNone(spec)
+        self.assertIsNotNone(spec.loader)
+        checker = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(checker)
+        for relative in (".github/workflows/sonar-trusted-runtime.yml",
+                         ".github/workflows/sonar-trusted-runtime-v2.yml"):
+            original = ROOT / relative
+            text = original.read_text(encoding="utf-8")
+            with patch.object(Path, "cwd", return_value=ROOT):
+                document, errors = checker.load_workflow(original)
+                self.assertEqual(errors, [])
+                self.assertEqual(checker.validate_permissions(original, document), [])
+            with tempfile.TemporaryDirectory() as directory:
+                selected = Path(directory)
+                copied = selected / relative
+                copied.parent.mkdir(parents=True)
+                copied.write_text(text, encoding="utf-8")
+                # A valid copy cannot borrow the real checkout's authority.
+                self.assertTrue(checker.validate_permissions(copied, document))
+                with patch.object(Path, "cwd", return_value=selected):
+                    self.assertEqual(checker.validate_permissions(copied, document, repository_root=selected), [])
+                    self.assertTrue(checker.validate_permissions(copied, document, repository_root=ROOT))
+                    self.assertTrue(checker.validate_permissions(copied, document, repository_root=Path("relative")))
+                    self.assertTrue(checker.validate_permissions(copied.parent / "nested" / copied.name, document, repository_root=selected))
+                    copied.write_text(text + "\n", encoding="utf-8")
+                    self.assertTrue(checker.validate_permissions(copied, document, repository_root=selected))
 
     def test_safe_fixtures_meet_full_contract(self) -> None:
         for name in ("safe_read_only_pr", "safe_trusted_writer"):

@@ -94,7 +94,7 @@ def _workflow_contract():
     from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
     return trusted_workflow_contract(
         "sonarqube.yml", "contracts/private-diagnostics.py",
-        "2ec098ab2af477400c3d333659c751052c8bcb53eb99e91f468940da58f6a368", job_id="sonarqube", step_id="support-payload")
+        "ffbb8b6376c3ac283f789149d91f39b9272111cc4d5b247d407dec8cd971c773", job_id="sonarqube", step_id="support-payload")
 
 
 class PinError(RuntimeError):
@@ -719,8 +719,16 @@ def workflow_values(
                 integration["validate_source"](root, str(path.relative_to(root)), text)
             )
             continue
-        if path.name == "sonar-trusted-runtime.yml":
-            if not _workflow_contract().validate_bootstrap_source(text):
+        relative = path.relative_to(root).as_posix()
+        if relative in {".github/workflows/sonar-trusted-runtime.yml",
+                        ".github/workflows/sonar-trusted-runtime-v2.yml"}:
+            try:
+                policy = _workflow_contract()
+                policy.validate_frozen_metadata(
+                    root, relative,
+                    lambda selected_root, selected: (selected_root / selected).read_text(encoding="utf-8"),
+                )
+            except (OSError, ValueError, TypeError, UnicodeError):
                 errors.append(f"{path.relative_to(root)}: immutable runtime data source changed")
             continue
         if path.name == "sonarqube.yml":

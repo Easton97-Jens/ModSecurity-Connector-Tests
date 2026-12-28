@@ -17,7 +17,7 @@ import yaml
 from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
 _SONAR_POLICY = trusted_workflow_contract(
     "sonarqube.yml", "contracts/private-diagnostics.py",
-    "2ec098ab2af477400c3d333659c751052c8bcb53eb99e91f468940da58f6a368", job_id="sonarqube", step_id="support-payload")
+    "ffbb8b6376c3ac283f789149d91f39b9272111cc4d5b247d407dec8cd971c773", job_id="sonarqube", step_id="support-payload")
 SONAR_PARENT_REFERENCES = _SONAR_POLICY.PARENT_REFERENCES
 scanner_allowed = _SONAR_POLICY.scanner_allowed
 from modsecurity_test_framework.workflow_sources import (

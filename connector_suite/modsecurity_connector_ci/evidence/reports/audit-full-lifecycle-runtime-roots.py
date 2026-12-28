@@ -20,7 +20,7 @@ from typing import Any
 
 
 from modsecurity_connector_ci.lib.generated_report_utils import portable_path_reference
-from modsecurity_connector_ci.lib.report_path_safety import add_safe_roots, safe_existing_file, safe_path, write_text_file
+from modsecurity_connector_ci.lib.report_path_safety import add_safe_roots, safe_existing_file,  write_text_file
 
 
 CONNECTORS = ("apache", "nginx", "haproxy", "envoy", "traefik", "lighttpd")
@@ -304,8 +304,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-from modsecurity_connector_ci.lib.generated_report_utils import runtime_report_path, relative_report_path, runtime_report_root, runtime_report_sources
-from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint, runtime_output_root, runtime_output_path, runtime_input_roots, resolve_output_dir
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint, runtime_output_root, runtime_output_path
 
 
 @runtime_report_entrypoint

@@ -194,7 +194,10 @@ class WorkflowToolUpdaterTests(unittest.TestCase):
             "modsecurity_test_framework/__init__.py",
             "modsecurity_test_framework/workflow_payloads.py",
         )
-        workflow_paths = (".github/workflows/sonar-trusted-runtime.yml",)
+        workflow_paths = (
+            ".github/workflows/sonar-trusted-runtime.yml",
+            ".github/workflows/sonar-trusted-runtime-v2.yml",
+        )
         self.assertEqual(paths, UPDATER.PROPOSED_PACKAGE_INPUT_PATHS)
         self.assertEqual(workflow_paths, UPDATER.PROPOSED_READONLY_WORKFLOW_INPUT_PATHS)
         with tempfile.TemporaryDirectory() as directory:
@@ -321,14 +324,20 @@ class WorkflowToolUpdaterTests(unittest.TestCase):
         _path, lock, _digest = UPDATER.load_lock(ROOT)
         record = lock["actions"]["actions/checkout"]
         node = lock["actions"]["actions/setup-node"]
-        with patch.object(UPDATER, "latest_release") as frozen_release, patch.object(UPDATER, "release_tag_commit") as frozen_tag:
+        with (
+            patch.object(UPDATER, "latest_release") as frozen_release,
+            patch.object(UPDATER, "release_tag_commit") as frozen_tag,
+        ):
             self.assertIsNone(UPDATER.action_candidate("actions/setup-node", node))
             frozen_release.assert_not_called()
             frozen_tag.assert_not_called()
         for field in UPDATER.ACTION_MUTABLE_FIELDS:
             mutant = dict(node)
             mutant[field] = "unreviewed"
-            with self.subTest(frozen_baseline=field), self.assertRaises(UPDATER.UpdateError):
+            with (
+                self.subTest(frozen_baseline=field),
+                self.assertRaises(UPDATER.UpdateError),
+            ):
                 UPDATER.action_candidate("actions/setup-node", mutant)
         with (
             patch.object(
@@ -633,10 +642,21 @@ class WorkflowToolUpdaterTests(unittest.TestCase):
         node = lock["actions"]["actions/setup-node"]
         for field in UPDATER.ACTION_MUTABLE_FIELDS:
             changed = {key: node[key] for key in UPDATER.ACTION_MUTABLE_FIELDS}
-            changed[field] = "v9.9.9" if field == "version" else "b" * 40 if field == "immutable_commit" else "https://github.com/actions/setup-node/releases/tag/v9.9.9"
-            with self.subTest(frozen_change=field), patch.object(UPDATER, "release_identity") as lookup:
+            changed[field] = (
+                "v9.9.9"
+                if field == "version"
+                else "b" * 40
+                if field == "immutable_commit"
+                else "https://github.com/actions/setup-node/releases/tag/v9.9.9"
+            )
+            with (
+                self.subTest(frozen_change=field),
+                patch.object(UPDATER, "release_identity") as lookup,
+            ):
                 with self.assertRaisesRegex(UPDATER.UpdateError, "frozen runtime"):
-                    UPDATER.validate_changed_record("actions", "actions/setup-node", node, changed)
+                    UPDATER.validate_changed_record(
+                        "actions", "actions/setup-node", node, changed
+                    )
                 lookup.assert_not_called()
         candidate["actions"] = {"actions/checkout": valid}
         candidate["lock_sha256"] = "0" * 64

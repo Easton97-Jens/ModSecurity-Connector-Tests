@@ -24,7 +24,7 @@ from modsecurity_connector_ci.lib.generated_report_utils import (
     read_report_metadata,
     report_outputs_archived,
     report_path,
-    report_relpath,
+
     resolve_input_reference,
     sha256_file,
 )

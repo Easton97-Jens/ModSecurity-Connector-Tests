@@ -148,75 +148,91 @@ def load_yaml(path: Path) -> tuple[dict[str, Any] | None, list[str]]:
 def _mapping_node_value(node: Any, name: str) -> Any:
     if not isinstance(node, yaml.nodes.MappingNode):
         return None
-    return next((value for key,value in node.value
-                 if isinstance(key,yaml.nodes.ScalarNode) and key.value==name),None)
+    return next(
+        (
+            value
+            for key, value in node.value
+            if isinstance(key, yaml.nodes.ScalarNode) and key.value == name
+        ),
+        None,
+    )
 
 
 def _step_uses_nodes(document: Any):
     """Yield only real jobs.*.steps[*].uses fields, never scalar run data."""
-    jobs=_mapping_node_value(document,"jobs")
-    if not isinstance(jobs,yaml.nodes.MappingNode):
+    jobs = _mapping_node_value(document, "jobs")
+    if not isinstance(jobs, yaml.nodes.MappingNode):
         return
-    for _name,job in jobs.value:
-        steps=_mapping_node_value(job,"steps")
-        if not isinstance(steps,yaml.nodes.SequenceNode):
+    for _name, job in jobs.value:
+        steps = _mapping_node_value(job, "steps")
+        if not isinstance(steps, yaml.nodes.SequenceNode):
             continue
         for step in steps.value:
-            if not isinstance(step,yaml.nodes.MappingNode):
+            if not isinstance(step, yaml.nodes.MappingNode):
                 continue
-            for key,value in step.value:
-                if isinstance(key,yaml.nodes.ScalarNode) and key.value=="uses":
-                    yield key,value
+            for key, value in step.value:
+                if isinstance(key, yaml.nodes.ScalarNode) and key.value == "uses":
+                    yield key, value
 
 
 def _setup_declaration_matches(text: str, key: Any, value: Any) -> bool:
     """Bind the semantic scalar and its actual adjacent source comment."""
-    if not isinstance(value,yaml.nodes.ScalarNode):
+    if not isinstance(value, yaml.nodes.ScalarNode):
         return False
     # Aliased/anchored/tagged values must not borrow a declaration comment
     # from elsewhere. They were not admitted by the original literal guard.
     if value.start_mark.index < key.end_mark.index:
         return False
-    lines=text.splitlines()
-    start=value.start_mark
-    if start.line>=len(lines):
+    lines = text.splitlines()
+    start = value.start_mark
+    if start.line >= len(lines):
         return False
-    header=lines[start.line][start.column:]
-    if header.startswith(("&","!","*")):
+    header = lines[start.line][start.column :]
+    if header.startswith(("&", "!", "*")):
         return False
-    reference=value.value
-    if value.style in ("|",">"):
-        marker=re.fullmatch(r"[|>](?:[1-9][+-]?|[+-][1-9]?)?(?P<tail>[ \t]*(?:#.*)?)",header)
+    reference = value.value
+    if value.style in ("|", ">"):
+        marker = re.fullmatch(
+            r"[|>](?:[1-9][+-]?|[+-][1-9]?)?(?P<tail>[ \t]*(?:#.*)?)", header
+        )
         if marker is None:
             return False
-        tail=marker.group("tail")
-        reference=reference.rstrip("\n")
+        tail = marker.group("tail")
+        reference = reference.rstrip("\n")
     else:
-        end=value.end_mark
-        tail=lines[end.line][end.column:] if end.line<len(lines) else ""
-    if re.fullmatch(re.escape(SETUP_PYTHON_REFERENCE)+r"[0-9a-f]{40}",reference) is None:
+        end = value.end_mark
+        tail = lines[end.line][end.column :] if end.line < len(lines) else ""
+    if (
+        re.fullmatch(re.escape(SETUP_PYTHON_REFERENCE) + r"[0-9a-f]{40}", reference)
+        is None
+    ):
         return False
-    return SETUP_PYTHON_LINE.fullmatch("uses: "+reference+tail) is not None
+    return SETUP_PYTHON_LINE.fullmatch("uses: " + reference + tail) is not None
 
 
 def setup_reference_errors(path: Path, text: str) -> list[str]:
     if yaml is None:
-        return [f"{path}: blocked: PyYAML is required; install the reviewed Framework dependencies"]
+        return [
+            f"{path}: blocked: PyYAML is required; install the reviewed Framework dependencies"
+        ]
     try:
-        document=yaml.compose(text,Loader=UniqueKeySafeLoader)
+        document = yaml.compose(text, Loader=UniqueKeySafeLoader)
     except yaml.YAMLError as error:
         return [f"{path}: invalid workflow YAML: {error}"]
-    errors=[]
-    for key,value in _step_uses_nodes(document):
-        if not isinstance(value,yaml.nodes.ScalarNode):
-            errors.append(f"{path}:{key.start_mark.line+1}: uses must be one scalar Action reference")
+    errors = []
+    for key, value in _step_uses_nodes(document):
+        if not isinstance(value, yaml.nodes.ScalarNode):
+            errors.append(
+                f"{path}:{key.start_mark.line + 1}: uses must be one scalar Action reference"
+            )
             continue
         if SETUP_PYTHON_REFERENCE not in value.value:
             continue
-        if not _setup_declaration_matches(text,key,value):
+        if not _setup_declaration_matches(text, key, value):
             errors.append(
-                f"{path}:{key.start_mark.line+1}: setup-python must use a full lowercase SHA "
-                "and adjacent vX.Y.Z release comment")
+                f"{path}:{key.start_mark.line + 1}: setup-python must use a full lowercase SHA "
+                "and adjacent vX.Y.Z release comment"
+            )
     return errors
 
 
@@ -226,35 +242,43 @@ def hardcoded_version_errors(
     errors: list[str] = []
     if document is None:
         if yaml is None:
-            return [f"{path}: blocked: PyYAML is required; install the reviewed Framework dependencies"]
+            return [
+                f"{path}: blocked: PyYAML is required; install the reviewed Framework dependencies"
+            ]
         try:
-            parsed=yaml.load(text,Loader=UniqueKeySafeLoader)
+            parsed = yaml.load(text, Loader=UniqueKeySafeLoader)
         except yaml.YAMLError as error:
             return [f"{path}: invalid workflow YAML: {error}"]
-        document=parsed if isinstance(parsed,dict) else {}
-    jobs=document.get("jobs")
-    forbidden=False
-    if isinstance(jobs,dict):
+        document = parsed if isinstance(parsed, dict) else {}
+    jobs = document.get("jobs")
+    forbidden = False
+    if isinstance(jobs, dict):
         for job in jobs.values():
-            if not isinstance(job,dict):
+            if not isinstance(job, dict):
                 continue
             # Reusable-workflow inputs and actual Action inputs are declarations.
             # Strings in run bodies are data/commands, not with mappings.
-            options=job.get("with")
-            forbidden=forbidden or (isinstance(options,dict) and "python-version" in options)
-            steps=job.get("steps")
-            if isinstance(steps,list):
+            options = job.get("with")
+            forbidden = forbidden or (
+                isinstance(options, dict) and "python-version" in options
+            )
+            steps = job.get("steps")
+            if isinstance(steps, list):
                 for step in steps:
-                    options=step.get("with") if isinstance(step,dict) else None
-                    forbidden=forbidden or (isinstance(options,dict) and "python-version" in options)
+                    options = step.get("with") if isinstance(step, dict) else None
+                    forbidden = forbidden or (
+                        isinstance(options, dict) and "python-version" in options
+                    )
     if forbidden:
         errors.append(
-            f"{path}: python-version is forbidden; use {CANONICAL_VERSION_FILE} instead")
+            f"{path}: python-version is forbidden; use {CANONICAL_VERSION_FILE} instead"
+        )
     # Keep the existing conservative version rule over the COMPLETE text,
     # including every actual run body. No command/data version exemption.
     if HARDCODED_315.search(text):
         errors.append(
-            f"{path}: hard-coded CPython 3.15 patch values are forbidden in workflows")
+            f"{path}: hard-coded CPython 3.15 patch values are forbidden in workflows"
+        )
     return errors
 
 

@@ -48,7 +48,7 @@ WRITE_PERMISSION_VALUES = {"write", "admin", "write-all"}
 WORKFLOW_SUFFIXES = {".yaml", ".yml"}
 SONAR_WORKFLOW_FILENAME = "sonarqube.yml"
 DEFAULT_TOP_LEVEL_PERMISSIONS = {"contents": "read"}
-ZERO_PERMISSION_TOP_LEVEL_WORKFLOWS = frozenset({"check-python-version.yml", "sonar-trusted-runtime.yml"})
+ZERO_PERMISSION_TOP_LEVEL_WORKFLOWS = frozenset({"check-python-version.yml"})
 SECRET_REFERENCE_RE = re.compile(r"\bsecrets\s*[\[.]", re.IGNORECASE)
 GITHUB_TOKEN_REFERENCE_RE = re.compile(
     r"\bgithub\s*(?:\.\s*token|\[\s*['\"]token['\"]\s*\])",
@@ -99,7 +99,7 @@ def _workflow_contract():
     from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
     return trusted_workflow_contract(
         "sonarqube.yml", "contracts/private-diagnostics.py",
-        "2ec098ab2af477400c3d333659c751052c8bcb53eb99e91f468940da58f6a368", job_id="sonarqube", step_id="support-payload")
+        "ffbb8b6376c3ac283f789149d91f39b9272111cc4d5b247d407dec8cd971c773", job_id="sonarqube", step_id="support-payload")
 
 
 def parse_args() -> argparse.Namespace:
@@ -454,12 +454,44 @@ def checkout_steps(job: Mapping[str, Any]) -> Iterator[tuple[int, Mapping[str, A
             yield index, mapping
 
 
+def _passive_bootstrap_relative(path: Path, repository_root: Path | None = None) -> str | None:
+    root = Path(__file__).resolve().parents[3] if repository_root is None else repository_root
+    if not isinstance(root, Path) or not root.is_absolute() or root.resolve() != root.absolute():
+        return None
+    if not path.is_absolute():
+        return None
+    try:
+        relative = path.relative_to(root).as_posix()
+    except ValueError:
+        return None
+    if path != root / relative:
+        return None
+    return relative if _workflow_contract().passive_bootstrap_sha256(relative) is not None else None
+
+
+def _passive_bootstrap_allowed(path: Path, repository_root: Path | None = None) -> bool:
+    if path.name not in {"sonar-trusted-runtime.yml", "sonar-trusted-runtime-v2.yml"}:
+        return False
+    try:
+        relative = _passive_bootstrap_relative(path, repository_root)
+        if relative is None:
+            return False
+        root = Path(__file__).resolve().parents[3] if repository_root is None else repository_root
+        _workflow_contract().validate_frozen_metadata(
+            root, relative,
+            lambda selected_root, selected: read_workflow_text(selected_root / selected, "utf-8"),
+        )
+        return True
+    except (OSError, ValueError, TypeError, UnicodeError):
+        return False
+
+
 def validate_top_level_permissions(
-    path: Path, document: Mapping[str, Any]
+    path: Path, document: Mapping[str, Any], *, repository_root: Path | None = None
 ) -> list[str]:
     expected_permissions = (
         {}
-        if path.name in ZERO_PERMISSION_TOP_LEVEL_WORKFLOWS
+        if path.name in ZERO_PERMISSION_TOP_LEVEL_WORKFLOWS or _passive_bootstrap_allowed(path, repository_root)
         else DEFAULT_TOP_LEVEL_PERMISSIONS
     )
     top_permissions = as_mapping(document.get("permissions"))
@@ -611,14 +643,11 @@ def validate_job(
     return errors
 
 
-def validate_permissions(path: Path, document: Mapping[str, Any]) -> list[str]:
-    errors = validate_top_level_permissions(path, document)
-    if path.name == "sonar-trusted-runtime.yml":
-        try:
-            if not _workflow_contract().validate_bootstrap_source(read_workflow_text(path, "utf-8")):
-                errors.append(f"{path}: immutable tokenless data workflow changed")
-        except (OSError, ValueError):
-            errors.append(f"{path}: immutable tokenless data workflow unavailable")
+def validate_permissions(path: Path, document: Mapping[str, Any], *, repository_root: Path | None = None) -> list[str]:
+    errors = validate_top_level_permissions(path, document, repository_root=repository_root)
+    if path.name in {"sonar-trusted-runtime.yml", "sonar-trusted-runtime-v2.yml"}:
+        if not _passive_bootstrap_allowed(path, repository_root):
+            errors.append(f"{path}: immutable tokenless data workflow changed or is outside its canonical route")
     events = workflow_events(document)
     is_pull_request_workflow = bool({"pull_request", "pull_request_target"} & events)
     errors.extend(
@@ -662,7 +691,7 @@ def main() -> int:
             document, load_errors = load_workflow(path)
             errors.extend(load_errors)
             if document is not None:
-                errors.extend(validate_permissions(path, document))
+                errors.extend(validate_permissions(path, document, repository_root=Path.cwd()))
 
     if errors:
         print("\n".join(errors), file=sys.stderr)

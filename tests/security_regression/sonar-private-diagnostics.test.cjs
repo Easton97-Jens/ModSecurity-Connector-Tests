@@ -12,8 +12,8 @@ const {materialize} = require('../helpers/workflow-payloads.cjs');
 const sourceRoots = [path.resolve(__dirname, '../..')];
 if (process.env.CONNECTOR_ROOT) sourceRoots.push(path.resolve(process.env.CONNECTOR_ROOT));
 const runtime = materialize({
-  workflow: 'sonar-trusted-runtime.yml', job: 'bootstrap', step: 'trusted-wrapper',
-  expected: {".github/actions/sonar-private/action.yml": "bf21ecac2bdc30ef15db12be8acd42c69363223ca5f7f3a1a64d5ac3a4a5c500", ".github/actions/sonar-private/main.cjs": "173bd932685630418cdc2d9a0c294ea60d4fbddc59ee09f76bca38634faa0e24"}, parent: temporaryRoot, sourceRoots,
+  workflow: 'sonar-trusted-runtime-v2.yml', job: 'bootstrap', step: 'trusted-wrapper',
+  expected: {".github/actions/sonar-private/action.yml": "133422ebd67e282e94035e4df5ba81949f9942f77dc6b2cc837fcb7b3218c31a", ".github/actions/sonar-private/main.cjs": "edec34d1396c167573bb66708e78586bf7d6d75a2fa3a8035914b89b6ef1c10c"}, parent: temporaryRoot, sourceRoots,
 });
 process.once('exit', () => runtime.close());
 const mainFile = runtime.path('.github/actions/sonar-private/main.cjs');
@@ -112,9 +112,9 @@ test('Framework original arguments accept; scope injection rejects', () => {
   const expected = args + ' -Dsonar.log.level=DEBUG -Dsonar.verbose=true';
   assert.equal(api.validateArguments(args, '/private', revision), expected);
   const env = {'INPUT_OWNER-MODE': 'framework', GITHUB_REPOSITORY: 'Easton97-Jens/ModSecurity-Connector-Tests',
-    CONNECTOR_REVISION: '1985ee990150e25d638ac3bb05c1249c47d3f0d8', SONAR_USER_HOME: '/private/framework-sonar-cache', INPUT_ARGS: args};
+    CONNECTOR_REVISION: 'bf51a9313282fcaf8c14ac84224a9f5e476c7178', SONAR_USER_HOME: '/private/framework-sonar-cache', INPUT_ARGS: args};
   assert.equal(api.profileArguments(env, '/private', revision).args, expected);
-  for (const fixture of ['b75bce10cd96229a02223517d8d92e6f48f7680e', '050b50b7a5bf163738ce8ba652b3a4d0a6f0c08a', '8b668a00b5567fec1b86222e5283a3ea7da3227d', '6150f1825d34bb9c9d108df29e87aaa5c276d144', '9fb3b786949cb0be92cdec9b49c2dfba3ae34d01', 'd4d06a833d710fc15ebf01095945474f8bd49864', '5e74f798601182d689e8b6c8567a299b155222b2', '361cdfca9b96a093cd7dbe2474de2b18ba26b199', 'eef14ff1a99fb3d18e05f991d581115581861731', 'ad4b6b62073a647a1d9497525224836b8f06affa', 'cfd5e49cada3fc793ef50993147e3796a0907443', 'master', 'a'.repeat(40)]) {
+  for (const fixture of ['1985ee990150e25d638ac3bb05c1249c47d3f0d8', 'b75bce10cd96229a02223517d8d92e6f48f7680e', '050b50b7a5bf163738ce8ba652b3a4d0a6f0c08a', '8b668a00b5567fec1b86222e5283a3ea7da3227d', '6150f1825d34bb9c9d108df29e87aaa5c276d144', '9fb3b786949cb0be92cdec9b49c2dfba3ae34d01', 'd4d06a833d710fc15ebf01095945474f8bd49864', '5e74f798601182d689e8b6c8567a299b155222b2', '361cdfca9b96a093cd7dbe2474de2b18ba26b199', 'eef14ff1a99fb3d18e05f991d581115581861731', 'ad4b6b62073a647a1d9497525224836b8f06affa', 'cfd5e49cada3fc793ef50993147e3796a0907443', 'master', 'a'.repeat(40)]) {
     assert.throws(() => api.profileArguments({...env, CONNECTOR_REVISION: fixture}, '/private', revision));
   }
   for (const bad of [args + ' -Dsonar.exclusions=**', args.replace(revision, 'master'), args.replace('compile_commands.json', 'partial.json'),
@@ -139,13 +139,24 @@ test('Parent profiles retain exact AutoConfig/includes/std/project/wait without 
       `-Dsonar.cfamily.customCIncludes=${inc} -Dsonar.cfamily.customCppIncludes=${inc} ` +
       '-Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=600';
     const env = {'INPUT_OWNER-MODE': `parent-cpp${standard}`, GITHUB_REPOSITORY: 'Easton97-Jens/ModSecurity-Connectors', SONAR_USER_HOME: `${root}/sonar-cache`, INPUT_ARGS: args};
-    if (standard === '17') {
-      const valid = api.profileArguments(env, root, revision);
-      assert.equal(valid.configured_mode, 'AUTO_CONFIG');
-      assert.equal(valid.fixture_revision, null);
-      assert.equal(valid.args, args + ' -Dsonar.log.level=DEBUG -Dsonar.verbose=true');
-    } else {
-      assert.throws(() => api.profileArguments(env, root, revision));
+    // The independently approved public advisory projects retain distinct exact profiles.
+    const valid = api.profileArguments(env, root, revision);
+    assert.equal(valid.configured_mode, 'AUTO_CONFIG');
+    assert.equal(valid.fixture_revision, null);
+    assert.equal(valid.mode, `parent-cpp${standard}`);
+    assert.equal(valid.project, project);
+    assert.equal(valid.source_role, 'parent');
+    assert.equal(valid.args, args + ' -Dsonar.log.level=DEBUG -Dsonar.verbose=true');
+    for (const other of ['17', '20', '23'].filter(value => value !== standard)) {
+      const otherProject = 'Easton97-Jens_ModSecurity-Connectors' + (other === '17' ? '' : `_cpp${other}_advisory`);
+      assert.throws(() => api.profileArguments({...env, INPUT_ARGS: args.replace(project, otherProject)}, root, revision));
+      assert.throws(() => api.profileArguments({...env, 'INPUT_OWNER-MODE': `parent-cpp${other}`}, root, revision));
+    }
+    for (const mode of ['parent-cpp14', 'parent-cpp26', 'parent-cpp017', 'parent-cpp170', 'parent-cpp20-advisory', 'parent-cpp23-extra']) {
+      assert.throws(() => api.profileArguments({...env, 'INPUT_OWNER-MODE': mode}, root, revision));
+    }
+    for (const repository of ['Easton97-Jens/ModSecurity-conector', 'other/ModSecurity-Connectors']) {
+      assert.throws(() => api.profileArguments({...env, GITHUB_REPOSITORY: repository}, root, revision));
     }
     for (const modified of [args + ' -Dsonar.sources=common', args.replace('wait=true', 'wait=false'), args.replace('c++' + standard, 'c++99'),
       ...['-Dsonar.verbose=false', '-Dsonar.verbose=true', '-Dsonar.log.level=TRACE', '-Dsonar.log.level=DEBUG', '-X',

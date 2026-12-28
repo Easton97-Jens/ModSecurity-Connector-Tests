@@ -274,8 +274,7 @@ def render(ledger, reconciliation, source_status, references, historical, german
     return '\n\n'.join(host)+'\n', index
 
 
-from modsecurity_connector_ci.lib.generated_report_utils import runtime_report_path, relative_report_path, runtime_report_root, runtime_report_sources
-from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint, runtime_output_root, runtime_output_path, runtime_input_roots, resolve_output_dir
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint
 
 
 @runtime_report_entrypoint

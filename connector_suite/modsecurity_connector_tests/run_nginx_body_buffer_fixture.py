@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any, BinaryIO
 from collections.abc import Iterator
 
-from modsecurity_test_framework.connector_context import load_tool, source_path
+from modsecurity_test_framework.connector_context import  source_path
 from modsecurity_connector_ci.lib.runtime_path_utils import (
     canonical_project_roots, ensure_safe_runtime_directory, is_safe_runtime_root,
 )

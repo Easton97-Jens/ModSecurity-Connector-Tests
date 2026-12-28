@@ -13,7 +13,6 @@ import importlib.util
 import json
 import os
 import re
-import runpy
 import stat
 import sys
 import tempfile

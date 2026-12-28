@@ -1,7 +1,7 @@
 """Coverage provenance fails closed before an incomplete report can be imported."""
 
 from __future__ import annotations
-from modsecurity_test_framework.connector_context import connector_root, test_root, source_path, load_source
+from modsecurity_test_framework.connector_context import connector_root, test_root, source_path
 
 from contextlib import redirect_stderr
 import hashlib
@@ -20,7 +20,7 @@ from modsecurity_test_framework.storage import storage_root
 from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
 from modsecurity_test_framework.workflow_test_payloads import materialized_workflow_files
 
-_PAYLOAD_CONTRACT_SHA256 = '2ec098ab2af477400c3d333659c751052c8bcb53eb99e91f468940da58f6a368'
+_PAYLOAD_CONTRACT_SHA256 = 'ffbb8b6376c3ac283f789149d91f39b9272111cc4d5b247d407dec8cd971c773'
 _PAYLOAD_CONTRACT = trusted_workflow_contract(
     "sonarqube.yml", "contracts/private-diagnostics.py", _PAYLOAD_CONTRACT_SHA256,
     job_id="sonarqube", step_id="support-payload")

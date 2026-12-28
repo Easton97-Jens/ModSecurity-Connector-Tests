@@ -1,7 +1,7 @@
 """Offline Hosted orchestration boundaries; no native builds, downloads or scans."""
 
 from __future__ import annotations
-from modsecurity_test_framework.connector_context import connector_root, source_path, load_tool, load_source
+from modsecurity_test_framework.connector_context import connector_root, source_path
 
 import ast
 import errno
@@ -25,7 +25,7 @@ from modsecurity_test_framework.storage import storage_root
 from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
 from modsecurity_test_framework.workflow_test_payloads import materialized_workflow_files
 
-_PAYLOAD_CONTRACT_SHA256 = '2ec098ab2af477400c3d333659c751052c8bcb53eb99e91f468940da58f6a368'
+_PAYLOAD_CONTRACT_SHA256 = 'ffbb8b6376c3ac283f789149d91f39b9272111cc4d5b247d407dec8cd971c773'
 _PAYLOAD_CONTRACT = trusted_workflow_contract(
     "sonarqube.yml", "contracts/private-diagnostics.py", _PAYLOAD_CONTRACT_SHA256,
     job_id="sonarqube", step_id="support-payload")
@@ -237,6 +237,7 @@ class SonarNativeCiTests(unittest.TestCase):
                        and any(isinstance(name, ast.Name) and name.id == "TARGETS" for name in node.targets))
         self.assertEqual(set(CI.TARGETS), {ast.literal_eval(key) for key in targets.keys})
         self.assertEqual(CI.TARGETS[:2], ("traefik-engine-service", "haproxy-spoa-runtime"))
+        self.assertEqual(CI.PROJECT_PREFIX, "Easton97-Jens_ModSecurity-Connectors_native_")
         self.assertEqual(len({CI.PROJECT_PREFIX + target.replace("-", "_") for target in CI.TARGETS}), 12)
 
     def test_settings_preserve_parent_headers_and_full_security_depth(self):
@@ -264,15 +265,31 @@ class SonarNativeCiTests(unittest.TestCase):
 
     def test_settings_reject_false_pr_identity(self):
         original = {"number": 123, "pull_request": {
-            "head": {"sha": REVISION, "ref": "feature", "repo": {"full_name": "Easton97-Jens/ModSecurity-conector"}},
-            "base": {"ref": "master", "repo": {"full_name": "Easton97-Jens/ModSecurity-conector"}}}}
-        for kind in ("revision", "fork", "number"):
+            "head": {"sha": REVISION, "ref": "feature", "repo": {"full_name": "Easton97-Jens/ModSecurity-Connectors"}},
+            "base": {"ref": "main", "repo": {"full_name": "Easton97-Jens/ModSecurity-Connectors"}}}}
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary)
+            path = output / "event.json"
+            path.write_text(json.dumps(original))
+            with patch.dict(os.environ, GITHUB_EVENT_NAME="pull_request", GITHUB_EVENT_PATH=str(path)), \
+                    patch.object(CI, "ctu_limits", return_value=(2, 2048)):
+                CI.write_settings(scope_manifest(), output, TARGET, REVISION)
+            values = dict(line.split("=", 1) for line in (output / "native.properties").read_text().splitlines())
+            self.assertEqual(values["sonar.pullrequest.key"], "123")
+            self.assertEqual(values["sonar.pullrequest.base"], "main")
+            self.assertEqual(values["sonar.pullrequest.branch"], "feature")
+        for kind in ("revision", "fork", "base_fork", "retired_repository", "number"):
             with self.subTest(kind=kind), tempfile.TemporaryDirectory() as temporary:
                 event = deepcopy(original)
                 if kind == "revision":
                     event["pull_request"]["head"]["sha"] = "d" * 40
                 elif kind == "fork":
                     event["pull_request"]["head"]["repo"]["full_name"] = "other/fork"
+                elif kind == "base_fork":
+                    event["pull_request"]["base"]["repo"]["full_name"] = "other/fork"
+                elif kind == "retired_repository":
+                    event["pull_request"]["head"]["repo"]["full_name"] = "Easton97-Jens/ModSecurity-conector"
+                    event["pull_request"]["base"]["repo"]["full_name"] = "Easton97-Jens/ModSecurity-conector"
                 else:
                     event["number"] = 0
                 output = Path(temporary)
