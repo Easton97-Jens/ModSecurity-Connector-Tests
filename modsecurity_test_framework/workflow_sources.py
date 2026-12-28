@@ -21,7 +21,7 @@ from .workflow_payloads import trusted_workflow_contract
 
 _DIAGNOSTICS = trusted_workflow_contract(
     "sonarqube.yml", "contracts/private-diagnostics.py",
-    "ffbb8b6376c3ac283f789149d91f39b9272111cc4d5b247d407dec8cd971c773", job_id="sonarqube", step_id="support-payload")
+    "abe9d169e8e0f22ea0a646440cb7fec0d1cd76da4db5c9df3a8bbead8e411c92", job_id="sonarqube", step_id="support-payload")
 SONAR_ACTION_PATH = _DIAGNOSTICS.ACTION_PATH
 scanner_step = _DIAGNOSTICS.scanner_step
 

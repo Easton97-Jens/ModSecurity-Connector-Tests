@@ -20,7 +20,7 @@ from modsecurity_test_framework.storage import storage_root
 from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
 from modsecurity_test_framework.workflow_test_payloads import materialized_workflow_files
 
-_DIAGNOSTIC_SHA256 = "ffbb8b6376c3ac283f789149d91f39b9272111cc4d5b247d407dec8cd971c773"
+_DIAGNOSTIC_SHA256 = "abe9d169e8e0f22ea0a646440cb7fec0d1cd76da4db5c9df3a8bbead8e411c92"
 _DIAGNOSTICS = trusted_workflow_contract(
     "sonarqube.yml", "contracts/private-diagnostics.py", _DIAGNOSTIC_SHA256,
     job_id="sonarqube", step_id="support-payload")
@@ -77,7 +77,7 @@ def serialize_workflow_for_boundary_test(document, reviewed_comments):
         type(None), lambda dumper, _value: dumper.represent_scalar("tag:yaml.org,2002:null", ""))
     serialized = CHECKER.yaml.dump(
         value, Dumper=WorkflowDumper, sort_keys=False, default_flow_style=False,
-        allow_unicode=True, width=4096)
+        allow_unicode=True, width=1024 * 1024)
     tree = CHECKER.yaml.compose(serialized, Loader=CHECKER.yaml.BaseLoader)
 
     def field(node, name):
@@ -357,7 +357,7 @@ class SonarSecretBoundaryTests(unittest.TestCase):
         assignment = next(node for node in ast.parse(code).body if isinstance(node, ast.Assign)
                           and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "FILES")
         literal = ast.get_source_segment(code, assignment.value)
-        files = ast.literal_eval(assignment.value)
+        files = _DIAGNOSTICS._workflow_literal_files(base["jobs"]["sonarqube"]["steps"][5]["env"])
         first = next(iter(files))
         for label,replacement in (
             ("nonliteral", "dict(" + literal + ")"),
@@ -367,6 +367,23 @@ class SonarSecretBoundaryTests(unittest.TestCase):
         ):
             document = deepcopy(base)
             document["jobs"]["sonarqube"]["steps"][5]["run"] = run.replace(literal, replacement, 1)
+            with self.subTest(payload=label):
+                self.assertFalse(CHECKER.sonar_pr_secret_allowed(Path(".github/workflows/sonarqube.yml"), document))
+        for label, raw in (
+            ("transport duplicate path", '{' + json.dumps(first) + ':' + json.dumps(files[first]) + ','
+             + json.dumps(files, ensure_ascii=True, separators=(",", ":"))[1:]),
+            ("transport altered bytes", json.dumps({**files, first: files[first] + "\n"}, ensure_ascii=True, separators=(",", ":"))),
+            ("transport undeclared path", json.dumps({**files, "../unreviewed.py": "pass\n"}, ensure_ascii=True, separators=(",", ":"))),
+        ):
+            document = deepcopy(base)
+            environment = document["jobs"]["sonarqube"]["steps"][5]["env"]
+            environment = {key: value for key, value in environment.items() if not key.startswith("WORKFLOW_FILES_")}
+            raw = raw[:1] + raw[1:].replace("{", r"\u007b")
+            raw = raw.replace("$", r"\u0024").replace("[", r"\u005b").replace("@", r"\u0040")
+            parts = [raw[index:index + 8000] for index in range(0, len(raw), 8000)]
+            environment.update({"WORKFLOW_FILES_FORMAT": "literal-json-chunks-v1", "WORKFLOW_FILES_PARTS": str(len(parts))})
+            environment.update({f"WORKFLOW_FILES_{index:03d}": part for index, part in enumerate(parts)})
+            document["jobs"]["sonarqube"]["steps"][5]["env"] = environment
             with self.subTest(payload=label):
                 self.assertFalse(CHECKER.sonar_pr_secret_allowed(Path(".github/workflows/sonarqube.yml"), document))
         for field,value in (("TRUSTED_BOOTSTRAP_COMMIT", "a" * 40),

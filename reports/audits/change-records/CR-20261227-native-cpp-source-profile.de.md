@@ -1,4 +1,4 @@
-# Change Record: geschlossenes natives C/C++-Quellprofil
+# Change Record: native Quellprofile und Workflow-eigene Sonar-Analyse
 
 **Sprache:** [English](CR-20261227-native-cpp-source-profile.md) | Deutsch
 
@@ -18,6 +18,8 @@ Ein nativer C/C++-Verbraucher entfernt bestimmte Parent-Dateien, die der gemeins
 
 Diese Lieferung verschiebt außerdem Sonar-Implementierungen in Workflow-eigene Payloads und aufgezeichnete Nachweise in ausdrücklich gewählte externe Laufverzeichnisse. Kanonisches Inventar und Definitionsarchiv müssen die Quellzuständigkeit beim Wechsel dieser Implementierungspfade erhalten.
 
+Workflow-eigene Hilfsdateien werden als kanonisches literales JSON in begrenzten Umgebungsabschnitten eines Schritts transportiert. Dollarzeichen, öffnende Sammlungszeichen und Action-Referenztrenner innerhalb dieser Inhalte verwenden JSON-Unicode-Escapes. Der Runner stellt die ursprünglichen Dateibytes wieder her; GitHub erhält inerte Daten statt eingebetteter Workflow-Ausdrücke. Ausführbare Schritttexte bleiben innerhalb der Plattformgrenze für Run-Befehle.
+
 ## Betroffene Komponenten und Sicherheitsgrenzen
 
 Connector-Fassade, Inventarzulassung, Quellbereichsprüfungen und nativer Workflowvertrag verwenden das explizite Profil. Das gemischte Connector-Produkt wählt weiterhin `default`. Eigentümer-, Revisions-, Hash- und No-follow-Prüfungen bleiben erforderlich.
@@ -31,6 +33,10 @@ Connector-Fassade, Inventarzulassung, Quellbereichsprüfungen und nativer Workfl
 - Sonar-Implementierungen in Workflow-YAML und der erlaubten Scanner-Properties-Datei halten.
 - Aufgezeichnete Messwerte und Laufresultate außerhalb versionierter Quellberichte ablegen und deklarierte Testdefinitionen erhalten.
 
+- Nur das deklarierte Format, lückenlose begrenzte Abschnitte, eindeutige String-Pfade und kanonisches JSON zulassen.
+- Gemischte Literal-/Abschnittsautoritäten, veränderte Payloadbytes, unbekannte Pfade und geänderten Materializer-Code ablehnen.
+- Einen geprüften aktuellen Vertragsdigest und die separat fixierte passive Runtime erhalten.
+
 ## Untersuchte Alternativen
 
 Ein allgemeiner Fallback für fehlende Dateien würde unabhängige Quellprüfungen schwächen. Ein zweiter separat gepflegter Katalog könnte Fälle und Selektoren auseinanderlaufen lassen. Die explizite Projektion erhält einen kanonischen Katalog.
@@ -39,11 +45,15 @@ Ein allgemeiner Fallback für fehlende Dateien würde unabhängige Quellprüfung
 
 Zuerst den vollständigen Schema-5-Graph prüfen, danach beide Quellindexarrays anhand der Pfadidentität remappen. Feste Framework-Bindungen und Default-Profil erhalten. Die Projektion nur unter einer validierten externen Autorität erzeugen und ihre kanonische Identität vor der Ausführung erneut prüfen.
 
+Der Support-Materializer prüft vor Dekodierung und Schreiben seiner erlaubten Hilfsdateien dieselben sauberen, exakten Quellrevisionen und externen Wurzeln. Der kanonische Leser untersucht Daten ohne Ausführung von Run-Blöcken. Der vollständige Workflowvalidator prüft dekodierte Identitäten, den exakten Decoderaufruf und alle übrigen Workflowfelder. Bisherige literale Daten bleiben für die unveränderte passive Runtime unterstützt. Allgemeine Action-Pin- und Python-Provisionierungsprüfungen behalten ihre bisherigen Regeln.
+
 ## Geänderte Dateien und Tests
 
 Inventar-Engine, Connector-Fassade, Inventar-/Quellbereichsregressionen, geschlossene native CI-Vertragstests, zweisprachiger Profilguide und begrenzte LF-Attribute definieren diese Änderung. Generierte Inventar-/Archivbindungen müssen kontrolliert aus den tatsächlich integrierten Quellen erneuert werden.
 
 Wiederverwendbare Datenleser und CI-/Provenienz-Fixtures verwenden die geprüften Workflow-Payloads, nachdem ihre separaten Implementierungsdateien entfernt wurden. Berichtsproduzenten wählen externe Ausgabewurzeln; Source-only-Generatoren erhalten deklarative Fallinformationen und schließen MRTS-Runtime- und Drift-Leser aus. Die zweisprachige Einrichtungsdokumentation erklärt die unabhängigen Repositories und die gewählten Profile.
+
+Die Transportregressionen umfassen Unicode- und literale Escape-Rundläufe, doppelte und nicht deklarierte Daten, gemischte Autoritäten, nichtliterale Aufrufe, reine Datenuntersuchung, vollständige Payloadidentitäten, Materializer-Mutationen und Plattformgrenzen für Run-Texte. Bestehende Workflow-Quellselektoren bleiben verfügbar. Die Quellgrenzen-Fixture hält lange Datenskalare auf einer physischen Quellzeile und prüft gleichzeitig unveränderte geparste YAML-Semantik.
 
 ## Befehle und Ergebnisse
 
@@ -52,6 +62,8 @@ Der Profilguide dokumentiert die Zulassung mit `python3 -P -m modsecurity_test_f
 ## Sicherheitsauswirkung
 
 Das Profil ergänzt weder allgemeine Missing-Source-Ausnahmen noch automatisches Überspringen von Spezialisten oder beliebige alternative Inventarausführung. Der native Workflow bleibt ein eigener geschlossener Validierungsfall. Dieser Record behauptet weder Sicherheitsbehebung noch Betriebsfreigabe.
+
+Die Transportänderung erhält die späte Scanner-Zugangsdatenrolle, Prüfungen sauberer Quellen, No-follow-Behandlung und exklusive Hilfsdateierzeugung. Passive Scanner-Runtime und ihre Prozess-Lifecycle-Implementierung bleiben unverändert. Parent-Verbraucherhashes und der formale Framework-Gitlink benötigen ihren getrennten geprüften Handoff.
 
 ## Dokumentation und Runtime-Evidenz
 

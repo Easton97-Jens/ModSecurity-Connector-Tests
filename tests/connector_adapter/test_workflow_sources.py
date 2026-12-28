@@ -500,7 +500,7 @@ class FrozenNodeActionAdmissionTests(unittest.TestCase):
         from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
         self.contract = trusted_workflow_contract(
             "sonarqube.yml", "contracts/private-diagnostics.py",
-            "ffbb8b6376c3ac283f789149d91f39b9272111cc4d5b247d407dec8cd971c773", job_id="sonarqube", step_id="support-payload")
+            "abe9d169e8e0f22ea0a646440cb7fec0d1cd76da4db5c9df3a8bbead8e411c92", job_id="sonarqube", step_id="support-payload")
         self.temporary = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR"))
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
@@ -674,6 +674,125 @@ class CompositeShellcheckAdmissionTests(unittest.TestCase):
                       self.assertRaises((ValueError, OSError))):
                     self.tool["main"]()
                 process.assert_not_called()
+
+
+class WorkflowLiteralTransportTests(unittest.TestCase):
+    @staticmethod
+    def environment(raw):
+        parts = [raw[index:index + 8000] for index in range(0, len(raw), 8000)]
+        return {"WORKFLOW_FILES_FORMAT": "literal-json-chunks-v1", "WORKFLOW_FILES_PARTS": str(len(parts)),
+                **{f"WORKFLOW_FILES_{index:03d}": part for index, part in enumerate(parts)}}
+
+    @classmethod
+    def encoded(cls, payload):
+        import json
+        raw = json.dumps(payload, ensure_ascii=True, separators=(",", ":"))
+        raw = raw[:1] + raw[1:].replace("{", r"\u007b")
+        return cls.environment(raw.replace("$", r"\u0024").replace("[", r"\u005b").replace("@", r"\u0040"))
+
+    @staticmethod
+    def workflow(environment, code="FILES = _workflow_literal_files(os.environ)\n"):
+        return yaml.safe_dump({"jobs": {"sonarqube": {"steps": [{"id": "support-payload", "env": environment,
+            "run": "python3 - <<'PY_WORKFLOW_FILES'\n" + code + "PY_WORKFLOW_FILES\n"}]}}}, sort_keys=False)
+
+    def test_literal_json_preserves_unicode_dollars_and_escapes(self):
+        from modsecurity_test_framework import workflow_payloads as payloads
+        expected = {"contracts/unicode.py": "\u00e4\u6f22\U0001f9ea ${ { literal } } ${{ secrets.SONAR_TOKEN }} actions/setup-python@pin [array] \\u0024 \\n \"'\n"}
+        environment = self.encoded(expected)
+        self.assertTrue(all("$" not in value and value.isascii() for value in environment.values()))
+        self.assertEqual(payloads._workflow_literal_files(environment), expected)
+        self.assertEqual(dict(payloads._payloads(self.workflow(environment), "sonarqube", "support-payload")), expected)
+
+    def test_malformed_or_ambiguous_transport_is_rejected(self):
+        from modsecurity_test_framework import workflow_payloads as payloads
+        valid = self.encoded({"contracts/example.py": "pass\n"})
+        cases = []
+        for key, value in (("WORKFLOW_FILES_FORMAT", "other"), ("WORKFLOW_FILES_PARTS", "01"),
+                           ("WORKFLOW_FILES_PARTS", "0"), ("WORKFLOW_FILES_PARTS", "65"),
+                           ("WORKFLOW_FILES_001", "extra"), ("WORKFLOW_FILES_OTHER", "extra"),
+                           ("WORKFLOW_FILES_000", "${{ secrets.SONAR_TOKEN }}"),
+                           ("WORKFLOW_FILES_000", "\u00e4"), ("WORKFLOW_FILES_000", "x" * 8001)):
+            cases.append((key + ":" + value[:16], {**valid, key: value}))
+        cases.append(("missing part", {key: value for key, value in valid.items() if key != "WORKFLOW_FILES_000"}))
+        for label, raw in (
+            ("duplicate path", '{"a.py":"first","a.py":"second"}'),
+            ("nonstring value", '{"a.py":4}'), ("nested value", '{"a.py":{}}'),
+            ("empty inventory", '{}'), ("noncanonical JSON", '{ "a.py": "pass" }'),
+            ("parent traversal", '{"../a.py":"pass"}'), ("absolute path", '{"/a.py":"pass"}'),
+            ("git path", '{".git/config":"pass"}'), ("backslash path", '{"a\\\\b.py":"pass"}'),
+            ("unpaired Unicode surrogate", '{"a.py":"\\ud800"}'),
+            ("too many files", __import__("json").dumps({f"{index}.py": "pass" for index in range(65)}, separators=(",", ":"))),
+        ):
+            cases.append((label, self.environment(raw)))
+        for label, environment in cases:
+            with self.subTest(case=label), self.assertRaises((ValueError, UnicodeError)):
+                payloads._workflow_literal_files(environment)
+            with self.subTest(reader=label), self.assertRaises(payloads.WorkflowPayloadError):
+                payloads._payloads(self.workflow(environment), "sonarqube", "support-payload")
+
+    def test_mixed_or_nonliteral_file_authorities_are_rejected(self):
+        from modsecurity_test_framework import workflow_payloads as payloads
+        environment = self.encoded({"a.py": "pass\n"})
+        for code in ("FILES = {'a.py': 'pass\\n'}\n", "FILES = dict(os.environ)\n",
+                     "FILES = _workflow_literal_files(other)\n", "FILES = _workflow_literal_files(os.environ)\nFILES = {}\n",
+                     "if True:\n    FILES = _workflow_literal_files(os.environ)\n"):
+            with self.subTest(code=code[:60]), self.assertRaises(payloads.WorkflowPayloadError):
+                payloads._payloads(self.workflow(environment, code), "sonarqube", "support-payload")
+        with self.assertRaises(payloads.WorkflowPayloadError):
+            payloads._payloads(self.workflow({}, "FILES = _workflow_literal_files(os.environ)\n"), "sonarqube", "support-payload")
+
+    def test_data_reader_never_executes_the_heredoc(self):
+        from modsecurity_test_framework import workflow_payloads as payloads
+        expected = {"a.py": "pass\n"}
+        code = "raise AssertionError('unreviewed run execution')\nFILES = _workflow_literal_files(os.environ)\n"
+        self.assertEqual(dict(payloads._payloads(self.workflow(self.encoded(expected), code), "sonarqube", "support-payload")), expected)
+
+    def test_real_support_transport_is_inert_and_run_blocks_are_bounded(self):
+        import hashlib
+        from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract, trusted_workflow_files
+        root = Path(__file__).resolve().parents[2]
+        document = yaml.load((root / ".github/workflows/sonarqube.yml").read_text(), Loader=yaml.BaseLoader)
+        for job in document["jobs"].values():
+            for step in job.get("steps", []):
+                if "run" in step:
+                    self.assertLessEqual(len(step["run"]), 21000)
+        support = next(step for step in document["jobs"]["sonarqube"]["steps"] if step.get("id") == "support-payload")
+        for name, value in support["env"].items():
+            if name.startswith("WORKFLOW_FILES_"):
+                self.assertNotIn("$", value)
+                self.assertTrue(value.isascii())
+                self.assertLessEqual(len(value), 8000)
+        files = trusted_workflow_files()
+        digest = hashlib.sha256(files["contracts/private-diagnostics.py"].encode()).hexdigest()
+        contract = trusted_workflow_contract("sonarqube.yml", "contracts/private-diagnostics.py", digest)
+        self.assertEqual({name: hashlib.sha256(value.encode()).hexdigest() for name, value in files.items()},
+                         {**contract.EXPECTED_PAYLOADS, "contracts/private-diagnostics.py": digest})
+        self.assertTrue(contract.framework_document_allowed(document))
+
+    def test_contract_observes_transport_and_decoder_mutations(self):
+        import hashlib
+        from copy import deepcopy
+        from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract, trusted_workflow_files
+        root = Path(__file__).resolve().parents[2]
+        document = yaml.load((root / ".github/workflows/sonarqube.yml").read_text(), Loader=yaml.BaseLoader)
+        files = trusted_workflow_files()
+        digest = hashlib.sha256(files["contracts/private-diagnostics.py"].encode()).hexdigest()
+        contract = trusted_workflow_contract("sonarqube.yml", "contracts/private-diagnostics.py", digest)
+        self.assertTrue(contract.framework_document_allowed(document))
+        for key, value in (("WORKFLOW_FILES_FORMAT", "other"), ("WORKFLOW_FILES_PARTS", "01"),
+                           ("WORKFLOW_FILES_OTHER", "extra"), ("WORKFLOW_FILES_000", "${{ secrets.SONAR_TOKEN }}")):
+            changed = deepcopy(document)
+            changed["jobs"]["sonarqube"]["steps"][5]["env"][key] = value
+            with self.subTest(field=key):
+                self.assertFalse(contract.framework_document_allowed(changed))
+        for before, after in (("    return files\n", "    return dict(files)\n"),
+                              ("FILES = _workflow_literal_files(os.environ)", "FILES = _workflow_literal_files(other)")):
+            changed = deepcopy(document)
+            support = changed["jobs"]["sonarqube"]["steps"][5]
+            self.assertIn(before, support["run"])
+            support["run"] = support["run"].replace(before, after, 1)
+            with self.subTest(run=before.strip()):
+                self.assertFalse(contract.framework_document_allowed(changed))
 
 
 def load_tests(loader, standard_tests, pattern):

@@ -10,7 +10,7 @@ from modsecurity_test_framework.workflow_payloads import trusted_workflow_contra
 
 _DIAGNOSTICS = trusted_workflow_contract(
     "sonarqube.yml", "contracts/private-diagnostics.py",
-    "ffbb8b6376c3ac283f789149d91f39b9272111cc4d5b247d407dec8cd971c773", job_id="sonarqube", step_id="support-payload")
+    "abe9d169e8e0f22ea0a646440cb7fec0d1cd76da4db5c9df3a8bbead8e411c92", job_id="sonarqube", step_id="support-payload")
 ACTION_PATH, COMMIT = _DIAGNOSTICS.ACTION_PATH, _DIAGNOSTICS.COMMIT
 PARENT_REFERENCES, PREVIOUS_COMMIT = _DIAGNOSTICS.PARENT_REFERENCES, _DIAGNOSTICS.PREVIOUS_COMMIT
 REFERENCE, UPSTREAM = _DIAGNOSTICS.REFERENCE, _DIAGNOSTICS.UPSTREAM
@@ -139,10 +139,10 @@ class DiagnosticCallerTests(unittest.TestCase):
         self.assertEqual(payloads._payloads.cache_info().currsize, 4)
         first_contract = payloads.trusted_workflow_contract(
             "sonarqube.yml", "contracts/private-diagnostics.py",
-            "ffbb8b6376c3ac283f789149d91f39b9272111cc4d5b247d407dec8cd971c773", job_id="sonarqube", step_id="support-payload")
+            "abe9d169e8e0f22ea0a646440cb7fec0d1cd76da4db5c9df3a8bbead8e411c92", job_id="sonarqube", step_id="support-payload")
         second_contract = payloads.trusted_workflow_contract(
             "sonarqube.yml", "contracts/private-diagnostics.py",
-            "ffbb8b6376c3ac283f789149d91f39b9272111cc4d5b247d407dec8cd971c773", job_id="sonarqube", step_id="support-payload")
+            "abe9d169e8e0f22ea0a646440cb7fec0d1cd76da4db5c9df3a8bbead8e411c92", job_id="sonarqube", step_id="support-payload")
         self.assertIsNot(first_contract, second_contract)
         files=dict(trusted_workflow_files("sonar-trusted-runtime-v2.yml",job_id="bootstrap",step_id="trusted-wrapper"))
         _DIAGNOSTICS.validate_frozen_runtime(files)

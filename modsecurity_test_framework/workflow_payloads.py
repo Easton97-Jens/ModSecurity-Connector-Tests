@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import json
 import os
 from pathlib import Path, PurePosixPath
 import re
@@ -23,7 +24,7 @@ from yaml.tokens import AliasToken, AnchorToken, TagToken
 MAX_WORKFLOW_BYTES = 1024 * 1024
 MAX_PAYLOAD_FILES = 64
 MAX_PAYLOAD_BYTES = 512 * 1024
-_APPROVED_CONTRACT_HASHES = frozenset({'ffbb8b6376c3ac283f789149d91f39b9272111cc4d5b247d407dec8cd971c773'})
+_APPROVED_CONTRACT_HASHES = frozenset({'abe9d169e8e0f22ea0a646440cb7fec0d1cd76da4db5c9df3a8bbead8e411c92'})
 
 class WorkflowPayloadError(ValueError):
     """A canonical workflow payload or immutable contract differs."""
@@ -55,6 +56,57 @@ def _canonical_workflow(workflow_name: str) -> str:
         raise WorkflowPayloadError("canonical workflow is unavailable") from error
     finally:
         os.close(descriptor)
+
+def _workflow_literal_files(environment):
+    """Decode only bounded, expression-inert, canonical literal JSON data."""
+    prefix = "WORKFLOW_FILES_"
+    if not isinstance(environment, Mapping) or any(type(key) is not str for key in environment):
+        raise ValueError("workflow payload environment must be a string-keyed mapping")
+    if environment.get(prefix + "FORMAT") != "literal-json-chunks-v1":
+        raise ValueError("workflow payload transport format differs")
+    count_text = environment.get(prefix + "PARTS")
+    if type(count_text) is not str or re.fullmatch(r"[1-9][0-9]?", count_text) is None:
+        raise ValueError("workflow payload part count must be canonical decimal data")
+    count = int(count_text)
+    if not 1 <= count <= 64:
+        raise ValueError("workflow payload part count exceeds its bound")
+    names = [prefix + f"{index:03d}" for index in range(count)]
+    expected = {prefix + "FORMAT", prefix + "PARTS", *names}
+    if {key for key in environment if key.startswith(prefix)} != expected:
+        raise ValueError("workflow payload parts are missing or undeclared")
+    parts = [environment[name] for name in names]
+    if any(type(part) is not str or not part.isascii() or "$" in part
+           or not 1 <= len(part) <= 8000 for part in parts):
+        raise ValueError("workflow payload part is not bounded inert ASCII data")
+    if any(len(part) != 8000 for part in parts[:-1]):
+        raise ValueError("workflow payload chunk boundaries differ")
+    text = "".join(parts)
+    if len(text) > 512000:
+        raise ValueError("workflow payload transport exceeds its source bound")
+
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("duplicate workflow payload path")
+            result[key] = value
+        return result
+
+    files = json.loads(text, object_pairs_hook=unique_object)
+    if type(files) is not dict or not 1 <= len(files) <= 64:
+        raise ValueError("workflow payload must be a bounded nonempty dictionary")
+    for name, value in files.items():
+        if (type(name) is not str or type(value) is not str or name.startswith("/")
+                or "\\" in name or any(part in {"", ".", "..", ".git"} for part in name.split("/"))
+                or len(value.encode("utf-8")) > 512 * 1024):
+            raise ValueError("workflow payload path, value or size differs")
+    canonical = json.dumps(files, ensure_ascii=True, separators=(",", ":"))
+    canonical = canonical[:1] + canonical[1:].replace("{", r"\u007b")
+    canonical = canonical.replace("$", r"\u0024").replace("[", r"\u005b").replace("@", r"\u0040")
+    if text != canonical:
+        raise ValueError("workflow payload JSON is not canonical inert literal data")
+    return files
+
 
 def _field(node, key):
     if not isinstance(node, MappingNode):
@@ -105,24 +157,36 @@ def _payloads(text, job_id, step_id):
                     for target in (node.targets if isinstance(node, ast.Assign) else [node.target]))]
         if (len(assignments) != 1 or assignments[0] not in tree.body
                 or not isinstance(assignments[0], ast.Assign) or len(assignments[0].targets) != 1
-                or not isinstance(assignments[0].value, ast.Dict)):
+                ):
             raise WorkflowPayloadError("FILES must be one explicit top-level dictionary literal")
         literal = assignments[0].value
-        if (not literal.keys or len(literal.keys) > MAX_PAYLOAD_FILES
-                or any(not isinstance(key, ast.Constant) or type(key.value) is not str for key in literal.keys)
-                or any(not isinstance(value, ast.Constant) or type(value.value) is not str for value in literal.values)):
-            raise WorkflowPayloadError("FILES contains nonliteral or nonstring entries")
-        keys = [key.value for key in literal.keys]
-        if len(set(keys)) != len(keys):
-            raise WorkflowPayloadError("FILES contains duplicate paths")
-        result = ast.literal_eval(literal)
+        env_node = _field(matches[0], "env")
+        environment = {}
+        if env_node is not None:
+            if not isinstance(env_node, MappingNode) or any(not isinstance(value, ScalarNode) for _, value in env_node.value):
+                raise WorkflowPayloadError("workflow payload environment must contain scalar values")
+            environment = {key.value: value.value for key, value in env_node.value}
+        if any(key.startswith("WORKFLOW_FILES_") for key in environment):
+            admitted = ast.parse("_workflow_literal_files(os.environ)", mode="eval").body
+            if ast.dump(literal, include_attributes=False) != ast.dump(admitted, include_attributes=False):
+                raise WorkflowPayloadError("chunked FILES must use the exact reviewed literal decoder")
+            result = _workflow_literal_files(environment)
+        else:
+            if (not isinstance(literal, ast.Dict) or not literal.keys or len(literal.keys) > MAX_PAYLOAD_FILES
+                    or any(not isinstance(key, ast.Constant) or type(key.value) is not str for key in literal.keys)
+                    or any(not isinstance(value, ast.Constant) or type(value.value) is not str for value in literal.values)):
+                raise WorkflowPayloadError("FILES contains nonliteral or nonstring entries")
+            keys = [key.value for key in literal.keys]
+            if len(set(keys)) != len(keys):
+                raise WorkflowPayloadError("FILES contains duplicate paths")
+            result = ast.literal_eval(literal)
         for name, value in result.items():
             path = PurePosixPath(name)
             if (path.is_absolute() or "\\" in name or any(part in {"", ".", "..", ".git"} for part in name.split("/"))
                     or len(value.encode("utf-8")) > MAX_PAYLOAD_BYTES):
                 raise WorkflowPayloadError("payload path or size is not admitted")
         return MappingProxyType(result)
-    except (yaml.YAMLError, SyntaxError, RecursionError, TypeError) as error:
+    except (yaml.YAMLError, SyntaxError, RecursionError, TypeError, ValueError) as error:
         raise WorkflowPayloadError("workflow payload is not unambiguous literal data") from error
 
 def trusted_workflow_files(workflow_name="sonarqube.yml", *, job_id="sonarqube", step_id="support-payload") -> Mapping[str, str]:
