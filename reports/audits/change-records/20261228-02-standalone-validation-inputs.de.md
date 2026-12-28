@@ -31,13 +31,27 @@ Der Prüfer kann sein Paketverzeichnis aus dem eigenen Dateipfad ableiten. Damit
 
 Das eigene Repository-Verzeichnis zum Importpfad des Prüfers hinzufügen. Die vorhandene Subprozessregression stärken. Den strukturbasierten Callback auf den bestehenden Fixture-Helfer abbilden, ohne Assertions oder Transaktionsbesitz zu ändern.
 
+Die produktiven Funktionen für Modusnamen, Request-Eventvorbereitung und
+Companion-Meldungen in die gepflegte HAProxy-Hostprojektion aufnehmen. Die native
+P2-Eventgrenze der Fixture bleibt ausdrücklich erhalten: Ein unerwarteter Aufruf
+schlägt fehl, statt ein Engine-Event zu erfinden. Den veralteten Helfer für private
+Referenzen samt unerreichbaren Skip-Zweigen entfernen; aktive Action-/Quellprüfungen
+bleiben verbindlich.
+
 ## Geänderte Dateien und Tests
 
 `ci/checks/security/check-ci-security-contract.py`, `tests/ci_security/test_ci_security_contract.py` und `connector_suite/modsecurity_connector_tests/engine_http_request_stream_test.c`. Quellgebundene Metadaten werden durch ihre zuständigen Generatoren erneuert.
 
+Die Folgekorrektur ändert außerdem `ci/checks/analysis/native-cfamily-recipes.py`
+und `connector_suite/modsecurity_connector_tests/haproxy_i10_host_caller_test.c`.
+
 ## Befehle und Ergebnisse
 
 Prüfbefehle: Workflow-Prüfer, `python -B -m unittest tests.ci_security.test_ci_security_contract -v` und die vorhandene Methode `test_genuine_http_service_large_request_before_companion_handoff` in `test_engine_response_limits`. Laufergebnisse und Compilerdiagnosen gehören in den externen Aufgabenbereich und die Lieferprüfungen.
+
+Zusätzlich werden die vorhandene produktive HAProxy-Hostcaller-Methode, die
+reguläre native C-Family-Kompilierung und die CI-Security-Suite ausgewählt. Diese
+Prüfungen starten keine historische Hostkampagne.
 
 ## Sicherheitsauswirkung
 

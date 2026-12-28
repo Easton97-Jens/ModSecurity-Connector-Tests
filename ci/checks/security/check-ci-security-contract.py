@@ -1452,13 +1452,6 @@ def line_pin_errors(
     return action_pin_errors(path, line_number, reference, comment, actions)
 
 
-def private_sonar_reference(
-    path: Path, data: Any, actions: dict[str, dict[str, Any]]
-) -> str | None:
-    """The reviewed runtime is a run step and grants no remote-Action exception."""
-    return None
-
-
 def _workflow_literal_lines(text):
     result, seen = set(), set()
 
@@ -1693,18 +1686,11 @@ def pin_errors(
                 raw_text=text,
             )
         )
-        approved = private_sonar_reference(path, parsed, actions)
     except yaml.YAMLError:
-        approved = None
-    raw_references = [uses_reference_and_comment(line) for line in text.splitlines()]
-    if sum(item is not None and item[0] == approved for item in raw_references) != 1:
-        approved = None
+        pass
     literal_lines = _workflow_literal_lines(text)
     for line_number, line in enumerate(text.splitlines(), start=1):
         if line_number - 1 in literal_lines:
-            continue
-        parsed = uses_reference_and_comment(line)
-        if approved is not None and parsed == (approved, ""):
             continue
         errors.extend(line_pin_errors(path, line_number, line, actions))
     return errors
@@ -1751,10 +1737,7 @@ def parsed_action_lock_errors(
     errors.extend(
         private_sonar_contract_errors(path, data, actions, workflow_root=workflow_root)
     )
-    approved = private_sonar_reference(path, data, actions)
     for reference in parsed_uses_references(data):
-        if approved is not None and reference == approved:
-            continue
         if not isinstance(reference, str):
             errors.append(f"{path}: workflow uses references must be strings")
             continue

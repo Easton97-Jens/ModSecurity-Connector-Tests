@@ -31,13 +31,26 @@ The checker can derive its package directory from its own file. This avoids requ
 
 Add the checker-owned repository directory to its import path. Strengthen its existing subprocess regression. Adapt the struct-based callback to the existing fixture helper without changing its assertions or transaction ownership handling.
 
+Include the Product's mode-name, request-event preparation and companion-report
+functions in the maintained HAProxy host projection. Keep the fixture's native
+P2-event boundary explicit: an unexpected call fails rather than inventing an
+engine event. Remove the obsolete private-reference helper and its unreachable
+skip branches from the checker; active action/source checks remain in force.
+
 ## Changed files and tests
 
 `ci/checks/security/check-ci-security-contract.py`, `tests/ci_security/test_ci_security_contract.py` and `connector_suite/modsecurity_connector_tests/engine_http_request_stream_test.c`. Source-bound metadata is refreshed through its owning generators.
 
+The follow-up also changes `ci/checks/analysis/native-cfamily-recipes.py` and
+`connector_suite/modsecurity_connector_tests/haproxy_i10_host_caller_test.c`.
+
 ## Commands and results
 
 Validation commands: the workflow checker, `python -B -m unittest tests.ci_security.test_ci_security_contract -v` and the existing `test_genuine_http_service_large_request_before_companion_handoff` method in `test_engine_response_limits`. Execution results and compiler diagnostics belong in external task storage and delivery checks.
+
+Additional validation selects the existing productive HAProxy host-caller
+method, the ordinary native C-family compile and the CI-security suite. These
+checks do not start a historical host campaign.
 
 ## Security impact
 

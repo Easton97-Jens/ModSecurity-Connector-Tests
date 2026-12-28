@@ -206,7 +206,7 @@
     "tests/cases/transformations/v3_transformation_trim_block.yaml"
   ],
   "generator": "connector_suite/modsecurity_connector_ci/tools/update-test-archive.py",
-  "inventory_sha256": "8256977d3eb343e1857f13c92b468be0375c13a88c0a08fc9f8771f72e094a74",
+  "inventory_sha256": "47c31b6e82fe6625afb80a399d5911ba52a04daef627f31a69944e4721505389",
   "native_extracted_definitions": [
     {
       "automatic_case": false,
@@ -1239,7 +1239,7 @@
     {
       "framework_path": "connector_suite/modsecurity_connector_tests/haproxy_i10_host_caller_test.c",
       "source": "tests/haproxy_i10_host_caller_test.c",
-      "source_sha256": "a1236ac2865ad4f419709c8e1de869f4a3be0e29fa4730f66b8d3011dfd78500"
+      "source_sha256": "44b0d0a91370c918f2666574a50b07a50dd0987dbcb54f9c462bd6b7822856ef"
     },
     {
       "framework_path": "connector_suite/modsecurity_connector_tests/haproxy_i10_spop_caller_test.c",
