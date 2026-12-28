@@ -121,12 +121,12 @@ jobs:
           /usr/bin/git -C "$SUPPORT_FRAMEWORK_ROOT" checkout --detach "$FRAMEWORK_REVISION"
           python3 - <<'PY_WORKFLOW_FILES'
           import hashlib, json, os, pathlib, re, stat, subprocess
-          
+
           FILES = {
               'ci/checks/analysis/prepare-sonar-sdk.sh': """#!/bin/sh
           # Build the canonical approved SDK; never execute Framework smoke programs.
           set -eu
-          
+
           : "${RUNNER_TEMP:?RUNNER_TEMP must identify the external runner work directory}"
           VERIFIED_RUN_ROOT="$RUNNER_TEMP/framework-sonar-sdk"
           export VERIFIED_RUN_ROOT
@@ -135,7 +135,7 @@ jobs:
           REPO_ROOT=$FRAMEWORK_ROOT
           export REPO_ROOT
           . "$CI_ROOT/lib/common.sh"
-          
+
           # Provisioning intentionally refuses to create an absent storage parent.
           # Establish both parents privately through the same physical-path admission.
           assert_safe_runtime_path "$VERIFIED_RUN_ROOT" "Sonar SDK run root"
@@ -144,7 +144,7 @@ jobs:
           ci_modsecurity_v3_create_private_fresh_root "$VERIFIED_RUN_ROOT"
           ci_modsecurity_v3_require_fresh_destination "$SOURCE_ROOT"
           ci_modsecurity_v3_create_private_fresh_root "$SOURCE_ROOT"
-          
+
           # The existing provisioner verifies origin, exact commit and submodule identities.
           ci_provision_approved_modsecurity_v3_checkout "$MODSECURITY_V3_SOURCE_DIR"
           MAKEFLAGS="-j$(getconf _NPROCESSORS_ONLN)"
@@ -154,7 +154,7 @@ jobs:
               'ci/checks/analysis/prepare-sonar-nginx.py': """#!/usr/bin/env python3
           \"""Prepare only approved NGINX configure headers for native source analysis.\"""
           from __future__ import annotations
-          
+
           import argparse
           import json
           import os
@@ -162,12 +162,12 @@ jobs:
           import subprocess
           import sys
           import tarfile
-          
+
           from modsecurity_test_framework.connector_context import (
               connector_root, load_tool, source_path, test_root, validate_checkout,
           )
-          
-          
+
+
           def prepare(output: Path, archives: Path | None) -> dict[str, object]:
               product, framework = connector_root(), test_root()
               if not output.is_absolute() or ".." in output.parts:
@@ -214,8 +214,8 @@ jobs:
               }
               (output / "manifest.json").write_text(json.dumps(receipt, indent=2) + "\\n")
               return receipt
-          
-          
+
+
           def main() -> int:
               parser = argparse.ArgumentParser(description=__doc__)
               parser.add_argument("--connector-root", required=True)
@@ -232,16 +232,16 @@ jobs:
                   return 1
               print(json.dumps(receipt, sort_keys=True))
               return 0
-          
-          
+
+
           if __name__ == "__main__":
               raise SystemExit(main())
           """,
               'ci/checks/analysis/prepare-sonar-cfamily.py': """#!/usr/bin/env python3
           \"""Compile native Framework sources and record successful real compiler commands.\"""
-          
+
           from __future__ import annotations
-          
+
           import argparse
           import hashlib
           import json
@@ -255,16 +255,16 @@ jobs:
           import subprocess
           import stat
           import sys
-          
-          
+
+
           _NATIVE_CFAMILY_RECIPES_PATH = 'ci/checks/analysis/native-cfamily-recipes.py'
           _COMMON_INCLUDE_PATH = 'common/include'
-          
-          
+
+
           DATABASE_FILENAME = "compile_commands.json"
           EVIDENCE_FILENAME = "compilation-evidence.json"
-          
-          
+
+
           def record_compile(fragment: Path, compiler: str, arguments: list[str]) -> None:
               \"""Write evidence only after the actual unmodified compiler argv succeeds.\"""
               if fragment.is_symlink():
@@ -280,8 +280,8 @@ jobs:
                   "arguments": [compiler, *arguments],
               }
               fragment.write_text(json.dumps(record) + "\\n", encoding="utf-8")
-          
-          
+
+
           def sdk_layout(sdk: Path) -> tuple[Path, Path]:
               \"""Accept installed prefixes or the existing approved native build layout.\"""
               layouts = (
@@ -297,8 +297,8 @@ jobs:
               raise ValueError(
                   "ModSecurity SDK requires installed include/lib or native headers/src/.libs"
               )
-          
-          
+
+
           def validate_output_leaves(output: Path) -> None:
               for filename in (
                   DATABASE_FILENAME,
@@ -309,8 +309,8 @@ jobs:
               ):
                   if (output / filename).is_symlink():
                       raise ValueError("refusing symlinked analysis output file")
-          
-          
+
+
           def prepare_output_files(output: Path) -> None:
               \"""Initialize only a previously admitted, external private output root.\"""
               validate_output_leaves(output)
@@ -318,8 +318,8 @@ jobs:
               output.chmod(0o700)
               for stale in (DATABASE_FILENAME, EVIDENCE_FILENAME):
                   (output / stale).unlink(missing_ok=True)
-          
-          
+
+
           def sdk_stage_links(output: Path, headers: Path, library_dir: Path) -> tuple:
               \"""Validate the complete staging layout without creating or replacing paths.\"""
               stage = output / "sdk"
@@ -332,8 +332,8 @@ jobs:
                   if destination.exists() or destination.is_symlink():
                       raise ValueError(f"refusing to replace existing SDK path: {destination}")
               return links
-          
-          
+
+
           def stage_sdk(output: Path, headers: Path, library_dir: Path) -> Path:
               \"""Reuse the unchanged native Makefile layout after all root admission.\"""
               links = sdk_stage_links(output, headers, library_dir)
@@ -343,16 +343,16 @@ jobs:
                   if not destination.is_symlink():
                       destination.symlink_to(source, target_is_directory=True)
               return stage
-          
-          
+
+
           def git(root: Path, *arguments: str) -> str:
               return subprocess.check_output(
                   ["git", "--no-replace-objects", "-C", str(root), *arguments],
                   text=True,
                   timeout=60,
               ).strip()
-          
-          
+
+
           def admitted_directory(path: Path, label: str) -> Path:
               if not path.is_absolute() or ".." in path.parts:
                   raise ValueError(f"{label} must be an absolute directory")
@@ -362,15 +362,15 @@ jobs:
               if not path.is_dir():
                   raise ValueError(f"missing {label}: {path}")
               return path.resolve()
-          
-          
+
+
           # Generated in the include projection: the SPOP runtime main file and modules.
           SPOP_RUNTIME_UNITY = "haproxy_spop_runtime_unity.h"
-          
+
           # Generated in the include projection: the Common runtime main file and modules.
           COMMON_RUNTIME_UNITY = "msconnector_runtime_unity.h"
-          
-          
+
+
           def file_hash(path: Path) -> str:
               if any(component.is_symlink() for component in (path, *path.parents)):
                   raise ValueError(f"native input has a symlinked component: {path}")
@@ -406,8 +406,8 @@ jobs:
                   return hashlib.sha256(data).hexdigest()
               finally:
                   os.close(descriptor)
-          
-          
+
+
           def header_files(root: Path):
               for directory, subdirs, files in os.walk(root, followlinks=False):
                   if any((Path(directory) / name).is_symlink() for name in subdirs):
@@ -416,8 +416,8 @@ jobs:
                       path = Path(directory) / name
                       if path.suffix in {".h", ".hpp", ".inc"}:
                           yield path
-          
-          
+
+
           def snapshot_headers(roots: list[Path]) -> dict[str, str]:
               result = {}
               total = 0
@@ -429,8 +429,8 @@ jobs:
                   if len(result) > 8192 or total > 128 * 1024 * 1024:
                       raise ValueError("host/SDK header snapshot exceeds input bounds")
               return result
-          
-          
+
+
           def product_identity(root: Path, expected: str) -> str:
               if not re.fullmatch(r"[a-f0-9]{40}", expected):
                   raise ValueError("Product revision must be an exact commit")
@@ -447,8 +447,8 @@ jobs:
               ):
                   file_hash(root / required)
               return actual
-          
-          
+
+
           def native_inventory(root: Path) -> set[Path]:
               tracked = git(root, "ls-files", "-z").split("\\0")
               return {
@@ -456,8 +456,8 @@ jobs:
                   for name in tracked
                   if Path(name).suffix.lower() in {".c", ".cc", ".cpp", ".cxx", ".m", ".mm"}
               }
-          
-          
+
+
           def snapshot_tree(root: Path) -> dict[str, str]:
               paths = git(root, "ls-files", "-z").split("\\0")
               selected = [
@@ -483,8 +483,8 @@ jobs:
               if len(selected) > 8192:
                   raise ValueError("native source snapshot exceeds file bound")
               return {str(path): file_hash(path) for path in sorted(selected)}
-          
-          
+
+
           def nginx_include_path(
               source: Path, token: str, product: Path, sdk_headers: Path | None = None
           ) -> Path | None:
@@ -501,8 +501,8 @@ jobs:
               if not directory.is_relative_to(source):
                   raise ValueError("NGINX include escapes explicit source root")
               return directory
-          
-          
+
+
           def nginx_include_directories(
               source: Path, product: Path, tokens: list[str], sdk_headers: Path | None = None
           ) -> list[Path]:
@@ -520,8 +520,8 @@ jobs:
                       result.append(directory)
                   index += 1
               return result
-          
-          
+
+
           def nginx_includes(
               source: Path, build: Path, product: Path, sdk_headers: Path | None = None
           ) -> tuple[list[Path], dict[str, str]]:
@@ -557,8 +557,8 @@ jobs:
               if build not in result:
                   raise ValueError("configured NGINX include list omits generated headers")
               return result, identities
-          
-          
+
+
           def compile_arguments(
               source: Path, obj: Path, includes: list[Path], sdk_headers: Path
           ) -> list[str]:
@@ -584,8 +584,8 @@ jobs:
                   kind = "-isystem" if standard == "c++17" and directory == sdk_headers else "-I"
                   arguments.extend([kind, str(directory)])
               return [*arguments, "-c", str(source), "-o", str(obj)]
-          
-          
+
+
           def validated_records(_root: Path, units: set[Path], records: list[dict]) -> None:
               captured = [(Path(item["directory"]) / item["file"]).resolve() for item in records]
               if len(captured) != len(set(captured)) or units != set(captured):
@@ -609,8 +609,8 @@ jobs:
                   objects.append(obj.resolve())
               if len(objects) != len(set(objects)):
                   raise ValueError("native objects must be unique per source")
-          
-          
+
+
           def admit_output(capture: argparse.Namespace) -> None:
               if not capture.output.is_absolute() or ".." in capture.output.parts:
                   raise ValueError("analysis output must be an absolute path without traversal")
@@ -636,8 +636,8 @@ jobs:
               capture.headers, capture.library_dir = sdk_layout(capture.sdk)
               validate_output_leaves(capture.output)
               sdk_stage_links(capture.output, capture.headers, capture.library_dir)
-          
-          
+
+
           def admit_product_and_hosts(capture: argparse.Namespace) -> None:
               if capture.connector_root is None or capture.connector_revision is None:
                   raise ValueError(
@@ -690,8 +690,8 @@ jobs:
               capture.cxx = shutil.which(capture.cxx_compiler)
               if capture.cxx is None:
                   raise ValueError("a real native C++ compiler is required")
-          
-          
+
+
           def snapshot_capture_inputs(capture: argparse.Namespace) -> None:
               capture.recipes = runpy.run_path(
                   str(capture.root / _NATIVE_CFAMILY_RECIPES_PATH)
@@ -726,8 +726,8 @@ jobs:
                   "workflow_path": str(yaml_source), "workflow_sha256": file_hash(yaml_source),
                   "workflow_revision": capture.framework_revision,
               }
-          
-          
+
+
           def materialize_capture(capture: argparse.Namespace, run: Path) -> dict[str, str]:
               capture.projection = run / "includes"
               capture.projection.mkdir(mode=0o700)
@@ -808,8 +808,8 @@ jobs:
               capture.includes += [capture.product / "connectors/lighttpd/stock_sidecar"]
               capture.environment = {"PATH": os.defpath, "LC_ALL": "C", "TMPDIR": str(run)}
               return generated
-          
-          
+
+
           # Parser fuzzers include one product source through a macro and may rename
           # its main(); a product source of None means the SPOP runtime unity header.
           PARSER_FUZZ_SOURCES = {
@@ -821,8 +821,8 @@ jobs:
               "haproxy_spop_payload_fuzz.c": (
                   "SPOP_SOURCE", None, "haproxy_spoa_runtime_main_unused"),
           }
-          
-          
+
+
           def parser_fuzz_defines(capture: argparse.Namespace, source: Path) -> list[str]:
               \"""Return the defines a parser fuzzer needs; other sources need none.\"""
               parser_fuzz = PARSER_FUZZ_SOURCES.get(source.name)
@@ -836,8 +836,8 @@ jobs:
               if renamed_main is not None:
                   defines.append(f"-Dmain={renamed_main}")
               return defines
-          
-          
+
+
           def compile_unit(
               capture: argparse.Namespace, run: Path, source: Path
           ) -> tuple[dict, dict]:
@@ -932,8 +932,8 @@ jobs:
                   "log": str(log),
               }
               return record, receipt
-          
-          
+
+
           def verify_capture(capture: argparse.Namespace, records: list[dict]) -> None:
               validated_records(capture.root, capture.units, records)
               producer = capture.producer_identity
@@ -963,8 +963,8 @@ jobs:
                   },
               } != capture.host_hashes:
                   raise ValueError("configured host headers changed during compilation")
-          
-          
+
+
           def publish_capture(
               capture: argparse.Namespace,
               run: Path,
@@ -1000,8 +1000,8 @@ jobs:
               pending.replace(database)
               print(f"Validated {len(capture.units)} compiled native units: {database}")
               return database
-          
-          
+
+
           def prepare(root: Path, output: Path, sdk: Path, compiler_name: str, **inputs) -> Path:
               capture = argparse.Namespace(
                   root=root,
@@ -1039,8 +1039,8 @@ jobs:
                   )
               verify_capture(capture, records)
               return publish_capture(capture, run, records, receipts, generated)
-          
-          
+
+
           def main() -> None:
               if len(sys.argv) > 1 and sys.argv[1] == "--record-compile":
                   record_compile(Path(sys.argv[2]), sys.argv[3], sys.argv[4:])
@@ -1071,21 +1071,21 @@ jobs:
                   nginx_build=args.nginx_build,
                   cxx_compiler=args.cxx_compiler,
               )
-          
-          
+
+
           if __name__ == "__main__":
               main()
           """,
               'connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-context.py': """#!/usr/bin/env python3
           \"""Prepare real, pinned host headers for full-scope CFamily AutoConfig.
-          
+
           This produces configure-time context, not a complete compilation database or a
           claim that independent executable targets and their variants share an ABI.
           \"""
-          
+
           from __future__ import annotations
           from modsecurity_test_framework.connector_context import connector_root, source_path, load_tool
-          
+
           import argparse
           import ast
           import configparser
@@ -1106,29 +1106,29 @@ jobs:
           import urllib.request
           import unicodedata
           from urllib.parse import urlsplit
-          
-          
+
+
           ROOT = connector_root()
-          
+
           from modsecurity_connector_ci.lib.runtime_path_utils import (
               canonical_project_roots, ensure_safe_runtime_directory, is_safe_runtime_root,
           )
           from modsecurity_test_framework.product_sources.ci.lib.framework_revision_pins import (
               FRAMEWORK_PATH, load_framework_revision_pins,
           )
-          
+
           from modsecurity_connector_ci.lib.native_source_mapping import verify_trusted_directory
-          
+
           GIT_PREFIX = ("git", "--no-replace-objects")
-          
-          
+
+
           def git_output(repository: Path, *arguments: str, data: bytes | None = None) -> bytes:
               return subprocess.check_output(
                   [*GIT_PREFIX, "-C", str(repository), *arguments],
                   stderr=subprocess.PIPE, timeout=120, input=data,
               )
-          
-          
+
+
           def pinned_git_repository(destination: Path, url: str, revision: str, logs: Path, label: str,
                                     *, bare: bool) -> list[dict[str, object]]:
               \"""Fetch one exact commit and materialize only explicitly requested blobs.\"""
@@ -1146,16 +1146,16 @@ jobs:
               if git_output(destination, "rev-parse", "FETCH_HEAD").decode().strip() != revision:
                   raise ValueError("native source Git fetch returned a different commit")
               return records
-          
-          
+
+
           def modsecurity_literal(value: str) -> object:
               \"""Decode one declaration without evaluating Framework source as code.\"""
               try:
                   return ast.literal_eval(value)
               except (ValueError, SyntaxError):
                   raise ValueError("Framework ModSecurity identity must contain literal values") from None
-          
-          
+
+
           def modsecurity_contract(common: bytes) -> dict[str, str]:
               \"""Read the Framework's three immutable V3 declarations as passive data.\"""
               fields = {"MODSECURITY_V3_APPROVED_REPO_URL", "MODSECURITY_V3_APPROVED_COMMIT",
@@ -1179,8 +1179,8 @@ jobs:
               if not isinstance(tag, str) or re.fullmatch(r"v3\\.\\d+\\.\\d+", tag, re.ASCII) is None:
                   raise ValueError("Framework ModSecurity identity requires a stable v3 release tag")
               return {"source_url": origin, "commit": revision, "release_tag": tag, "version": tag[1:]}
-          
-          
+
+
           def framework_modsecurity_contract(output: Path, logs: Path) -> dict[str, object]:
               pins = load_framework_revision_pins(ROOT)
               revision = str(pins["framework_sha"])
@@ -1209,8 +1209,8 @@ jobs:
                       "framework_source_url": origin, "framework_common_blob": blob,
                       "framework_common_sha256": hashlib.sha256(common).hexdigest(),
                       "framework_commands": commands}
-          
-          
+
+
           def modsecurity_headers(output: Path, logs: Path) -> tuple[Path, dict[str, object]]:
               identity = framework_modsecurity_contract(output, logs)
               source = output / "sources/modsecurity"
@@ -1237,13 +1237,13 @@ jobs:
                    "-fsyntax-only", str(source_path('common/scripts/modsecurity_targeted_eval.cc', root=ROOT))],
                   ROOT, logs / "modsecurity-cleanup-api-probe.log")
               return headers, identity
-          
-          
+
+
           def sha256(path: Path) -> str:
               with path.open("rb") as stream:
                   return hashlib.file_digest(stream, "sha256").hexdigest()
-          
-          
+
+
           def contracts() -> dict[str, dict[str, str]]:
               \"""Read existing Parent pins as data, without executing contract content.\"""
               module = ast.parse((source_path('ci/provisioning/components/prepare-runtime-components.py', root=ROOT)).read_text())
@@ -1285,8 +1285,8 @@ jobs:
               if Path(result["lighttpd"]["patch"]).name != result["lighttpd"]["patch"]:
                   raise ValueError("lighttpd patch must be a versioned leaf filename")
               return result
-          
-          
+
+
           def validate_native_parser_path(value: str) -> None:
               \"""Admit literal paths shared by configure, Make, and shell parsers.\"""
               if not all(character.isalnum() or unicodedata.category(character).startswith("M")
@@ -1294,8 +1294,8 @@ jobs:
                   raise ValueError("native context path must use Make-safe pathname characters")
               if value.startswith("//"):
                   raise ValueError("native context path must use a single root separator")
-          
-          
+
+
           def fresh_root(value: str) -> Path:
               validate_native_parser_path(value)
               path = Path(value)
@@ -1314,8 +1314,8 @@ jobs:
               ensure_safe_runtime_directory(path)
               path.chmod(0o700)
               return path
-          
-          
+
+
           def transient_transport_failure(error: OSError) -> bool:
               if isinstance(error, urllib.error.HTTPError):
                   return error.code in {408, 429, 500, 502, 503, 504}
@@ -1325,8 +1325,8 @@ jobs:
                       errno.ENETUNREACH, errno.EHOSTUNREACH, errno.ECONNRESET,
                       errno.ECONNREFUSED, errno.ETIMEDOUT, socket.EAI_AGAIN,
                   })
-          
-          
+
+
           def download_archive_attempt(request: urllib.request.Request, archive: Path) -> None:
               created = False
               try:
@@ -1340,8 +1340,8 @@ jobs:
                   if created:
                       archive.unlink()
                   raise
-          
-          
+
+
           def download_archive(url: str, archive: Path) -> None:
               \"""Retry transient transport only; TLS, content and local admission remain strict.\"""
               request = urllib.request.Request(url, headers={"User-Agent": "Parent-Sonar-native-context"})
@@ -1363,8 +1363,8 @@ jobs:
                       if attempt == 3 or not transient_transport_failure(error):
                           raise
                       time.sleep(attempt)
-          
-          
+
+
           def verified_archive(item: dict[str, str], downloads: Path, archives_root: Path | None) -> Path:
               name = Path(urlsplit(item["url"]).path).name
               cached = archives_root / name if archives_root is not None else None
@@ -1378,8 +1378,8 @@ jobs:
               if sha256(archive) != item["sha256"]:
                   raise ValueError(f"native archive SHA-256 mismatch: {name}")
               return archive
-          
-          
+
+
           def unpack(archive: Path, sources: Path, expected: str) -> Path:
               destination = sources / expected
               if destination.exists() or destination.is_symlink():
@@ -1394,8 +1394,8 @@ jobs:
               if not destination.is_dir() or destination.is_symlink():
                   raise ValueError("native archive did not produce the expected source directory")
               return destination
-          
-          
+
+
           def run(command: list[str], cwd: Path, log: Path, *,
                   environment: dict[str, str] | None = None, timeout: int = 300) -> dict[str, object]:
               selected_environment = environment or {}
@@ -1404,15 +1404,15 @@ jobs:
                                  env=dict(os.environ, TMPDIR=str(log.parent), **selected_environment), timeout=timeout)
               return {"arguments": command, "directory": str(cwd), "log": str(log), "timeout_seconds": timeout,
                       "environment": selected_environment}
-          
-          
+
+
           def required_files(paths: list[Path]) -> dict[str, str]:
               for path in paths:
                   if not path.is_file() or path.is_symlink() or path.stat().st_size == 0:
                       raise ValueError(f"required native context file is missing or invalid: {path}")
               return {str(path): sha256(path) for path in paths}
-          
-          
+
+
           def nginx_includes(source: Path) -> list[Path]:
               \"""Use the real configure-generated include search list, not guessed flags.\"""
               makefile = (source / "objs/Makefile").read_text().replace("\\\\\\n", " ")
@@ -1436,20 +1436,20 @@ jobs:
               if not result:
                   raise ValueError("NGINX configure did not publish host include directories")
               return result
-          
-          
+
+
           def include_value(paths: list[Path]) -> str:
               if not paths or any(not p.is_dir() or any(c in str(p) for c in "\\r\\n,\\0") for p in paths):
                   raise ValueError("native include directories must exist and have unambiguous paths")
               return ",".join(str(path) for path in paths)
-          
-          
+
+
           def checkout_state() -> tuple[str, str]:
               def git(*arguments: str) -> str:
                   return subprocess.check_output(["git", "-C", str(ROOT), *arguments], text=True).strip()
               return git("rev-parse", "HEAD"), git("status", "--porcelain", "--untracked-files=all")
-          
-          
+
+
           def prepare(output: Path, pins: dict[str, dict[str, str]], archives_root: Path | None) -> dict[str, object]:
               revision, initial_status = checkout_state()
               sources, downloads, logs = (output / name for name in ("sources", "downloads", "logs"))
@@ -1526,8 +1526,8 @@ jobs:
                                           "AutoConfig C/C++ taint and independent executable-target assumptions remain unchanged."]}
               (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\\n")
               return manifest
-          
-          
+
+
           def main() -> int:
               parser = argparse.ArgumentParser(description=__doc__)
               parser.add_argument("--output-root", required=True)
@@ -1541,8 +1541,8 @@ jobs:
                   return 1
               print(manifest["include_value"])
               return 0
-          
-          
+
+
           if __name__ == "__main__":
               raise SystemExit(main())
           """,
@@ -1551,14 +1551,14 @@ jobs:
           ),
               'profiles/parent-native/connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-context.py': """#!/usr/bin/env python3
           \"""Prepare real, pinned host headers for full-scope CFamily AutoConfig.
-          
+
           This produces configure-time context, not a complete compilation database or a
           claim that independent executable targets and their variants share an ABI.
           \"""
-          
+
           from __future__ import annotations
           from modsecurity_test_framework.connector_context import connector_root, source_path, load_tool
-          
+
           import argparse
           import ast
           import configparser
@@ -1579,33 +1579,33 @@ jobs:
           import urllib.request
           import unicodedata
           from urllib.parse import urlsplit
-          
-          
+
+
           from modsecurity_test_framework.connector_context import load_source
           _PATHS = load_source(Path(__file__).resolve().parents[6] / 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar_support_paths.py')
           source_path = _PATHS.original_source_path
-          
+
           ROOT = connector_root()
-          
+
           from modsecurity_connector_ci.lib.runtime_path_utils import (
               canonical_project_roots, ensure_safe_runtime_directory, is_safe_runtime_root,
           )
           from modsecurity_test_framework.product_sources.ci.lib.framework_revision_pins import (
               FRAMEWORK_PATH, load_framework_revision_pins,
           )
-          
+
           from modsecurity_connector_ci.lib.native_source_mapping import verify_trusted_directory
-          
+
           GIT_PREFIX = ("git", "--no-replace-objects")
-          
-          
+
+
           def git_output(repository: Path, *arguments: str, data: bytes | None = None) -> bytes:
               return subprocess.check_output(
                   [*GIT_PREFIX, "-C", str(repository), *arguments],
                   stderr=subprocess.PIPE, timeout=120, input=data,
               )
-          
-          
+
+
           def pinned_git_repository(destination: Path, url: str, revision: str, logs: Path, label: str,
                                     *, bare: bool) -> list[dict[str, object]]:
               \"""Fetch one exact commit and materialize only explicitly requested blobs.\"""
@@ -1623,16 +1623,16 @@ jobs:
               if git_output(destination, "rev-parse", "FETCH_HEAD").decode().strip() != revision:
                   raise ValueError("native source Git fetch returned a different commit")
               return records
-          
-          
+
+
           def modsecurity_literal(value: str) -> object:
               \"""Decode one declaration without evaluating Framework source as code.\"""
               try:
                   return ast.literal_eval(value)
               except (ValueError, SyntaxError):
                   raise ValueError("Framework ModSecurity identity must contain literal values") from None
-          
-          
+
+
           def modsecurity_contract(common: bytes) -> dict[str, str]:
               \"""Read the Framework's three immutable V3 declarations as passive data.\"""
               fields = {"MODSECURITY_V3_APPROVED_REPO_URL", "MODSECURITY_V3_APPROVED_COMMIT",
@@ -1656,8 +1656,8 @@ jobs:
               if not isinstance(tag, str) or re.fullmatch(r"v3\\.\\d+\\.\\d+", tag, re.ASCII) is None:
                   raise ValueError("Framework ModSecurity identity requires a stable v3 release tag")
               return {"source_url": origin, "commit": revision, "release_tag": tag, "version": tag[1:]}
-          
-          
+
+
           def framework_modsecurity_contract(output: Path, logs: Path) -> dict[str, object]:
               pins = load_framework_revision_pins(ROOT)
               revision = str(pins["framework_sha"])
@@ -1686,8 +1686,8 @@ jobs:
                       "framework_source_url": origin, "framework_common_blob": blob,
                       "framework_common_sha256": hashlib.sha256(common).hexdigest(),
                       "framework_commands": commands}
-          
-          
+
+
           def modsecurity_headers(output: Path, logs: Path) -> tuple[Path, dict[str, object]]:
               identity = framework_modsecurity_contract(output, logs)
               source = output / "sources/modsecurity"
@@ -1714,13 +1714,13 @@ jobs:
                    "-fsyntax-only", str(source_path('common/scripts/modsecurity_targeted_eval.cc', root=ROOT))],
                   ROOT, logs / "modsecurity-cleanup-api-probe.log")
               return headers, identity
-          
-          
+
+
           def sha256(path: Path) -> str:
               with path.open("rb") as stream:
                   return hashlib.file_digest(stream, "sha256").hexdigest()
-          
-          
+
+
           def contracts() -> dict[str, dict[str, str]]:
               \"""Read existing Parent pins as data, without executing contract content.\"""
               module = ast.parse((source_path('ci/provisioning/components/prepare-runtime-components.py', root=ROOT)).read_text())
@@ -1762,8 +1762,8 @@ jobs:
               if Path(result["lighttpd"]["patch"]).name != result["lighttpd"]["patch"]:
                   raise ValueError("lighttpd patch must be a versioned leaf filename")
               return result
-          
-          
+
+
           def validate_native_parser_path(value: str) -> None:
               \"""Admit literal paths shared by configure, Make, and shell parsers.\"""
               if not all(character.isalnum() or unicodedata.category(character).startswith("M")
@@ -1771,8 +1771,8 @@ jobs:
                   raise ValueError("native context path must use Make-safe pathname characters")
               if value.startswith("//"):
                   raise ValueError("native context path must use a single root separator")
-          
-          
+
+
           def fresh_root(value: str) -> Path:
               validate_native_parser_path(value)
               path = Path(value)
@@ -1791,8 +1791,8 @@ jobs:
               ensure_safe_runtime_directory(path)
               path.chmod(0o700)
               return path
-          
-          
+
+
           def transient_transport_failure(error: OSError) -> bool:
               if isinstance(error, urllib.error.HTTPError):
                   return error.code in {408, 429, 500, 502, 503, 504}
@@ -1802,8 +1802,8 @@ jobs:
                       errno.ENETUNREACH, errno.EHOSTUNREACH, errno.ECONNRESET,
                       errno.ECONNREFUSED, errno.ETIMEDOUT, socket.EAI_AGAIN,
                   })
-          
-          
+
+
           def download_archive_attempt(request: urllib.request.Request, archive: Path) -> None:
               created = False
               try:
@@ -1817,8 +1817,8 @@ jobs:
                   if created:
                       archive.unlink()
                   raise
-          
-          
+
+
           def download_archive(url: str, archive: Path) -> None:
               \"""Retry transient transport only; TLS, content and local admission remain strict.\"""
               request = urllib.request.Request(url, headers={"User-Agent": "Parent-Sonar-native-context"})
@@ -1840,8 +1840,8 @@ jobs:
                       if attempt == 3 or not transient_transport_failure(error):
                           raise
                       time.sleep(attempt)
-          
-          
+
+
           def verified_archive(item: dict[str, str], downloads: Path, archives_root: Path | None) -> Path:
               name = Path(urlsplit(item["url"]).path).name
               cached = archives_root / name if archives_root is not None else None
@@ -1855,8 +1855,8 @@ jobs:
               if sha256(archive) != item["sha256"]:
                   raise ValueError(f"native archive SHA-256 mismatch: {name}")
               return archive
-          
-          
+
+
           def unpack(archive: Path, sources: Path, expected: str) -> Path:
               destination = sources / expected
               if destination.exists() or destination.is_symlink():
@@ -1871,8 +1871,8 @@ jobs:
               if not destination.is_dir() or destination.is_symlink():
                   raise ValueError("native archive did not produce the expected source directory")
               return destination
-          
-          
+
+
           def run(command: list[str], cwd: Path, log: Path, *,
                   environment: dict[str, str] | None = None, timeout: int = 300) -> dict[str, object]:
               selected_environment = environment or {}
@@ -1881,15 +1881,15 @@ jobs:
                                  env=dict(os.environ, TMPDIR=str(log.parent), **selected_environment), timeout=timeout)
               return {"arguments": command, "directory": str(cwd), "log": str(log), "timeout_seconds": timeout,
                       "environment": selected_environment}
-          
-          
+
+
           def required_files(paths: list[Path]) -> dict[str, str]:
               for path in paths:
                   if not path.is_file() or path.is_symlink() or path.stat().st_size == 0:
                       raise ValueError(f"required native context file is missing or invalid: {path}")
               return {str(path): sha256(path) for path in paths}
-          
-          
+
+
           def nginx_includes(source: Path) -> list[Path]:
               \"""Use the real configure-generated include search list, not guessed flags.\"""
               makefile = (source / "objs/Makefile").read_text().replace("\\\\\\n", " ")
@@ -1913,20 +1913,20 @@ jobs:
               if not result:
                   raise ValueError("NGINX configure did not publish host include directories")
               return result
-          
-          
+
+
           def include_value(paths: list[Path]) -> str:
               if not paths or any(not p.is_dir() or any(c in str(p) for c in "\\r\\n,\\0") for p in paths):
                   raise ValueError("native include directories must exist and have unambiguous paths")
               return ",".join(str(path) for path in paths)
-          
-          
+
+
           def checkout_state() -> tuple[str, str]:
               def git(*arguments: str) -> str:
                   return subprocess.check_output(["git", "-C", str(ROOT), *arguments], text=True).strip()
               return git("rev-parse", "HEAD"), git("status", "--porcelain", "--untracked-files=all")
-          
-          
+
+
           def prepare(output: Path, pins: dict[str, dict[str, str]], archives_root: Path | None) -> dict[str, object]:
               revision, initial_status = checkout_state()
               sources, downloads, logs = (output / name for name in ("sources", "downloads", "logs"))
@@ -2003,8 +2003,8 @@ jobs:
                                           "AutoConfig C/C++ taint and independent executable-target assumptions remain unchanged."]}
               (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\\n")
               return manifest
-          
-          
+
+
           def main() -> int:
               parser = argparse.ArgumentParser(description=__doc__)
               parser.add_argument("--output-root", required=True)
@@ -2018,22 +2018,22 @@ jobs:
                   return 1
               print(manifest["include_value"])
               return 0
-          
-          
+
+
           if __name__ == "__main__":
               raise SystemExit(main())
           """,
               'connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-ci.py': '#!/usr/bin/env python3\n"""Orchestrate canonical SDK transfer and separate Hosted native Sonar analyses.\n\nThis entry point builds and captures code. It never runs product tests, starts\nconnector runtimes, invokes a scanner, or accesses provider credentials.\n"""\n\nfrom __future__ import annotations\nfrom modsecurity_test_framework.connector_context import connector_root, source_path, load_tool, load_source\nfrom modsecurity_test_framework.storage import storage_root\n\nimport argparse\nimport ast\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport shutil\nimport subprocess\nimport sys\nimport tarfile\n\n\nfrom modsecurity_test_framework.product_sources.ci.lib.framework_revision_pins import (\n    FRAMEWORK_PATH, load_framework_revision_pins,\n)\n\n\nfrom modsecurity_connector_ci.lib.runtime_path_utils import (\n    canonical_project_roots, ensure_safe_runtime_directory,\n)\n\n\nfrom modsecurity_test_framework.connector_context import load_source\n_PATHS = load_source(Path(__file__).resolve().parents[4] / \'connector_suite/modsecurity_connector_ci/checks/analysis/sonar_support_paths.py\')\nsource_path = _PATHS.original_source_path\noriginal_framework_environment = _PATHS.original_framework_environment\nsupport_framework_assignments = _PATHS.support_framework_assignments\n\nROOT = connector_root()\n\n\nfrom modsecurity_connector_ci.lib.native_source_mapping import verify_trusted_directory\n\nTARGETS = (\n    "traefik-engine-service", "haproxy-spoa-runtime",\n    "apache-native-module", "haproxy-htx", "envoy-ext-proc", "envoy-composite",\n    "lighttpd-patched-module", "nginx-dynamic-module", "lighttpd-stock-sidecar",\n    "envoy-ext-authz", "traefik-forwardauth",\n    "common-targeted-evaluator",\n)\nNATIVE_STORAGE_ROOT = storage_root()\nPROJECT_PREFIX = "Easton97-Jens_ModSecurity-Connectors_native_"\nPROJECT_BASE_DIR = "sonar.projectBaseDir"\nSDK_PREFIX_SUBTREE = "sdk/cache-v2/shared/prefix"\nHEX40 = re.compile(r"[0-9a-f]{40}")\n\n\ndef digest(path: Path) -> str:\n    value = hashlib.sha256()\n    with path.open("rb") as stream:\n        for block in iter(lambda: stream.read(1024 * 1024), b""):\n            value.update(block)\n    return value.hexdigest()\n\n\ndef run(arguments: list[str], **kwargs) -> None:\n    subprocess.run(arguments, cwd=ROOT, check=True, **kwargs)\n\n\ndef check_revision(revision: str) -> None:\n    if HEX40.fullmatch(revision) is None:\n        raise ValueError("expected an exact hexadecimal SCM revision")\n    actual = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()\n    if actual != revision or subprocess.check_output(\n        ["git", "status", "--porcelain", "--untracked-files=normal"], cwd=ROOT\n    ):\n        raise ValueError("native CI requires a clean checkout at the exact analyzed revision")\n\n\ndef external_root(root: Path) -> Path:\n    approved = NATIVE_STORAGE_ROOT\n    if (not root.is_absolute() or root.resolve() != root or root == approved\n            or not root.is_relative_to(approved) or root.is_relative_to(ROOT)\n            or ROOT.is_relative_to(root)):\n        raise ValueError("native CI root must be a canonical private external project child")\n    ancestor = root\n    while not ancestor.exists():\n        ancestor = ancestor.parent\n    verify_trusted_directory(ancestor)\n    root.mkdir(parents=True, exist_ok=True, mode=0o700)\n    verify_trusted_directory(root)\n    if root.stat().st_uid != os.getuid():\n        raise ValueError("native CI output must be owned by the current user")\n    root.chmod(0o700)\n    return root\n\n\ndef framework_contract() -> dict[str, str]:\n    """Initialize only the exact direct Framework, never its MRTS submodule."""\n    pins = load_framework_revision_pins(ROOT)\n    expected = str(pins["framework_sha"])\n    recorded = subprocess.check_output(["git", "ls-tree", "HEAD", "--", FRAMEWORK_PATH], cwd=ROOT)\n    if recorded != f"160000 commit {expected}\\t{FRAMEWORK_PATH}\\n".encode():\n        raise ValueError("Framework gitlink differs from the canonical revision lock")\n    run(["git", "-c", "protocol.file.allow=never", "submodule", "update", "--init", "--", FRAMEWORK_PATH])\n    framework = ROOT / FRAMEWORK_PATH\n    actual = subprocess.check_output(["git", "-C", str(framework), "rev-parse", "HEAD"], text=True).strip()\n    if actual != expected:\n        raise ValueError("Framework checkout differs from its exact recorded commit")\n    module = load_source(Path(__file__).resolve().parents[4] / \'profiles/parent-native/connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-context.py\')\n    return {**module.modsecurity_contract((framework / "ci/lib/common.sh").read_bytes()),\n            "framework_sha": expected}\n\n\ndef sdk_environment(root: Path) -> dict[str, str]:\n    base = root / "sdk"\n    return dict(os.environ, VERIFIED_RUN_ROOT=str(base), BUILD_ROOT=str(base / "build"),\n                SOURCE_ROOT=str(base / "src"), TMP_ROOT=str(base / "tmp"),\n                LOG_ROOT=str(base / "logs"), CACHE_ROOT=str(base / "cache-v2"),\n                CONNECTOR_COMPONENT_CACHE=str(base / "cache-v2/shared"),\n                RUNTIME_REPORT_OUTPUT_ROOT=str(base / "reports"),\n                RUNTIME_COMPONENT_TARGET="shared", ALLOW_RUNTIME_DOWNLOADS="1",\n                ALLOW_RUNTIME_BUILDS="1", PYTHON=sys.executable,\n                PYTHONDONTWRITEBYTECODE="1", TMPDIR=str(base / "tmp"))\n\n\ndef prepare_sdk(root: Path, transfer: Path, revision: str) -> None:\n    check_revision(revision)\n    root = external_root(root)\n    framework_contract()\n    run([sys.executable, str(source_path("ci/tools/install-ci-dependencies.py", root=ROOT)), "--ci-toolcache",\n         "--framework-lock", FRAMEWORK_PATH + "/requirements-ci.lock"],\n        env=original_framework_environment())\n    environment = original_framework_environment(sdk_environment(root))\n    Path(environment["TMP_ROOT"]).mkdir(parents=True, mode=0o700)\n    run(["sh", str(source_path("ci/provisioning/cache/with-runtime-components.sh", root=ROOT)),\n         "env", *support_framework_assignments(), sys.executable,\n         str(Path(__file__).resolve()), "pack-sdk", "--root", str(root),\n         "--transfer", str(transfer), "--revision", revision], env=environment)\n\n\ndef fresh_transfer(root: Path, transfer: Path) -> Path:\n    prefixes = root / SDK_PREFIX_SUBTREE\n    if (not transfer.is_absolute() or transfer.resolve() != transfer\n            or transfer.is_relative_to(prefixes) or prefixes.is_relative_to(transfer)\n            or transfer.exists() or transfer.is_symlink()\n            or any(transfer.is_relative_to(source) or source.is_relative_to(transfer)\n                   for source in canonical_project_roots())):\n        raise ValueError("SDK transfer requires a fresh canonical external directory")\n    ancestor = transfer.parent\n    while not ancestor.exists():\n        ancestor = ancestor.parent\n    verify_trusted_directory(ancestor)\n    ensure_safe_runtime_directory(transfer)\n    transfer.chmod(0o700)\n    return transfer\n\n\ndef pack_sdk(root: Path, transfer: Path, revision: str) -> None:\n    check_revision(revision)\n    contract = framework_contract()\n    if (os.environ.get("MODSECURITY_SOURCE_SHA") != contract["commit"]\n            or os.environ.get("MODSECURITY_SOURCE_URL") != contract["source_url"]):\n        raise ValueError("prepared SDK does not match the canonical Framework source identity")\n    prefix = Path(os.environ["MODSECURITY_PREFIX"]).resolve(strict=True)\n    prefixes = root / SDK_PREFIX_SUBTREE\n    if not prefix.is_relative_to(prefixes / "modsecurity"):\n        raise ValueError("prepared SDK prefix escapes the canonical shared cache")\n    library = prefix / "lib/libmodsecurity.so"\n    if not library.is_file() or not (prefix / "include/modsecurity/modsecurity.h").is_file():\n        raise ValueError("prepared SDK is missing its real development inputs")\n    provenance_path = root / "sdk/cache-v2/shared/builds/modsecurity" / prefix.name / "manifest.json"\n    provenance = json.loads(provenance_path.read_text())\n    if (provenance["status"] != "complete"\n            or provenance["actual_sha"] != contract["commit"]\n            or provenance["build_id"] != prefix.name or provenance["prefix"] != str(prefix)):\n        raise ValueError("canonical SDK build provenance disagrees with its actual prefix/source")\n    # Prefix siblings include the canonical Expat dependency. Preserve their\n    # relative symlinks and absolute prefix locations across same-run jobs.\n    transfer = fresh_transfer(root, transfer)\n    bundle = transfer / "sdk.tar.gz"\n    with tarfile.open(bundle, "w:gz", dereference=False) as archive:\n        archive.add(prefixes, arcname=str(prefixes.relative_to(root)))\n    metadata = {"schema": 1, "revision": revision, "source": contract,\n                "prefix": str(prefix), "bundle_sha256": digest(bundle),\n                "library_sha256": digest(library), "provenance": {\n                    name: provenance[name] for name in (\n                        "actual_sha", "build_id", "dependency_hash", "patchset_sha256",\n                        "compiler", "target_architecture", "cache_identity", "provenance_verification")}}\n    (transfer / "sdk-metadata.json").write_text(json.dumps(metadata, indent=2) + "\\n")\n\n\ndef sdk_prefix_filter(root: Path, expected: Path, member: tarfile.TarInfo, destination: str):\n    path = Path(member.name)\n    if (path.is_absolute() or ".." in path.parts\n            or not (root / path).resolve().is_relative_to(expected)):\n        raise ValueError("SDK transfer member escapes its fixed prefix subtree")\n    if member.issym() or member.islnk():\n        linked = ((root / path).parent / member.linkname if member.issym()\n                  else root / member.linkname).resolve()\n        if not linked.is_relative_to(expected):\n            raise ValueError("SDK transfer link escapes its fixed prefix subtree")\n    return tarfile.data_filter(member, destination)\n\n\ndef restore_sdk(root: Path, transfer: Path, revision: str) -> Path:\n    metadata = json.loads((transfer / "sdk-metadata.json").read_text())\n    if (set(metadata) != {"schema", "revision", "source", "prefix", "bundle_sha256", "library_sha256", "provenance"}\n            or metadata["schema"] != 1 or metadata["revision"] != revision\n            or metadata["source"] != framework_contract()):\n        raise ValueError("SDK transfer does not belong to this exact revision/source contract")\n    bundle = transfer / "sdk.tar.gz"\n    if digest(bundle) != metadata["bundle_sha256"]:\n        raise ValueError("SDK transfer archive digest mismatch")\n    prefix = Path(metadata["prefix"])\n    expected = root / SDK_PREFIX_SUBTREE\n    if prefix.resolve() != prefix or not prefix.is_relative_to(expected / "modsecurity") or expected.exists():\n        raise ValueError("SDK transfer requires a fresh matching external prefix destination")\n    if (metadata["provenance"]["actual_sha"] != metadata["source"]["commit"]\n            or metadata["provenance"]["build_id"] != prefix.name):\n        raise ValueError("SDK transfer build provenance disagrees with its source/prefix")\n    with tarfile.open(bundle) as archive:\n        archive.extractall(root, filter=lambda member, destination:\n                           sdk_prefix_filter(root, expected, member, destination))\n    library = prefix / "lib/libmodsecurity.so"\n    if digest(library) != metadata["library_sha256"]:\n        raise ValueError("restored SDK library digest mismatch")\n    return prefix\n\n\ndef host_archive(target: str, destination: Path) -> Path | None:\n    if target == "nginx-dynamic-module":\n        source = source_path(\'ci/provisioning/components/prepare-runtime-components.py\', root=ROOT)\n        names = {"NGINX_PINNED_RELEASE_ASSET_NAME", "NGINX_PINNED_RELEASE_ASSET_SHA256",\n                 "NGINX_PINNED_SOURCE_REPOSITORY", "NGINX_PINNED_RELEASE_TAG"}\n        values = {node.targets[0].id: ast.literal_eval(node.value)\n                  for node in ast.parse(source.read_text()).body\n                  if isinstance(node, ast.Assign) and len(node.targets) == 1\n                  and isinstance(node.targets[0], ast.Name) and node.targets[0].id in names}\n        name = values["NGINX_PINNED_RELEASE_ASSET_NAME"]\n        url = (values["NGINX_PINNED_SOURCE_REPOSITORY"] + "/releases/download/"\n               + values["NGINX_PINNED_RELEASE_TAG"] + "/" + name)\n        expected = values["NGINX_PINNED_RELEASE_ASSET_SHA256"]\n    elif target == "haproxy-htx":\n        pin = json.loads((source_path(\'connectors/haproxy/htx-overlay/version-contract.json\', root=ROOT)).read_text())\n        name, url, expected = "haproxy-" + pin["version"] + ".tar.gz", pin["source_url"], pin["sha256"]\n    elif target == "lighttpd-patched-module":\n        pin = {key: value\n               for line in (source_path(\'connectors/lighttpd/lighttpd-version.contract\', root=ROOT)).read_text().splitlines()\n               if line and not line.startswith("#") for key, value in [line.split("=", 1)]}\n        name = "lighttpd-" + pin["LIGHTTPD_VERSION"] + ".tar.xz"\n        url, expected = pin["LIGHTTPD_DOWNLOAD_URL"], pin["LIGHTTPD_SHA256"]\n    else:\n        return None\n    if (not url.startswith("https://") or Path(name).name != name\n            or re.fullmatch(r"[0-9a-f]{64}", expected) is None):\n        raise ValueError("native host archive requires its canonical HTTPS identity and digest")\n    destination.mkdir(mode=0o700)\n    archive = destination / name\n    load_source(Path(__file__).resolve().parents[4] / \'profiles/parent-native/connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-context.py\').download_archive(url, archive)\n    if digest(archive) != expected:\n        raise ValueError("native host archive digest differs from its current canonical contract")\n    return archive\n\n\ndef prepare_go(root: Path) -> Path:\n    cache = root / "go-modules"\n    cache.mkdir(mode=0o700)\n    env = dict(os.environ, GOTOOLCHAIN="local", GOWORK="off", GOFLAGS="-mod=readonly",\n               GOMODCACHE=str(cache), GOCACHE=str(root / "go-download-cache"),\n               GOPROXY="https://proxy.golang.org", GOSUMDB="sum.golang.org")\n    for module in ("connectors/envoy/ext_proc",):\n        directory = ROOT / module\n        if not directory.is_dir():\n            raise ValueError("native producer Go module is missing")\n        before = {name: digest(directory / name) for name in ("go.mod", "go.sum")}\n        subprocess.run(["go", "mod", "download"], cwd=directory, env=env, check=True)\n        subprocess.run(["go", "mod", "verify"], cwd=directory, env=env, check=True)\n        if before != {name: digest(directory / name) for name in before}:\n            raise ValueError("Go module download changed its pinned source manifests")\n    return cache\n\n\ndef ctu_limits(units: int, disk_bytes: int, memory_kib: int, cpus: int) -> tuple[int, int]:\n    if type(units) is not int or units <= 0:\n        raise ValueError("CTU resources require a positive compiled translation-unit count")\n    quota = max(1024, units * 40)\n    if disk_bytes < (quota + 2048) * 1024 * 1024:\n        raise ValueError("insufficient free space for full CTU context")\n    if memory_kib < 6 * 1024 * 1024:\n        raise ValueError("native CTU analysis requires at least 6 GiB of host memory")\n    threads = min(cpus or 1, max(1, (memory_kib // (1024 * 1024) - 2) // 4), 2)\n    return threads, quota\n\n\ndef write_settings(manifest: dict, root: Path, target: str, revision: str) -> None:\n    scope = manifest["scanner_scope"]\n    if (set(scope) != {PROJECT_BASE_DIR, "sonar.sources", "sonar.cfamily.compile-commands",\n                       "sonar.coverage.exclusions", "sonar.scm.revision"}\n            or scope["sonar.coverage.exclusions"] != "**" or target not in TARGETS\n            or manifest["target"] != target or manifest["revision"] != revision\n            or manifest["import_eligible"] is not True or manifest["development_only"] is not False\n            or scope["sonar.scm.revision"] != revision or scope[PROJECT_BASE_DIR] != str(ROOT)\n            or set(scope["sonar.sources"].split(",")) != {\n                str(Path(path).relative_to(ROOT)) for path in manifest["scanner_expected_parent_input_paths"]}):\n        raise ValueError("scanner scope is not the exact eligible Parent target closure")\n    memory_kib = int(next(line.split()[1] for line in Path("/proc/meminfo").read_text().splitlines()\n                          if line.startswith("MemTotal:")))\n    threads, quota = ctu_limits(manifest["translation_units"], shutil.disk_usage(root).free,\n                               memory_kib, os.cpu_count() or 1)\n    # project.settings and sonar.projectBaseDir are incompatible CLI options.\n    # The fixed scanner step runs at the verified checkout root; retain only\n    # its validated relative source list and absolute compiler-context path.\n    settings = {**{name: value for name, value in scope.items() if name != PROJECT_BASE_DIR},\n                "sonar.projectKey": PROJECT_PREFIX + target.replace("-", "_"),\n                "sonar.organization": "easton97-jens", "sonar.host.url": "https://sonarcloud.io",\n                "sonar.sourceEncoding": "UTF-8", "sonar.scm.exclusions.disabled": "true",\n                "sonar.scanner.autoconfig.enabled": "false", "sonar.qualitygate.wait": "true",\n                "sonar.qualitygate.timeout": "600", "sonar.cfamily.taintAnalysis": "true",\n                "sonar.cfamily.taintAnalysis.timeout": "0",\n                "sonar.cfamily.ctuAnalysis.branchSubstring": "all branches",\n                "sonar.cfamily.ctuAnalysis.diskQuotaMb": str(quota),\n                "sonar.cfamily.analysisCache.mode": "fs",\n                "sonar.cfamily.analysisCache.path": str(root / "ctu-cache"),\n                "sonar.cfamily.threads": str(threads), "sonar.cfamily.memoryPressureBoundPct": "95",\n                "sonar.working.directory": str(root / "scanner-work")}\n    if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":\n        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())\n        pr = event["pull_request"]\n        repository = "Easton97-Jens/ModSecurity-Connectors"\n        if (pr["head"]["sha"] != revision or pr["head"]["repo"]["full_name"] != repository\n                or pr["base"]["repo"]["full_name"] != repository\n                or type(event["number"]) is not int or event["number"] <= 0):\n            raise ValueError("PR analysis context does not match the exact same-repository revision")\n        settings.update({"sonar.pullrequest.key": str(event["number"]),\n                         "sonar.pullrequest.branch": pr["head"]["ref"],\n                         "sonar.pullrequest.base": pr["base"]["ref"]})\n    if any(any(character in str(value) for character in "\\n\\r\\0") for value in settings.values()):\n        raise ValueError("scanner settings contain an ambiguous property value")\n    (root / "native.properties").write_text("".join(f"{name}={value}\\n" for name, value in settings.items()))\n\n\ndef analyze(root: Path, transfer: Path, revision: str, target: str) -> None:\n    check_revision(revision)\n    root = external_root(root)\n    sdk = restore_sdk(root, transfer, revision)\n    archive = host_archive(target, root / "host-archives")\n    go_cache = prepare_go(root) if target.startswith("envoy-") else None\n    producer = Path(__file__).with_name(\'sonar-native-security\')\n    command = [sys.executable, str(producer / "build-target.py"), "--checkout", str(ROOT),\n               "--output-root", str(root / "capture"), "--sdk-prefix", str(sdk), "--target", target]\n    if archive:\n        command += ["--host-archive", str(archive)]\n    if go_cache:\n        command += ["--go-module-cache", str(go_cache)]\n    run(command)\n    run([sys.executable, str(producer / "validate.py"), "--checkout", str(ROOT),\n         "--capture-root", str(root / "capture/captures"), "--contract", str(root / "capture/contract.json"),\n         "--output", str(root / "validated")])\n    manifest = json.loads((root / "validated/manifest.json").read_text())\n    write_settings(manifest, root, target, revision)\n    check_revision(revision)\n\n\ndef report(root: Path, revision: str, target: str) -> None:\n    lines = [f"Native security target: {target}", f"Revision: {revision}",\n             f"Project: {PROJECT_PREFIX + target.replace(\'-\', \'_\')}"]\n    path = root / "scanner-work/report-task.txt"\n    if path.is_file() and not path.is_symlink():\n        lines += [line for line in path.read_text().splitlines()\n                  if line.startswith(("ceTaskId=", "dashboardUrl=", "projectKey="))]\n    else:\n        lines.append("No server task published; no completed analysis or Quality Gate is asserted.")\n    summary = os.environ.get("GITHUB_STEP_SUMMARY")\n    if summary:\n        with Path(summary).open("a") as stream:\n            stream.write("\\n".join(lines) + "\\n")\n    print("\\n".join(lines))\n\n\ndef main() -> int:\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument("mode", choices=("sdk", "pack-sdk", "analyze", "report"))\n    parser.add_argument("--root", required=True, type=Path)\n    parser.add_argument("--transfer", type=Path)\n    parser.add_argument("--revision", required=True)\n    parser.add_argument("--target", choices=TARGETS)\n    args = parser.parse_args()\n    if args.mode in {"sdk", "pack-sdk", "analyze"} and args.transfer is None:\n        parser.error("--transfer is required")\n    if args.mode in {"analyze", "report"} and args.target is None:\n        parser.error("--target is required")\n    try:\n        if args.mode == "sdk":\n            prepare_sdk(args.root, args.transfer, args.revision)\n        elif args.mode == "pack-sdk":\n            pack_sdk(args.root, args.transfer, args.revision)\n        elif args.mode == "analyze":\n            analyze(args.root, args.transfer, args.revision, args.target)\n        else:\n            report(args.root, args.revision, args.target)\n    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:\n        print(f"native CI preparation failed: {error}", file=sys.stderr)\n        return 1\n    return 0\n\n\nif __name__ == "__main__":\n    raise SystemExit(main())\n',
               'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/build-target.py': """#!/usr/bin/env python3
           \"""Capture one product target through a verified native producer seam.
-          
+
           Original-source builds, the bounded lighttpd split producer and genuine Go
           postlink receipts are separate contracts. No functional tests or scanner run.
           Each selected binary/module owns its database; broad Parent analysis is separate.
           \"""
           from modsecurity_test_framework.connector_context import source_path, load_tool
           from modsecurity_test_framework.storage import storage_root
-          
+
           import argparse
           import ast
           import hashlib
@@ -2048,16 +2048,16 @@ jobs:
           import sys
           import tarfile
           import urllib.request
-          
+
           from modsecurity_test_framework.connector_context import load_source
           _PATHS = load_source(Path(__file__).resolve().parents[1] / 'sonar_support_paths.py')
           source_path = _PATHS.original_source_path
-          
+
           from modsecurity_test_framework.connector_context import load_source
           verify_fips_transition = load_source(Path(__file__).with_name('go_provenance.py')).verify_fips_transition
           from modsecurity_connector_ci.lib.native_source_mapping import verify_trusted_directory
-          
-          
+
+
           PROFILE_REGISTRY_SOURCE = 'connectors/profile_registry.c'
           COMMON_SOURCE_DIRECTORY = 'common/src'
           COMMON_INCLUDE_DIRECTORY = 'common/include'
@@ -2065,8 +2065,8 @@ jobs:
           SHELL_FORWARD_ARGUMENTS = ' "$@"\\n'
           SHELL_EXEC_PREFIX = '#!/bin/sh\\nexec '
           COMMON_SOURCE_PATTERN = 'common/src/*.c'
-          
-          
+
+
           TARGETS = {
               "common-targeted-evaluator": {
                   "script": "ci/checks/analysis/check-targeted-evaluator-cpp17.sh",
@@ -2132,18 +2132,18 @@ jobs:
                               "connectors/traefik/src/traefik_forwardauth_service_main.c"],
               },
           }
-          
-          
+
+
           def runtime_source_names(checkout):
               \"""Return checkout-relative Common runtime translation unit names.\"""
               helper = runpy.run_path(str(_PATHS.framework_source(
                   "connector_suite/modsecurity_connector_ci/lib/common_runtime_source.py")))
               return helper["runtime_source_names"](checkout)
-          
-          
+
+
           def spop_runtime_sources(text):
               \"""Return the SPOP runtime sources named by the HAProxy Makefile.
-          
+
               The runtime is one file or, with SPOP_RUNTIME_SOURCES, the main file and
               its separately compiled modules.
               \"""
@@ -2155,8 +2155,8 @@ jobs:
                       re.fullmatch(r"src/haproxy_spop_[a-z0-9_]+\\.c", name) for name in names):
                   raise ValueError("native HAProxy SPOP runtime source contract changed")
               return names
-          
-          
+
+
           def haproxy_sources(checkout):
               \"""Read the native recipe's explicit source lists without evaluating Make.\"""
               text = (checkout / "connectors/haproxy/Makefile").read_text()
@@ -2180,20 +2180,20 @@ jobs:
               if len(result) != len(set(result)):
                   raise ValueError("duplicate HAProxy target source")
               return result
-          
-          
+
+
           def digest(path):
               return hashlib.sha256(path.read_bytes()).hexdigest()
-          
-          
+
+
           def verify_build_output_ancestry(root):
               \"""Check every existing output ancestor before creating any task files.\"""
               ancestor = root.parent
               while not ancestor.exists():
                   ancestor = ancestor.parent
               verify_trusted_directory(ancestor)
-          
-          
+
+
           def mapping_manifest(checkout, root, producer, pairs, context):
               files = {str(copied): {"original": str(original), "sha256": digest(original)}
                        for copied, original in pairs}
@@ -2207,8 +2207,8 @@ jobs:
               path = root / "source-map.json"
               path.write_text(json.dumps(manifest, indent=2) + "\\n")
               return path
-          
-          
+
+
           def build_apache(checkout, root, sdk, environment, log):
               apxs_name = shutil.which("apxs")
               apache_name = shutil.which("apache2") or shutil.which("httpd")
@@ -2283,8 +2283,8 @@ jobs:
               sources = ["connectors/apache/src/" + name for name in source_names]
               sources += ["common/src/" + name for name in common] + [PROFILE_REGISTRY_SOURCE]
               return sources, artifact, receipt
-          
-          
+
+
           def extract_haproxy_archive(archive, host, dirname):
               \"""Validate the pinned archive layout before extracting any member.\"""
               with tarfile.open(archive) as bundle:
@@ -2294,8 +2294,8 @@ jobs:
                                         for member in members):
                       raise ValueError("HAProxy archive has an unexpected source root")
                   bundle.extractall(host, members=members, filter="data")
-          
-          
+
+
           def record_haproxy_foreign_sources(producer, checkout, worktree, source, dirname, foreign):
               \"""Bind upstream compile sources to their unchanged pinned archive members.\"""
               for path in producer["sources"]:
@@ -2304,8 +2304,8 @@ jobs:
                       if digest(source / relative) != digest(Path(path)):
                           raise ValueError("upstream HTX source differs from its pinned archive member")
                       foreign[path] = {"archive_member": dirname + "/" + str(relative), "sha256": digest(Path(path))}
-          
-          
+
+
           def haproxy_foreign_sources(link, records, checkout, worktree, source, dirname):
               \"""Require one actual compile producer per linked native object.\"""
               foreign = {}
@@ -2320,8 +2320,8 @@ jobs:
                       raise ValueError("native HTX link input lacks its unique actual compile")
                   record_haproxy_foreign_sources(producers[0], checkout, worktree, source, dirname, foreign)
               return foreign
-          
-          
+
+
           def build_haproxy_htx(checkout, root, environment, archive, log):
               contract_path = checkout / "connectors/haproxy/htx-overlay/version-contract.json"
               pin = json.loads(contract_path.read_text())
@@ -2397,8 +2397,8 @@ jobs:
                                   "configure_receipt_sha256": digest(receipt)}
               sources = [str(original.relative_to(checkout)) for _, original in pairs if original.suffix == ".c"]
               return sources, artifact, {name: value["sha256"] for name, value in foreign.items()}, external_context
-          
-          
+
+
           def replay_go_link_candidates(records, root, go, artifact, environment, log):
               \"""Replay the actual buildid step and require one matching final artifact.\"""
               candidates = []
@@ -2418,8 +2418,8 @@ jobs:
                   raise ValueError("no unique actual Go linker/buildid chain produces the final artifact")
               go_link, replay, replay_command = candidates[0]
               return go_link, replay, replay_command
-          
-          
+
+
           def restore_go_native_context(raw, work_root):
               \"""Verify retained bytes before restoring missing task-owned link context.\"""
               for name, retained in raw["retained_files"].items():
@@ -2435,8 +2435,8 @@ jobs:
                       shutil.copyfile(retained, path)
                   else:
                       raise ValueError("missing native linker context outside task-owned Go work root")
-          
-          
+
+
           def go_object_provenance(raw, records, checkout):
               \"""Separate unique Parent object producers from external Go context.\"""
               aliases, external, context_compiles = {}, {}, []
@@ -2455,8 +2455,8 @@ jobs:
                       external[name] = expected
                       context_compiles.extend(matches)
               return aliases, external, context_compiles
-          
-          
+
+
           def finish_go_capture(checkout, root, artifact, environment, log):
               \"""Bind real C/AR/link inputs to the Go final artifact without source rewrites.\"""
               records = [json.loads(path.read_text()) for path in (root / "captures").glob("*.json")]
@@ -2492,8 +2492,8 @@ jobs:
                        "external_context_compilations": context_compiles}
               (root / "go-producer-chain.json").write_text(json.dumps(chain, indent=2) + "\\n")
               return chain
-          
-          
+
+
           def build_nginx(checkout, root, sdk, environment, archive, log):
               \"""Build only the pinned native dynamic module, keeping configure context.\"""
               pin_source = source_path("ci/provisioning/components/prepare-runtime-components.py", root=checkout)
@@ -2553,8 +2553,8 @@ jobs:
                          "pin_contract": str(pin_source), "pin_contract_sha256": digest(pin_source),
                          "configure_receipt": str(receipt), "configure_receipt_sha256": digest(receipt)}
               return sources, source / "objs/ngx_http_modsecurity_module.so", {str(glue): digest(glue)}, context
-          
-          
+
+
           def build_lighttpd_patched(checkout, root, environment, archive, log):
               contract_path = checkout / "connectors/lighttpd/lighttpd-version.contract"
               pin = {key: value for line in contract_path.read_text().splitlines()
@@ -2618,11 +2618,11 @@ jobs:
                          "generated_files": {str(path): digest(path) for path in
                              (config / "config.h", patched / "src/plugin.h", patched / ".msconnector-lighttpd-patch.sha256")}}
               return sources, root / "build/lighttpd-connector/modules/mod_msconnector.so", context
-          
-          
+
+
           def build_lighttpd_split(checkout, root, sdk, environment, log):
               \"""Explicit mirrored native command: fail closed on any producer change.
-          
+
               The native producer combines compilation and linking. This adapter executes
               original sources separately with identical flags, then compares its product
               bytes with a real canonical native-script build. Neither resulting
@@ -2657,11 +2657,11 @@ jobs:
               if digest(canonical) != digest(output / "lighttpd-stock-sidecar"):
                   raise ValueError("split lighttpd artifact differs from canonical native producer; parity unverified")
               return sources, digest(canonical)
-          
-          
+
+
           def build_targeted_evaluator(checkout, root, sdk, environment, cxx, log):
               \"""Mirror the SHA-bound C++17 producer with durable selected-SDK context.
-          
+
               Only compilation and linking run. The canonical producer's temporary
               include overlay is unsuitable for a retained compilation database, so this
               target owns an equivalent namespace-only overlay for the entire scan.
@@ -2693,8 +2693,8 @@ jobs:
                          "runtime_executed": False}
               (root / "evaluator-build-receipt.json").write_text(json.dumps(receipt, indent=2) + "\\n")
               return [source], artifact, receipt
-          
-          
+
+
           def verify_native_output_root(checkout, root, sdk, allowed_output_parent):
               \"""Validate external ownership and ancestry before creating build files.\"""
               allowed_parent = (storage_root() if allowed_output_parent is None
@@ -2714,8 +2714,8 @@ jobs:
               if root.is_relative_to(checkout) or checkout.is_relative_to(root):
                   raise ValueError("build run root must be disjoint from checkout")
               verify_build_output_ancestry(root)
-          
-          
+
+
           def verify_native_build_inputs(checkout, sdk, target):
               \"""Bind the selected native producer and immutable SDK before build setup.\"""
               spec = TARGETS[target]
@@ -2725,8 +2725,8 @@ jobs:
               if not library.is_file() or not (sdk / "include/modsecurity/modsecurity.h").is_file():
                   raise ValueError("SDK must supply the immutable ModSecurity development prefix")
               return spec, library
-          
-          
+
+
           def native_build_environment(checkout, root, sdk, captures, shims):
               \"""Sanitize inherited compiler paths and retain explicit native defaults.\"""
               environment = dict(os.environ)
@@ -2760,8 +2760,8 @@ jobs:
                                   "MODSECURITY_INCLUDE_DIR": str(sdk / "include"),
                                   "MODSECURITY_LIB_DIR": str(sdk / "lib")})
               return environment
-          
-          
+
+
           def configure_go_capture_environment(checkout, root, target, spec, environment, go_module_cache):
               \"""Install capture seams and configure the isolated offline Go work root.\"""
               if spec.get("cgo"):
@@ -2794,8 +2794,8 @@ jobs:
                                       "SONAR_NATIVE_GO_WORK_ROOT": str(work)})
                   # The native producer also builds the independent Go response observer.
                   # Its native subprocesses cannot enter the ext_authz selected graph.
-          
-          
+
+
           def native_target_command(checkout, spec):
               \"""Prepare the selected native command before opening its build log.\"""
               command, sources = None, None
@@ -2810,8 +2810,8 @@ jobs:
                                    for pattern in (COMMON_SOURCE_PATTERN, "common/runtime/*.c")
                                    for path in checkout.glob(pattern)) + spec["sources"]
               return command, sources
-          
-          
+
+
           def execute_native_target(checkout, root, sdk, spec, environment, cxx, host_archive, command, sources, log):
               \"""Run the selected producer and return its target-specific receipt data.\"""
               details = {}
@@ -2836,8 +2836,8 @@ jobs:
                   subprocess.run(command, cwd=checkout,
                                  env=environment, stdout=log, stderr=subprocess.STDOUT, check=True)
               return sources, artifact, details
-          
-          
+
+
           def add_native_target_context(contract, spec, details):
               \"""Attach native receipt data in the established contract field order.\"""
               if spec.get("evaluator"):
@@ -2853,8 +2853,8 @@ jobs:
               if spec.get("apache"):
                   contract["installed_context"] = details["installed_context"]
                   contract["allow_gcc_internal_lto_context_limit"] = True
-          
-          
+
+
           def build(checkout, root, sdk, target, cc, cxx, host_archive=None, go_module_cache=None,
                     allowed_output_parent=None):
               checkout = checkout.resolve(strict=True)
@@ -2907,8 +2907,8 @@ jobs:
                   contract["external_inputs"].update(chain["external_go_inputs"])
               (root / "contract.json").write_text(json.dumps(contract, indent=2) + "\\n")
               return contract
-          
-          
+
+
           def main():
               parser = argparse.ArgumentParser(description=__doc__)
               parser.add_argument("--checkout", required=True, type=Path)
@@ -2930,20 +2930,20 @@ jobs:
                   return 1
               print(json.dumps({"target": result["target"], "artifact": result["artifact"]}))
               return 0
-          
-          
+
+
           if __name__ == "__main__":
               raise SystemExit(main())
           """,
               'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/capture.py': """#!/usr/bin/env python3
           \"""Capture successful real GCC/Clang invocations, without rewriting source paths.
-          
+
           Build producers select this launcher as CC/CXX using an executable shim that
           supplies --compiler. SONAR_NATIVE_CAPTURE_ROOT must be a private external run
           directory. This helper does not invoke Sonar or claim complete target coverage.
           \"""
           from modsecurity_test_framework.connector_context import load_source
-          
+
           import argparse
           import hashlib
           import json
@@ -2955,11 +2955,11 @@ jobs:
           import subprocess
           import sys
           import uuid
-          
-          
+
+
           from modsecurity_connector_ci.lib import native_source_mapping as SOURCE_MAPPING
-          
-          
+
+
           IMPLICIT_COMPILER_ENV = {
               "CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", "OBJC_INCLUDE_PATH", "INCLUDE",
               "COMPILER_PATH", "GCC_EXEC_PREFIX", "LIBRARY_PATH", "GCC_SPECS", "SDKROOT",
@@ -2967,17 +2967,17 @@ jobs:
               "DEPENDENCIES_OUTPUT", "SUNPRO_DEPENDENCIES", "SOURCE_DATE_EPOCH",
               "CCC_OVERRIDE_OPTIONS",
           }
-          
-          
+
+
           def digest(path):
               return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-          
-          
+
+
           def absolute(value, cwd):
               path = Path(value)
               return (cwd / path).resolve() if not path.is_absolute() else path.resolve()
-          
-          
+
+
           def expand(arguments, cwd, responses, stack=()):
               result = []
               for argument in arguments:
@@ -2990,8 +2990,8 @@ jobs:
                   responses[str(path)] = digest(path)
                   result.extend(expand(shlex.split(path.read_text()), cwd, responses, (*stack, path)))
               return result
-          
-          
+
+
           def dependencies(path, cwd):
               text = path.read_text().replace("\\\\\\n", " ")
               _, separator, values = text.partition(":")
@@ -2999,14 +2999,14 @@ jobs:
                   raise ValueError("compiler dependency output has no target")
               return {str(absolute(value, cwd)): digest(absolute(value, cwd))
                       for value in shlex.split(values)}
-          
-          
+
+
           def verify_compiler_environment():
               if any(value and (name in IMPLICIT_COMPILER_ENV or name.startswith("DYLD_"))
                      for name, value in os.environ.items()):
                   raise ValueError("undeclared implicit compiler environment is forbidden")
-          
-          
+
+
           def resolve_capture_context(compiler, root):
               executable = shutil.which(compiler)
               if executable is None:
@@ -3017,8 +3017,8 @@ jobs:
               if root.stat().st_mode & 0o077:
                   raise ValueError("capture root must have private permissions")
               return executable, root
-          
-          
+
+
           def prepare_source_mapping(executable, arguments, expanded, cwd, root, responses):
               if any(arg.startswith(("-Wp,", "-Xpreprocessor", "-specs=", "--specs="))
                      for arg in expanded):
@@ -3034,8 +3034,8 @@ jobs:
                           raise ValueError("mapped source hidden inside response files is not supported")
                   expanded = expand(arguments, cwd, responses)
               return arguments, expanded, mapping_receipt
-          
-          
+
+
           def compiler_output(expanded, cwd):
               output = None
               for index, argument in enumerate(expanded):
@@ -3044,8 +3044,8 @@ jobs:
                   elif argument.startswith("-o") and len(argument) > 2:
                       output = absolute(argument[2:], cwd)
               return output
-          
-          
+
+
           def verify_compilation_inputs(before, responses, tracked_compile, expanded):
               if any(digest(path) != value for path, value in before.items()):
                   raise ValueError("source changed during compilation")
@@ -3057,8 +3057,8 @@ jobs:
                       or (arg.startswith("-Wl,") and any(suffix in arg for suffix in (".o", ".a", ".lo")))
                       for arg in expanded):
                   raise ValueError("indirect link inputs require a dedicated producer contract")
-          
-          
+
+
           def explicit_inputs(expanded, cwd, output):
               input_paths = {absolute(arg, cwd) for arg in expanded
                              if not arg.startswith("-") and Path(arg).suffix in {".o", ".a", ".so", ".lo"}
@@ -3067,8 +3067,8 @@ jobs:
                   raise ValueError("original explicit compiler input is no longer available")
               inputs = {str(path): digest(path) for path in input_paths}
               return inputs
-          
-          
+
+
           def admitted_lto_context(tracked_link, expanded, executable, root):
               lto_context = None
               if (tracked_link and os.environ.get("SONAR_NATIVE_LTO_CONTEXT") == "apache-gcc-native-driver"
@@ -3088,8 +3088,8 @@ jobs:
                                  "source_map": str(manifest_path), "source_map_sha256": digest(manifest_path),
                                  "producer": manifest["producer"]}
               return lto_context
-          
-          
+
+
           def unavailable_link_input(path, lto_context, inputs):
               reason = None
               if re.fullmatch(r"[^/]+\\.ltrans\\d+\\.ltrans\\.o", path.name, flags=re.ASCII):
@@ -3101,8 +3101,8 @@ jobs:
                       and str(path) not in inputs):
                   return reason
               raise ValueError("link map refers to an unavailable input")
-          
-          
+
+
           def linker_inputs(tracked_link, expanded, executable, root, linkmap, cwd, inputs):
               loaded = {}
               internal_transients = {}
@@ -3116,8 +3116,8 @@ jobs:
                               continue
                           loaded[str(path)] = digest(path)
               return loaded, internal_transients, lto_context
-          
-          
+
+
           def retain_link_files(tracked_link, root, record_id, output, inputs):
               retained = {}
               if tracked_link:
@@ -3133,14 +3133,14 @@ jobs:
                           raise ValueError("link input/output changed while retained")
                       retained[str(path)] = str(copy)
               return retained
-          
-          
+
+
           def capture_kind(tracked_compile, tracked_link):
               if tracked_compile:
                   return "compile"
               return "link" if tracked_link else "unsupported"
-          
-          
+
+
           def capture(compiler, arguments, root):
               verify_compiler_environment()
               cwd = Path.cwd().resolve()
@@ -3193,8 +3193,8 @@ jobs:
               temporary.write_text(json.dumps(record, sort_keys=True) + "\\n")
               temporary.rename(root / (record_id + ".json"))
               return 0
-          
-          
+
+
           def main():
               parser = argparse.ArgumentParser(description=__doc__)
               parser.add_argument("--compiler", required=True)
@@ -3206,18 +3206,18 @@ jobs:
               except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
                   print(f"native compiler capture failed: {error}", file=sys.stderr)
                   return 1
-          
-          
+
+
           if __name__ == "__main__":
               raise SystemExit(main())
           """,
               'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/archive-capture.py': """#!/usr/bin/env python3
           \"""Capture a real deterministic native ar rcs producer and object identities.
-          
+
           Archive records are build evidence; target export additionally needs complete
           linker-selected member validation. This helper never fabricates compiler rows.
           \"""
-          
+
           import argparse
           import hashlib
           import json
@@ -3227,12 +3227,12 @@ jobs:
           import subprocess
           import sys
           import uuid
-          
-          
+
+
           def digest(path):
               return hashlib.sha256(path.read_bytes()).hexdigest()
-          
-          
+
+
           def main():
               parser = argparse.ArgumentParser(description=__doc__)
               parser.add_argument("--archiver", required=True)
@@ -3275,14 +3275,14 @@ jobs:
                   print(f"native archive capture failed: {error}", file=sys.stderr)
                   return 1
               return 0
-          
-          
+
+
           if __name__ == "__main__":
               raise SystemExit(main())
           """,
               'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/go-tool-capture.py': """#!/usr/bin/env python3
           \"""Execute Go's actual tool unchanged; retain link output after FIPS finalization.\"""
-          
+
           import hashlib
           import json
           import os
@@ -3291,12 +3291,12 @@ jobs:
           import subprocess
           import sys
           import uuid
-          
-          
+
+
           def digest(path):
               return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-          
-          
+
+
           def open_directory(value, *, private=False):
               path = Path(value)
               if not path.is_absolute() or str(path) != value or ".." in path.parts:
@@ -3318,8 +3318,8 @@ jobs:
               except BaseException:
                   os.close(descriptor)
                   raise
-          
-          
+
+
           def link_output(command):
               if Path(command[0]).name != "link" or command[1:] in (["-V"], ["-V=full"]):
                   return None
@@ -3339,14 +3339,14 @@ jobs:
               if not path.is_absolute() or str(path) != value or ".." in path.parts:
                   raise ValueError("Go link output must be canonical and absolute")
               return path
-          
-          
+
+
           def verify_output_file(details):
               if (not stat.S_ISREG(details.st_mode) or details.st_uid != os.geteuid()
                       or details.st_nlink != 1 or details.st_mode & 0o022):
                   raise ValueError("Go link output must be an owned single-link regular file")
-          
-          
+
+
           def output_parent(work, work_descriptor, output):
               relative = output.relative_to(work)
               if not relative.parts:
@@ -3368,14 +3368,14 @@ jobs:
               except BaseException:
                   os.close(descriptor)
                   raise
-          
-          
+
+
           def file_identity(details):
               return tuple(getattr(details, field) for field in (
                   "st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink",
                   "st_size", "st_mtime_ns", "st_ctime_ns"))
-          
-          
+
+
           def copy_output(source, destination):
               before = os.fstat(source)
               verify_output_file(before)
@@ -3393,8 +3393,8 @@ jobs:
               if length != before.st_size or file_identity(before) != file_identity(os.fstat(source)):
                   raise ValueError("Go linker output changed during retention")
               return checksum.hexdigest()
-          
-          
+
+
           def retain_output(root, root_descriptor, parent_descriptor, name, command, output):
               identifier = uuid.uuid4().hex
               try:
@@ -3430,8 +3430,8 @@ jobs:
                       os.close(receipt)
               finally:
                   os.close(directory)
-          
-          
+
+
           def run_admitted(command, root, root_descriptor, work, work_descriptor):
               output = link_output(command)
               parent_descriptor = None
@@ -3446,8 +3446,8 @@ jobs:
               finally:
                   if parent_descriptor is not None:
                       os.close(parent_descriptor)
-          
-          
+
+
           def main():
               if len(sys.argv) < 2:
                   return 2
@@ -3466,22 +3466,22 @@ jobs:
                       os.close(work_descriptor)
                   if root_descriptor is not None:
                       os.close(root_descriptor)
-          
-          
+
+
           if __name__ == "__main__":
               raise SystemExit(main())
           """,
               'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/go_provenance.py': """\"""Pure verification of the bounded Go external-link FIPS transition.\"""
-          
+
           import hashlib
           from pathlib import Path
           import struct
-          
-          
+
+
           def digest(path):
               return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-          
-          
+
+
           def fips_section(before):
               table = struct.unpack_from("<Q", before, 40)[0]
               entry_size, count, names_index = struct.unpack_from("<HHH", before, 58)
@@ -3502,11 +3502,11 @@ jobs:
               if len(matches) != 1:
                   raise ValueError("Go link transition requires exactly one FIPS metadata section")
               return matches[0]
-          
-          
+
+
           def verify_fips_transition(raw, finalized):
               \"""Permit only Go's documented 32-byte FIPS checksum slot to change.
-          
+
               This validates byte boundaries only; the actual approved Go linker computes
               the checksum. No FIPS field is masked, rewritten or independently computed.
               \"""
@@ -3524,8 +3524,8 @@ jobs:
               if before[start:end] != bytes(32) or after[start:end] == bytes(32):
                   raise ValueError("Go FIPS finalization did not replace the initial empty checksum")
               return {"offset": start, "length": 32, "raw_sha256": digest(raw), "finalized_sha256": digest(finalized)}
-          
-          
+
+
           def verify_go_producer(chain, checkout, records):
               version = "go" + (checkout / ".go-version").read_text().strip()
               goroot = Path(chain["goroot"])
@@ -3547,8 +3547,8 @@ jobs:
                       or digest(link["retained_output"]) != link["output_sha256"]):
                   raise ValueError("Go producer chain lacks its actual unmodified linker execution")
               return go, link
-          
-          
+
+
           def verify_buildid_replay(chain, artifact, go):
               replay = Path(chain["buildid_replay"])
               if chain["buildid_replay_arguments"] != [str(go), "tool", "buildid", "-w", str(replay)]:
@@ -3557,8 +3557,8 @@ jobs:
                       or digest(replay) != chain["buildid_replay_sha256"]
                       or chain["buildid_replay_sha256"] != chain["published_sha256"]):
                   raise ValueError("Go producer replay differs from the final published artifact")
-          
-          
+
+
           def verify_object_aliases(chain, checkout, records, raw):
               for name, alias in chain["object_aliases"].items():
                   matches = [record for record in records if record["kind"] == "compile"
@@ -3568,8 +3568,8 @@ jobs:
                           or digest(name) != alias["sha256"] or digest(alias["producer"]) != alias["sha256"]
                           or not all(Path(source).is_relative_to(checkout) for source in matches[0]["sources"])):
                       raise ValueError("Go object alias is not the identical actual Parent compiler output")
-          
-          
+
+
           def verify_external_go_inputs(chain, checkout, raw):
               work = Path(chain["go_work_root"])
               if not work.is_absolute() or not work.is_dir() or work.is_relative_to(checkout):
@@ -3578,8 +3578,8 @@ jobs:
                   if (not Path(name).is_relative_to(work) or raw["inputs"].get(name) != expected
                           or digest(name) != expected):
                       raise ValueError("unadmitted Go-generated native object")
-          
-          
+
+
           def verify_chain(chain, checkout, artifact, records):
               \"""Validate actual captured producer identities and the replayed final bytes.\"""
               go, link = verify_go_producer(chain, checkout, records)
@@ -3607,14 +3607,14 @@ jobs:
           """,
               'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/validate.py': """#!/usr/bin/env python3
           \"""Export one captured link target only after its declared source closure checks.
-          
+
           The producer-owned JSON contract declares target, revision, artifact, sources
           (checkout-relative exact paths) and external_inputs (absolute path -> SHA-256).
           Unknown archives, missing objects, mixed variants and copied product sources
           are rejected. This is build provenance, not a server-side taint success proof.
           \"""
           from modsecurity_test_framework.connector_context import load_source, source_path
-          
+
           import argparse
           import ast
           import hashlib
@@ -3624,26 +3624,26 @@ jobs:
           import subprocess
           import sys
           import tarfile
-          
-          
+
+
           from modsecurity_test_framework.connector_context import load_source
           _PATHS = load_source(Path(__file__).resolve().parents[1] / 'sonar_support_paths.py')
           source_path = _PATHS.original_source_path
-          
+
           GO_PROVENANCE = load_source(Path(__file__).with_name('go_provenance.py'))
           from modsecurity_connector_ci.lib import native_source_mapping as SOURCE_MAPPING
-          
-          
+
+
           def digest(path):
               return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-          
-          
+
+
           def checked_hashes(values):
               for name, expected in values.items():
                   if not Path(name).is_absolute() or digest(name) != expected:
                       raise ValueError(f"captured input changed or is not absolute: {name}")
-          
-          
+
+
           def verify_lto_limit(record, contract, checkout, capture_root):
               transients = record.get("compiler_internal_transients", {})
               if not transients:
@@ -3679,8 +3679,8 @@ jobs:
                           or path.is_relative_to(checkout) or path.resolve() != path
                           or name in record["inputs"] or name in original_operands):
                       raise ValueError("missing original/Parent object cannot use the compiler-internal LTO limit")
-          
-          
+
+
           def external_admission(contract, checkout):
               \"""Admit generated host glue only with a durable pinned producer receipt.\"""
               sources = contract.get("external_sources", {})
@@ -3719,8 +3719,8 @@ jobs:
               checked_hashes(sources)
               _verify_nginx_sources(sources, source_root, receipt)
               return sources
-          
-          
+
+
           def haproxy_external_admission(sources, context, checkout):
               pin_contract = checkout / "connectors/haproxy/htx-overlay/version-contract.json"
               if context["pin_contract"] != str(pin_contract) or digest(pin_contract) != context["pin_contract_sha256"]:
@@ -3746,16 +3746,16 @@ jobs:
               checked_hashes(sources)
               _verify_haproxy_sources(archive, sources, source_root, receipt, pin)
               return sources
-          
-          
+
+
           def _verify_nginx_sources(sources, source_root, receipt):
               for name, expected in sources.items():
                   path = Path(name)
                   if (path.resolve(strict=True) != path or not path.is_relative_to(source_root)
                           or receipt["generated_files"].get(name) != expected):
                       raise ValueError("unadmitted external source in target contract")
-          
-          
+
+
           def _verify_haproxy_sources(archive, sources, source_root, receipt, pin):
               with tarfile.open(archive) as bundle:
                   for name, expected in sources.items():
@@ -3768,8 +3768,8 @@ jobs:
                       stream = bundle.extractfile(member)
                       if stream is None or hashlib.sha256(stream.read()).hexdigest() != expected:
                           raise ValueError("HAProxy external source differs from actual pinned archive member")
-          
-          
+
+
           def _verify_compile_mapping(record):
               mapping = record.get("source_mapping")
               if mapping:
@@ -3783,8 +3783,8 @@ jobs:
                           or mapping["original_source"] != next(iter(record["sources"]))):
                       raise ValueError("mapped compiler does not actually read all original Parent source/header inputs")
                   _verify_mapped_arguments(record, mapping, manifest)
-          
-          
+
+
           def _verify_mapped_arguments(record, mapping, manifest):
               producer_args = mapping["original_producer_arguments"]
               indices = [index for index, argument in enumerate(producer_args[1:])
@@ -3797,8 +3797,8 @@ jobs:
                   Path(mapping["copied_source"]), manifest)
               if record["expanded_arguments"] != [producer_args[0], *mapped_args]:
                   raise ValueError("mapped compiler arguments disagree with the pre-execution receipt")
-          
-          
+
+
           class _CapturedGraph:
               def __init__(self, external, object_aliases, producers, contract, checkout, root):
                   self.external = external
@@ -3810,7 +3810,7 @@ jobs:
                   self.checkout = checkout
                   self.root = root
                   self.visiting = set()
-          
+
               def walk(self, name, expected_hash):
                   key = (name, expected_hash)
                   if key in self.visiting:
@@ -3847,8 +3847,8 @@ jobs:
                   else:
                       self._link(record)
                   self.visiting.remove(key)
-          
-          
+
+
               def _compile(self, record):
                   if len(record["sources"]) != 1 or not record["dependencies"]:
                       raise ValueError("translation unit has no complete dependency context")
@@ -3856,14 +3856,14 @@ jobs:
                       raise ValueError("C++20/modules target needs an explicitly supported analysis contract")
                   _verify_compile_mapping(record)
                   self.selected.append(record)
-          
+
               def _archive(self, record):
                   if (not record["members"] or set(record["members"].values()) != set(record["inputs"])
                           or any(Path(path).name != member for member, path in record["members"].items())):
                       raise ValueError("archive member closure disagrees with real native producer")
                   for child, child_hash in record["inputs"].items():
                       self.walk(child, child_hash)
-          
+
               def _link(self, record):
                   verify_lto_limit(record, self.contract, self.checkout, self.root)
                   if not record["inputs"]:
@@ -3880,8 +3880,8 @@ jobs:
                           raise ValueError("undeclared checkout input in real linker map")
                   for child, child_hash in record["inputs"].items():
                       self.walk(child, child_hash)
-          
-          
+
+
           def _declared_sources(contract, checkout):
               expected = set()
               for name in contract["sources"]:
@@ -3901,8 +3901,8 @@ jobs:
               if not expected or len(expected) != len(contract["sources"]):
                   raise ValueError("target source closure is empty or duplicated")
               return expected
-          
-          
+
+
           def _captured_producers(records):
               producers = {}
               for record in records:
@@ -3911,8 +3911,8 @@ jobs:
                   key = (record["output"], record["output_sha256"])
                   producers.setdefault(key, []).append(record)
               return producers
-          
-          
+
+
           def _verify_source_closure(selected, full_source_closure):
               actual = [name for record in selected for name in record["sources"]]
               if len(actual) != len(set(actual)):
@@ -3923,8 +3923,8 @@ jobs:
                   raise ValueError("captured target source closure disagrees with producer contract: "
                                    + json.dumps({"missing": sorted(full_source_closure - set(actual)),
                                                  "unexpected": sorted(set(actual) - full_source_closure)}))
-          
-          
+
+
           def _indexed_parent_inputs(selected, checkout, expected):
               parent_dependencies = {name for record in selected for name in record["dependencies"]
                                      if Path(name).is_relative_to(checkout)}
@@ -3935,16 +3935,16 @@ jobs:
                   raise ValueError("Parent indexed dependency path is noncanonical or ambiguous")
               indexed_relative = sorted(str(Path(name).relative_to(checkout)) for name in indexed_inputs)
               return parent_headers, indexed_inputs, indexed_relative
-          
-          
+
+
           def _verify_context_compilations(context_compilations):
               for record in context_compilations:
                   for field in ("sources", "dependencies", "response_files"):
                       checked_hashes(record[field])
                   if digest(record["arguments"][0]) != record["compiler_sha256"]:
                       raise ValueError("external Go context compiler identity changed")
-          
-          
+
+
           def _record_limitations(evidence, graph_records, go_chain):
               unretained = {name: reason for record in graph_records
                             for name, reason in record.get("compiler_internal_transients", {}).items()}
@@ -3957,8 +3957,8 @@ jobs:
                   evidence["limitations"].extend([
                       "The native target includes actual producer-compiled static archive members; dead-code reachability is not asserted.",
                       "Go IR, Go/C cross-language taint and external standard-library code are outside this C/C++ target claim."])
-          
-          
+
+
           def export(root, contract, checkout, output, *, allow_dirty_development=False):
               checkout = checkout.resolve(strict=True)
               if (not output.is_absolute() or output.resolve() != output
@@ -4037,8 +4037,8 @@ jobs:
               _record_limitations(evidence, graph_records, go_chain)
               (output / "manifest.json").write_text(json.dumps(evidence, indent=2) + "\\n")
               return evidence
-          
-          
+
+
           def main():
               parser = argparse.ArgumentParser(description=__doc__)
               parser.add_argument("--capture-root", required=True, type=Path)
@@ -4057,13 +4057,13 @@ jobs:
               print(json.dumps({"target": evidence["target"], "translation_units": evidence["translation_units"],
                                 "import_eligible": evidence["import_eligible"]}))
               return 0
-          
-          
+
+
           if __name__ == "__main__":
               raise SystemExit(main())
           """,
               'connector_suite/modsecurity_connector_ci/checks/analysis/sonar_support_paths.py': """\"""Private analysis routing; actual product inputs retain their checkout paths.
-          
+
           Materialized only in external same-revision support. Generic loaders unchanged.
           \"""
           from __future__ import annotations
@@ -4077,12 +4077,12 @@ jobs:
           from modsecurity_test_framework.connector_context import (
               connector_root, source_path as _mapped_source_path, test_root,
           )
-          
-          
+
+
           def _digest(path):
               return hashlib.sha256(path.read_bytes()).hexdigest()
-          
-          
+
+
           def _canonical(value):
               path = Path(value)
               if not path.is_absolute() or path.resolve(strict=True) != path:
@@ -4090,8 +4090,8 @@ jobs:
               if any(entry.is_symlink() for entry in (path, *path.parents)):
                   raise ValueError("analysis source root has symlinked ancestry")
               return path
-          
-          
+
+
           @lru_cache(maxsize=1)
           def _roots():
               product = connector_root()
@@ -4143,8 +4143,8 @@ jobs:
                       or _digest(authority_path) != authority["workflow_sha256"]):
                   raise ValueError("runtime authority is not the selected canonical Framework workflow")
               return support, source, receipt
-          
-          
+
+
           def framework_source(relative):
               \"""Resolve an unmodified Framework input from its actual source checkout.\"""
               name = str(relative)
@@ -4163,8 +4163,8 @@ jobs:
               if not candidate.is_file() and not candidate.is_dir():
                   raise ValueError("Framework input must be a regular file or directory")
               return candidate
-          
-          
+
+
           def original_source_path(relative, *, root=None):
               \"""Route declared helpers to support and all other inputs to original paths.\"""
               selected = _mapped_source_path(relative, root=root)
@@ -4176,8 +4176,8 @@ jobs:
               if name in receipt["payloads"] or name == directory:
                   return selected
               return framework_source(name)
-          
-          
+
+
           def original_framework_environment(environment=None):
               \"""Keep existing generic SDK provisioning in its original Framework context.\"""
               _, source, _ = _roots()
@@ -4185,8 +4185,8 @@ jobs:
               result.update(TEST_ROOT=str(source), FRAMEWORK_ROOT=str(source),
                             PYTHONPATH=f"{source}:{source / 'connector_suite'}")
               return result
-          
-          
+
+
           def support_framework_assignments():
               \"""Restore scoped support only after a generic provisioning wrapper.\"""
               support, source, _ = _roots()
@@ -4196,14 +4196,14 @@ jobs:
           """,
               'connector_suite/modsecurity_connector_ci/checks/analysis/check-sonar-scope.py': """#!/usr/bin/env python3
           \"""Check explicit Parent Sonar scope and Python-version drift without a scanner.
-          
+
           This is a tracked-file/configuration check, not proof of analyzer execution.
           Only Sonar's documented *, ** and ? path patterns are accepted here.
           \"""
-          
+
           from __future__ import annotations
           from modsecurity_test_framework.connector_context import connector_root, source_path
-          
+
           import argparse
           from collections import Counter
           import json
@@ -4211,8 +4211,8 @@ jobs:
           import re
           import subprocess
           import sys
-          
-          
+
+
           ROOT = connector_root()
           CFAMILY_SUFFIXES = {".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".hh", ".hxx"}
           CODE_SUFFIXES = CFAMILY_SUFFIXES | {".py", ".go", ".sh", ".bash"}
@@ -4222,8 +4222,8 @@ jobs:
           COMPONENTS = ("common", "connectors", "ci", "scripts", ".github", "examples", "config")
           # The user-selected root boundaries are independent of configurable patterns.
           EXCLUDED_ROOTS = ("modules", "reports")
-          
-          
+
+
           def properties(path: Path) -> dict[str, str]:
               \"""Read the deliberately simple, single-line checked-in property contract.\"""
               result: dict[str, str] = {}
@@ -4238,12 +4238,12 @@ jobs:
                       raise ValueError(f"duplicate property: {key}")
                   result[key] = value
               return result
-          
-          
+
+
           def patterns(value: str) -> list[str]:
               return [item.strip() for item in value.split(",") if item.strip()]
-          
-          
+
+
           def matches(path: str, pattern: str) -> bool:
               \"""Match Sonar's slash-separated wildcard syntax, including zero directories.\"""
               if not pattern or any(char in pattern for char in "[]\\\\"):
@@ -4267,12 +4267,12 @@ jobs:
                       expression.append(re.escape(pattern[index]))
                       index += 1
               return re.fullmatch("".join(expression), path) is not None
-          
-          
+
+
           def selected(path: str, scope_patterns: list[str]) -> bool:
               return any(matches(path, pattern) for pattern in scope_patterns)
-          
-          
+
+
           def expected_test(path: str) -> bool:
               \"""Express the repository's test ownership independently of scope patterns.\"""
               file = Path(path)
@@ -4284,16 +4284,16 @@ jobs:
                       or file.name.endswith("_test.py")
                   )
               )
-          
-          
+
+
           def maintained_analyzable(path: str) -> bool:
               \"""Identify expected code/config independently of the requested scan scope.\"""
               file = Path(path)
               if file.suffix in CODE_SUFFIXES or file.name == "go.mod":
                   return True
               return file.suffix in CONFIG_SUFFIXES
-          
-          
+
+
           def validate_settings(config: dict[str, str], python_pin: str) -> None:
               \"""Keep manual scanner scope, project identity, and language versions aligned.\"""
               required = {
@@ -4313,8 +4313,8 @@ jobs:
                   raise ValueError("sonar.python.version must match .python-version major.minor")
               if "sonar.cfamily.compile-commands" in config:
                   raise ValueError("a compilation database requires a separately verified full-Parent build contract")
-          
-          
+
+
           def verify_classification(path: str, test: bool, production: bool) -> None:
               \"""Reject maintained code loss and classification that hides CFamily tests.\"""
               file = Path(path)
@@ -4327,8 +4327,8 @@ jobs:
                   raise ValueError(f"{category} excluded: {path}")
               if file.suffix in CFAMILY_SUFFIXES and not production:
                   raise ValueError(f"CFamily file must remain in source scope: {path}")
-          
-          
+
+
           def verify_excluded_boundary(boundary: str, source_exclusions: list[str], test_exclusions: list[str]) -> None:
               \"""Exclude each selected root from both source and test indexing.\"""
               label = "independent submodule" if boundary == "modules" else "root reports"
@@ -4336,8 +4336,8 @@ jobs:
                   raise ValueError(f"{label} source contents must be excluded")
               if not selected(boundary + "/test_placeholder.py", test_exclusions):
                   raise ValueError(f"{label} test contents must be excluded")
-          
-          
+
+
           def classify_paths(config: dict[str, str], tracked: list[str]) -> tuple[list[str], list[str], list[str]]:
               \"""Partition tracked paths using Sonar's automatic test-source exclusion rule.\"""
               test_inclusions = patterns(config.get("sonar.test.inclusions", ""))
@@ -4370,8 +4370,8 @@ jobs:
               if source_exclusions != expected_exclusions or test_exclusions != expected_exclusions:
                   raise ValueError("source/test exclusions must contain only root modules/** and reports/**")
               return source, tests, excluded
-          
-          
+
+
           def validate(config: dict[str, str], python_pin: str, tracked: list[str]) -> dict[str, object]:
               \"""Return observed classification or fail on loss of maintained code/tests.\"""
               validate_settings(config, python_pin)
@@ -4397,8 +4397,8 @@ jobs:
                   "test_paths": tests,
                   "excluded_tracked_files": excluded,
               }
-          
-          
+
+
           def main() -> int:
               parser = argparse.ArgumentParser(description=__doc__)
               parser.add_argument("--json", action="store_true", help="print the complete tracked-file inventory")
@@ -4422,21 +4422,21 @@ jobs:
                         f"{result['cfamily_translation_units']} CFamily translation units, four Go modules")
                   print(result["evidence_layer"])
               return 0
-          
-          
+
+
           if __name__ == "__main__":
               raise SystemExit(main())
           """,
               'connector_suite/modsecurity_connector_ci/checks/analysis/run-sonar-coverage.py': """#!/usr/bin/env python3
           \"""Produce genuine, revision-bound Parent coverage in a fresh external directory.
-          
+
           This is an explicitly on-demand Sonar assessment, not a hosted-runtime qualification or a
           claim that every existing test executes. Test ownership and coverage are separate.
           \"""
-          
+
           from __future__ import annotations
           from modsecurity_test_framework.connector_context import connector_root, test_root, source_path, load_tool
-          
+
           import argparse
           import ast
           import hashlib
@@ -4449,8 +4449,8 @@ jobs:
           import sys
           import tempfile
           import xml.etree.ElementTree as ET
-          
-          
+
+
           ROOT = connector_root()
           RCFILE = Path(__file__).resolve().parents[2] / 'sonar-coverage.ini'
           ACTIVE_INVENTORY_SOURCE = "ci/lib/active_test_inventory.py"
@@ -4522,15 +4522,15 @@ jobs:
                   "TestReleaseFailureTriggersDeterministicCleanup",
               )),
           }
-          
-          
+
+
           def run(arguments: list[str], *, cwd: Path = ROOT, env: dict[str, str]) -> str:
               result = subprocess.run(arguments, cwd=cwd, env=env, check=True, text=True,
                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
               print(result.stdout, end="", flush=True)
               return result.stdout
-          
-          
+
+
           def validate_python_report(path: Path) -> int:
               \"""Require real repository-relative production paths and actual execution.\"""
               report = ET.parse(path)
@@ -4542,8 +4542,8 @@ jobs:
                   if filename.is_absolute() or ".." in filename.parts or not (ROOT / filename).is_file():
                       raise ValueError(f"Python coverage path is not a repository file: {filename}")
               return len(classes)
-          
-          
+
+
           def publish_python_report(output: Path, env: dict[str, str]) -> dict[str, object]:
               \"""Merge real parallel runs, retaining the earlier selected-test data.\"""
               env["COVERAGE_FILE"] = str(output / "python.data")
@@ -4564,8 +4564,8 @@ jobs:
               tree.write(report, encoding="utf-8", xml_declaration=True)
               return {"report": str(report), "source_files": source_files,
                       "selectors": list(PYTHON_TESTS)}
-          
-          
+
+
           def admitted_offline_inventory():
               \"""Use the existing Parent admission API; never discover extra tests.\"""
               module = load_tool(ACTIVE_INVENTORY_SOURCE)
@@ -4576,8 +4576,8 @@ jobs:
                   inventory, groups=("offline-unit",), on_demand=True
               )
               return inventory, selected
-          
-          
+
+
           def offline_partitions(selected: tuple[dict, ...]) -> tuple[tuple[dict, ...], tuple[dict, ...]]:
               \"""Retain timing assertions while measuring only the normal offline units.\"""
               measured, timing = [], []
@@ -4587,8 +4587,8 @@ jobs:
                   destination = timing if "offline-timing" in execution["groups"] else measured
                   destination.append(execution)
               return tuple(measured), tuple(timing)
-          
-          
+
+
           def offline_command(selected: tuple[dict, ...], output: Path, env: dict[str, str],
                               *, measured: bool) -> tuple[list[str], dict[str, str]]:
               \"""Use the same exact inventory runner with isolated coverage startup.\"""
@@ -4610,12 +4610,12 @@ jobs:
               for execution in selected:
                   command.extend(["--execution", execution["id"]])
               return command, child_env
-          
-          
+
+
           def parallel_python_files(output: Path) -> set[Path]:
               return set(output.glob("python.data.*"))
-          
-          
+
+
           def python_child_witness_line() -> int:
               \"""Locate an actual body statement that only the guarded child executes.\"""
               tree = ast.parse(source_path(ACTIVE_INVENTORY_SOURCE, root=ROOT).read_bytes())
@@ -4623,16 +4623,16 @@ jobs:
                            and node.name == "python_child")
               return next(node.lineno for node in child.body if isinstance(node, ast.Assign)
                           and any(isinstance(target, ast.Name) and target.id == "summary" for target in node.targets))
-          
-          
+
+
           def read_python_coverage_data(path: Path):
               from coverage import CoverageData
-          
+
               data = CoverageData(basename=str(path))
               data.read()
               return data
-          
-          
+
+
           def is_inventory_source(filename: str) -> bool:
               \"""Match the measured inventory source in its reviewed physical or logical form.\"""
               source = Path(filename)
@@ -4643,8 +4643,8 @@ jobs:
                       return False
                   source = source.relative_to(ROOT)
               return source.as_posix() == ACTIVE_INVENTORY_SOURCE
-          
-          
+
+
           def child_file_has_witness(path: Path, witness: int) -> bool:
               if path.is_symlink() or not path.is_file():
                   raise ValueError("Python coverage input must be a regular parallel data file")
@@ -4655,8 +4655,8 @@ jobs:
                   if is_inventory_source(filename):
                       return witness in (data.lines(filename) or [])
               return False
-          
-          
+
+
           def child_coverage_witnesses(files: set[Path], expected: int) -> list[str]:
               \"""Require actual branch data in distinct child files, not parent imports.\"""
               witness = python_child_witness_line()
@@ -4664,9 +4664,9 @@ jobs:
               if len(children) != expected:
                   raise ValueError(f"offline subprocess coverage has {len(children)} measured children; expected {expected}")
               return children
-          
-          
-          
+
+
+
           def retain_child_coverage(output: Path, names: list[str]) -> list[dict[str, object]]:
               \"""Keep exact verified raw bytes outside coverage's automatic combine glob.\"""
               retained = output / "child-witness"
@@ -4677,8 +4677,8 @@ jobs:
                       raise ValueError("invalid child coverage data basename")
                   records.append(retain_child_file(output / name, retained / name))
               return records
-          
-          
+
+
           def retain_child_file(source: Path, destination: Path) -> dict[str, object]:
               \"""Read a non-link owned file and create an exclusive private byte copy.\"""
               descriptor = os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -4702,8 +4702,8 @@ jobs:
                       destination.unlink()
                       raise ValueError("child coverage data changed during retention")
               return {"path": f"child-witness/{destination.name}", "sha256": digest.hexdigest(), "size_bytes": size}
-          
-          
+
+
           def run_offline_partition(inventory, selected: tuple[dict, ...], output: Path,
                                     env: dict[str, str], *, measured: bool) -> dict:
               \"""Run admitted IDs and verify their real terminal inventory summary.\"""
@@ -4727,8 +4727,8 @@ jobs:
               if any(item.get("status") != "passed" for item in results):
                   raise ValueError("offline assessment contains a blocked or failed case")
               return {"summary": str(summaries[0]), "execution_ids": expected_ids, "case_ids": expected_cases}
-          
-          
+
+
           def offline_python_coverage(output: Path, env: dict[str, str]) -> dict:
               \"""Run the retained specialist assessment with its admitted on-demand IDs.\"""
               inventory, selected = admitted_offline_inventory()
@@ -4753,8 +4753,8 @@ jobs:
                   if parallel_python_files(output) != before:
                       raise ValueError("offline timing cases unexpectedly produced coverage data")
               return result
-          
-          
+
+
           def python_coverage(output: Path, env: dict[str, str]) -> dict[str, object]:
               env["COVERAGE_FILE"] = str(output / "python.data")
               coverage = [sys.executable, "-m", "coverage"]
@@ -4770,8 +4770,8 @@ jobs:
               result = publish_python_report(output, env)
               result["offline_python"] = offline
               return result
-          
-          
+
+
           def framework_source_state(env: dict[str, str]) -> dict[str, object]:
               \"""Bind reusable measurement sources to their actual separate checkout.\"""
               return {
@@ -4779,8 +4779,8 @@ jobs:
                   "uncommitted_changes": bool(run(
                       ["git", "status", "--porcelain", "--untracked-files=all"], cwd=test_root(), env=env)),
               }
-          
-          
+
+
           def require_framework_pair(recorded: object, current: dict[str, object], *, allow_dirty: bool) -> None:
               if not isinstance(recorded, dict) or recorded.get("revision") != current["revision"]:
                   raise ValueError("Framework coverage revision does not match the actual test checkout")
@@ -4790,8 +4790,8 @@ jobs:
                   raise ValueError("Framework coverage source state changed")
               if recorded["uncommitted_changes"] and not allow_dirty:
                   raise ValueError("Framework coverage was produced from uncommitted changes")
-          
-          
+
+
           def finalize_python(output_root: Path, env: dict[str, str], revision: str,
                               *, allow_dirty: bool = False) -> dict[str, object]:
               \"""Only combine CLI-integration coverage from the same completed revision.\"""
@@ -4809,8 +4809,8 @@ jobs:
               if offline is not None:
                   result["offline_python"] = offline
               return result
-          
-          
+
+
           def go_coverage(output: Path, env: dict[str, str]) -> dict[str, object]:
               env.update(GOTOOLCHAIN="local", GOWORK="off", GOCACHE=str(output / "build-cache"),
                          GOMODCACHE=str(output / "module-cache"))
@@ -4841,8 +4841,8 @@ jobs:
                   reports[name] = {"report": str(report), "selectors": list(names), "packages": GO_PACKAGE_PATTERN,
                                    "test_sources": str(overlay.parent / "go-overlay-sources.json")}
               return reports
-          
-          
+
+
           def native_coverage(output: Path, env: dict[str, str]) -> dict[str, object]:
               build = output / "build"
               env.update(BUILD_ROOT=str(build), VERIFIED_RUN_ROOT=str(output / "runtime"),
@@ -4879,8 +4879,8 @@ jobs:
                   raise ValueError(f"native coverage lost Common sources: {sorted(expected - sources)}")
               return {"reports_path": str(gcov), "reports": reports, "source_paths": sorted(sources),
                       "limitation": "Common helper/constructor/intervention tests; no connector-host coverage"}
-          
-          
+
+
           def measure_coverage(language: str, output_root: Path, output: Path,
                                env: dict[str, str], revision: str, *,
                                allow_dirty: bool) -> tuple[dict[str, object], Path]:
@@ -4888,8 +4888,8 @@ jobs:
                   return finalize_python(output_root, env, revision, allow_dirty=allow_dirty), output_root / "python"
               producer = {"python": python_coverage, "go": go_coverage, "native": native_coverage}[language]
               return producer(output, env), output
-          
-          
+
+
           def main() -> int:
               parser = argparse.ArgumentParser(description=__doc__)
               parser.add_argument("--language", choices=("python", "go", "native", "finalize-python"), required=True)
@@ -4944,8 +4944,8 @@ jobs:
                   print(f"Sonar coverage failed: {exc}", file=sys.stderr)
                   return 1
               return 0
-          
-          
+
+
           if __name__ == "__main__":
               raise SystemExit(main())
           """,
@@ -4962,7 +4962,7 @@ jobs:
               .venv/*
               reports/*
           patch = subprocess
-          
+
           [report]
           show_missing = True
           # Parent operational directories intentionally are not import packages. Keep
@@ -4971,10 +4971,10 @@ jobs:
           include_namespace_packages = True
           """,
           }
-          
+
           PAYLOAD_SHA256 = {'ci/checks/analysis/prepare-sonar-sdk.sh': 'a480992383d22a0d9605323e0755e69ff68d7df90e99337e4e7ddf4bd9d1f52b', 'ci/checks/analysis/prepare-sonar-nginx.py': '6b2e781a2549eb225d96a05204bf9796d1d1887fa4ca130aa7fdeb8cd75d6f15', 'ci/checks/analysis/prepare-sonar-cfamily.py': 'b565b0bf12e0ac6a532f215c48f7b696eec9e7fc455fc52445e9fe259d8221eb', 'connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-context.py': '187120dbf45d1651bd80237895fedff53c9fae24867169604c4203f900d9fa23', 'contracts/private-diagnostics.py': 'ffbb8b6376c3ac283f789149d91f39b9272111cc4d5b247d407dec8cd971c773', 'profiles/parent-native/connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-context.py': '73a8059b230c310c8be270668f7a3ff11a2c5b8d83536ab408b20a6f18c27f23', 'connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-ci.py': 'cbfdf16e2458689c4af6a6f6e75560dd380f7f61302cff1a2c9a1e07e29b18da', 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/build-target.py': '2731c86e3e8d9eea0a832a764ff9d530db627bd8eb538478e4e6d38fa6c033f2', 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/capture.py': '412233aa88c908af04a6e2b2ec8656beaf616b660c20c086921b5debc1002340', 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/archive-capture.py': 'eb35aab95953cc3f6b143b9c27a606ccd7054a741e5f41be9877199a6080602d', 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/go-tool-capture.py': '681b094d01358b3901f5b0f0bdc2e4ab78fbab96648a564aa8477028bde7fdc0', 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/go_provenance.py': 'e4a2d6625161652309bd85614a4d3ebbd4f73cf4917d36d056469047ec5c89ed', 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/validate.py': '505d4c48732c93a2471e4d87e31aaff95af4e91a5219222b2ceb5963d916cff6', 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar_support_paths.py': 'f6f2b1bc6182e15c77beac09ddbc9907b22f78244d4089d1f9ccd341f59c0570', 'connector_suite/modsecurity_connector_ci/checks/analysis/check-sonar-scope.py': '69304c90059a8591bffb06b1fcb144ebb9275a1927d7a86d31e6ca3c5e5f653c', 'connector_suite/modsecurity_connector_ci/checks/analysis/run-sonar-coverage.py': 'da559706d84934a83de82bebfbe18fd342b522a3d8abbfc6687c3600fd2ff4a7', 'connector_suite/modsecurity_connector_ci/sonar-coverage.ini': '59b268f398fcba54cbb57b16d8b7fcdf1883ac057e6e486f26d9270d5b50e9ec'}
           SUPPORT_MAP = {'ci/checks/analysis/prepare-sonar-native-context.py': 'connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-context.py'}
-          
+
           root = pathlib.Path(os.environ["SUPPORT_FRAMEWORK_ROOT"])
           workspace = pathlib.Path(os.environ["ANALYZED_FRAMEWORK_ROOT"])
           temporary = pathlib.Path(os.environ["RUNNER_TEMP"])

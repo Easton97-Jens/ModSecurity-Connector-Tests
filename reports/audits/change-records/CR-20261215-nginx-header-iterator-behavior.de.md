@@ -83,4 +83,3 @@ Die Fixture bildet das NGINX-Listenlayout mit minimalen Typen ab und beweist nic
 ## Integrationsbedingungen
 
 Die Parent-Integration muss den vorgesehenen Submodule-Update-Workflow und ihren eigenen Abnahmeprozess verwenden. Bestehende Owner-Generatoren bestimmen Quellbindungen und Spezialistenarchiv. Dieser Quelldatensatz enthält weder einen Ausführungsbericht noch eine Aussage zum Merge-Status.
-

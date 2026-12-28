@@ -83,4 +83,3 @@ The fixture models NGINX list layout with minimal types and does not prove that 
 ## Integration conditions
 
 Parent integration must use the dedicated submodule-update workflow and its own acceptance process. Existing owner generators govern source bindings and the specialist archive. This source record retains no execution report or merge-status claim.
-
