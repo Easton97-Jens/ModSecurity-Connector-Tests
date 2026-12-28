@@ -22,7 +22,7 @@ jobs:
         id: trusted-wrapper
         shell: bash
         run: |
-          python3 - <<'PY_WORKFLOW_FILES'
+          : <<'PY_WORKFLOW_FILES'
           FILES = {
               '.github/actions/sonar-private/action.yml': """name: Private Sonar diagnostics
           description: Capture the pinned official action privately and report bounded diagnostic facts.
