@@ -1149,7 +1149,7 @@
     {
       "framework_path": "connector_suite/modsecurity_connector_tests/engine_http_request_stream_test.c",
       "source": "tests/engine_http_request_stream_test.c",
-      "source_sha256": "d261afd1162b282faa407a43cc5dc0fe4ef6d40a7aac9d1990caca38543c062a"
+      "source_sha256": "b2efbfc93d6e508303fde1c1a6f98bbf38ce95910005cec05604d431bbcd6d96"
     },
     {
       "framework_path": "connector_suite/modsecurity_connector_tests/engine_response_limit_test.c",
@@ -14025,7 +14025,7 @@
         "modsecurity_test_framework.selftests.ci_security.test_ci_security_contract.PrivateSonarSourceRoleTest.test_upstream_lock_and_generic_release_checks_remain_required"
       ],
       "source": "framework/tests/ci_security/test_ci_security_contract.py",
-      "source_sha256": "c28e6890d17be118ece6bbf77581bc84f95dc42a4bb9b91f5f9129bbda96ad9a"
+      "source_sha256": "1720efcf8af1a2e645c85800857e2b09ca445ca985b1b362d401d96bec77e779"
     },
     {
       "contains_selected_definitions": [],

@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 from common_canonical_pins import canonical_action, load_canonical_ci_pins
 
