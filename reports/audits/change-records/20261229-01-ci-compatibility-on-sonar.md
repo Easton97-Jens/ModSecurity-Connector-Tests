@@ -47,6 +47,8 @@ Keep runtime-step admission in a separate small helper so ordinary action edit
 collection stays readable. The helper retains the same exact owner mapping,
 workflow identity and reviewed runtime contract. Its call precedes ordinary
 action expansion, including jobs without Framework action calls.
+Use one constant for the unchanged Sonar workflow filename across payload
+loading and admission checks.
 
 ## Changed files and tests
 
@@ -84,8 +86,9 @@ No connector runtime, performance measurements or production evidence is added.
 
 ## Checks not run
 
-The first composition is tracked in Framework PR #6. A remote CI/Sonar analysis
-of the subsequent admission-helper refactor still requires publication.
+The composition and admission-helper refactor are tracked in Framework PR #6.
+A remote CI/Sonar analysis of the subsequent filename-constant cleanup still
+requires publication.
 Connector host acceptance and Parent submodule integration require separate work.
 
 ## Limitations and residual risk

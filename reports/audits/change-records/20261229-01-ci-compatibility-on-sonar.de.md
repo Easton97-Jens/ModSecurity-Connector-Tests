@@ -52,6 +52,8 @@ damit die Komposition gewöhnlicher Action-Schritte lesbar bleibt. Die exakte
 Owner-Zuordnung, Workflow-Identität und der geprüfte Runtime-Vertrag bleiben
 erhalten. Der Aufruf erfolgt vor der Action-Erweiterung, auch bei Jobs ohne
 Framework-Action-Aufruf.
+Eine Konstante vereinheitlicht den unveränderten Sonar-Workflow-Dateinamen
+beim Laden der Payload und bei den Zulassungsprüfungen.
 
 ## Geänderte Dateien und Tests
 
@@ -91,9 +93,9 @@ Es werden keine Connector-Runtime-, Leistungs- oder Produktionsnachweise abgeleg
 
 ## Nicht ausgeführte Prüfungen
 
-Die erste Zusammenführung wird in Framework-PR #6 verfolgt. Eine entfernte
-CI-/Sonar-Analyse der anschließenden Auslagerung des Zulassungshelfers benötigt
-noch ihre Veröffentlichung. Connector-Hostabnahme und Parent-Submodulintegration
+Zusammenführung und Auslagerung des Zulassungshelfers werden in Framework-PR #6
+verfolgt. Eine entfernte CI-/Sonar-Analyse der anschließenden Bereinigung der
+Dateinamenskonstante benötigt noch ihre Veröffentlichung. Connector-Hostabnahme und Parent-Submodulintegration
 erfordern getrennte Arbeit.
 
 ## Einschränkungen und Restrisiko

@@ -19,8 +19,9 @@ from yaml.nodes import MappingNode, ScalarNode, SequenceNode
 from yaml.tokens import AliasToken, AnchorToken, TagToken
 from .workflow_payloads import trusted_workflow_contract
 
+SONAR_WORKFLOW_NAME = "sonarqube.yml"
 _DIAGNOSTICS = trusted_workflow_contract(
-    "sonarqube.yml", "contracts/private-diagnostics.py",
+    SONAR_WORKFLOW_NAME, "contracts/private-diagnostics.py",
     "abe9d169e8e0f22ea0a646440cb7fec0d1cd76da4db5c9df3a8bbead8e411c92", job_id="sonarqube", step_id="support-payload")
 SONAR_ACTION_PATH = _DIAGNOSTICS.ACTION_PATH
 scanner_step = _DIAGNOSTICS.scanner_step
@@ -599,7 +600,7 @@ def _validate_private_sonar_step(step, lines, uses, jobkey, workflow_name):
     value = yaml.load("".join(lines[step.start_mark.line:step.end_mark.line]), Loader=yaml.BaseLoader)
     if isinstance(value, list) and len(value) == 1:
         value = value[0]
-    if workflow_name != "sonarqube.yml" or jobkey.value != "analysis":
+    if workflow_name != SONAR_WORKFLOW_NAME or jobkey.value != "analysis":
         raise WorkflowSourceError(PRIVATE_SONAR_CONTRACT_ERROR)
     try:
         # The contract admits the current and, during a pin transition, the
@@ -630,7 +631,7 @@ def _validate_job_runtime_steps(values, jobkey, workflow_name):
     if any(isinstance(step, dict) and (step.get("id") == "trusted-wrapper"
             or isinstance(step.get("env"), dict) and "SONAR_TOKEN" in step["env"]) for step in values):
         owner = {"analysis": "parent", "sonarqube": "framework"}.get(jobkey.value)
-        if workflow_name != "sonarqube.yml" or owner is None or not _DIAGNOSTICS.runtime_steps_allowed(values, owner):
+        if workflow_name != SONAR_WORKFLOW_NAME or owner is None or not _DIAGNOSTICS.runtime_steps_allowed(values, owner):
             raise WorkflowSourceError(PRIVATE_SONAR_CONTRACT_ERROR)
 
 
