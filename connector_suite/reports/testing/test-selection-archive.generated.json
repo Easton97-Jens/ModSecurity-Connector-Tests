@@ -206,7 +206,7 @@
     "tests/cases/transformations/v3_transformation_trim_block.yaml"
   ],
   "generator": "connector_suite/modsecurity_connector_ci/tools/update-test-archive.py",
-  "inventory_sha256": "47c31b6e82fe6625afb80a399d5911ba52a04daef627f31a69944e4721505389",
+  "inventory_sha256": "fee11026f1ac0514a4e9285d24c09d1e45774a76fe1952d562c75115235e8881",
   "native_extracted_definitions": [
     {
       "automatic_case": false,
@@ -1382,7 +1382,7 @@
       "source_sha256": "0e59c41f53c8d1113d19be2ba65d527a802fbf2677a33349dceabf83614af6a5"
     }
   ],
-  "on_demand_definition_count": 9974,
+  "on_demand_definition_count": 9978,
   "purpose": "Framework-owned definition archive; connector_suite/config/testing/active-cases.json alone selects Connector defaults.",
   "schema_version": 2,
   "sources": [
@@ -5015,6 +5015,7 @@
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_workflow_and_lock_yaml_reject_forbidden_indirection",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_secret_scan_uses_exact_pr_range_and_advisory_history",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_osv_uses_the_pr_head_not_merge_sha",
+        "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_go_requirement_versions_preserve_complete_identity",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_envoy_ext_proc_dependency_floors",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_codeql_uses_latest_trusted_base_go_version_and_bounded_cpp_scope",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_codeql_components_match_the_central_lock_atomically",
@@ -5060,7 +5061,7 @@
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_permission_contract_fixtures_reject_unsafe_and_accept_safe"
       ],
       "source": "tests/test_ci_security_workflows.py",
-      "source_sha256": "01b2e28e12afe74658ea44d0db89debc054fd36148a66daa9465dbc2af4d3eee"
+      "source_sha256": "a936dd7002e8b984bc8b45e2458957576d53f16ae97e5a50ac32a9e954d06b02"
     },
     {
       "contains_selected_definitions": [],
@@ -14699,6 +14700,8 @@
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.FrameworkRevisionCacheTests.test_failed_checkout_checks_are_never_cached",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.FrameworkRevisionCacheTests.test_fresh_validation_detects_head_change_for_the_same_identity",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_actual_composition_preserves_job_permissions_conditions_and_outputs",
+        "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_legacy_repository_composes_the_same_pinned_action_source",
+        "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_legacy_repository_preserves_pin_path_and_execution_guards",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_wrong_pin_foreign_action_wrong_caller_or_skipped_wrapper_reject",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_first_composite_owns_checkout_without_an_outer_always_condition",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_source_symlink_alias_or_unknown_nested_action_rejects",
@@ -14708,6 +14711,7 @@
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_historical_broker_preserves_actual_immutable_inner_identity",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_historical_broker_rejects_changed_source_contracts",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_connector_composites_verify_source_before_bootstrapping_python",
+        "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_legacy_repository_preserves_protected_source_and_permission_contract",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_protected_reusable_view_contains_actual_inner_jobs_and_parent_trigger",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_protected_reusable_wrong_pin_foreign_callee_and_owner_fail_closed",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_protected_reusable_wrong_caller_name_is_rejected",
@@ -14731,7 +14735,7 @@
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowLiteralTransportTests.test_contract_observes_transport_and_decoder_mutations"
       ],
       "source": "framework/tests/connector_adapter/test_workflow_sources.py",
-      "source_sha256": "61d4bdce7a7d1de72b2448b0103f77e6856b5eca6ee4432fac3d52b20118930c"
+      "source_sha256": "9c3ef01bedc12ffc34f4659ac0aeb49a30a85e309f33de161698e3f0ef83146e"
     },
     {
       "contains_selected_definitions": [],

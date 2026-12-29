@@ -27,9 +27,11 @@ scanner_step = _DIAGNOSTICS.scanner_step
 
 
 OWNER = "Easton97-Jens/ModSecurity-Connector-Tests/"
+OWNERS = (OWNER, "Easton97-Jens/ModSecurity-test-Framework/")
+OWNER_PATTERN = "(?:" + "|".join(re.escape(owner) for owner in OWNERS) + ")"
 PRIVATE_SONAR_CONTRACT_ERROR = "private Sonar call differs from its frozen complete contract"
 ACTION = re.compile(
-    re.escape(OWNER)
+    OWNER_PATTERN
     + r"(?P<path>\.github/actions/(?:connector-ci/[a-z0-9-]+/[a-z0-9-]+|connector-context))"
     r"@(?P<revision>[a-f0-9]{40})\Z"
 )
@@ -65,7 +67,7 @@ PROTECTED_REUSABLE_WORKFLOWS = {
     ),
 }
 PROTECTED_REUSABLE = re.compile(
-    re.escape(OWNER)
+    OWNER_PATTERN
     + r"\.github/workflows/(?P<workflow>[a-z0-9-]+\.yml)@(?P<revision>[a-f0-9]{40})\Z"
 )
 HISTORICAL_ROOT_BROKER = (
@@ -498,7 +500,7 @@ def _protected_reusable_source(
     workflow_name: str | None,
 ) -> str | None:
     calls = [
-        job for _, job in jobs.value if (_scalar(job, "uses") or "").startswith(OWNER)
+        job for _, job in jobs.value if (_scalar(job, "uses") or "").startswith(OWNERS)
     ]
     selected = PROTECTED_REUSABLE_WORKFLOWS.get(workflow_name)
     if not calls:
@@ -642,7 +644,7 @@ def _job_action_edits(
         raise WorkflowSourceError("private Sonar role must occur only once")
     for step in steps.value:
         uses = _scalar(step, "uses") or ""
-        if not uses.startswith(OWNER):
+        if not uses.startswith(OWNERS):
             continue
         if uses.startswith(OWNER + SONAR_ACTION_PATH):
             _validate_private_sonar_step(step, lines, uses, jobkey, workflow_name)
@@ -702,7 +704,7 @@ def read_connector_workflow(path: str | Path) -> str:
     """Read Parent workflow plus its explicitly pinned Framework test actions offline."""
     path = Path(path)
     text = _read(path.parent, path.name)
-    if OWNER not in text and "SONAR_TOKEN" not in text:
+    if not any(owner in text for owner in OWNERS) and "SONAR_TOKEN" not in text:
         return text
     from .connector_context import connector_root, test_root, framework_revision
 

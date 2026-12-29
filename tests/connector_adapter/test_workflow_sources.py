@@ -177,6 +177,34 @@ jobs:
         self.assertNotIn("fromJSON(inputs.", expanded)
         self.assertNotIn("id: framework-ci", expanded)
 
+    def test_legacy_repository_composes_the_same_pinned_action_source(self):
+        legacy_caller = self.workflow.replace(
+            "Easton97-Jens/ModSecurity-Connector-Tests/",
+            "Easton97-Jens/ModSecurity-test-Framework/",
+        )
+        self.assertEqual(self.expand(legacy_caller), self.expand())
+
+    def test_legacy_repository_preserves_pin_path_and_execution_guards(self):
+        legacy_caller = self.workflow.replace(
+            "Easton97-Jens/ModSecurity-Connector-Tests/",
+            "Easton97-Jens/ModSecurity-test-Framework/",
+        )
+        for before, after in (
+            ("unit@" + self.revision, "unit@" + "c" * 40),
+            ("connector-ci/test-example/unit@", "connector-ci/foreign/unit@"),
+            ("connector-ci/test-example/unit@", "../foreign@"),
+            ("if: ${{ always() }}", "if: false"),
+            ("toJSON(matrix)", "toJSON(secrets)"),
+        ):
+            changed_caller = legacy_caller.replace(before, after)
+            with self.subTest(change=after), self.assertRaises(WorkflowSourceError):
+                self.expand(changed_caller)
+        unknown_role = legacy_caller.replace(
+            "connector-ci/test-example/unit@", "sonar-private@"
+        )
+        with self.assertRaises(WorkflowSourceError):
+            self.expand(unknown_role)
+
     def test_wrong_pin_foreign_action_wrong_caller_or_skipped_wrapper_reject(self):
         for before, after in (
                 ("unit@" + self.revision, "unit@" + "c" * 40),
@@ -399,6 +427,21 @@ jobs:
         return expand_workflow_source(caller, framework_root=self.root,
                                       framework_revision=self.revision,
                                       workflow_name="run-trusted-lighttpd-namespace-dispatch.yml")
+
+    def test_legacy_repository_preserves_protected_source_and_permission_contract(self):
+        caller, _, _ = self.protected_sources()
+        legacy_caller = caller.replace(
+            "Easton97-Jens/ModSecurity-Connector-Tests/",
+            "Easton97-Jens/ModSecurity-test-Framework/",
+        )
+        self.assertEqual(self.expand_protected(legacy_caller), self.expand_protected(caller))
+        for changed in (
+            legacy_caller.replace("@" + self.revision, "@" + "b" * 40),
+            legacy_caller.replace("contents: read", "contents: write"),
+            legacy_caller.replace("statuses: write", "statuses: read"),
+        ):
+            with self.subTest(caller=changed), self.assertRaises(WorkflowSourceError):
+                self.expand_protected(changed)
 
     def test_protected_reusable_view_contains_actual_inner_jobs_and_parent_trigger(self):
         caller, _, _ = self.protected_sources()
