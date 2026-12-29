@@ -47,6 +47,12 @@ ergänzt. Die exakten Sonar-Rollenprüfungen bleiben erhalten. Go-Modulversionen
 werden einschließlich Prerelease-Anteilen verglichen; Sicherheitsuntergrenzen
 verlangen weiterhin stabile Versionen.
 
+Die Zulassung von Runtime-Schritten bleibt in einem eigenen kleinen Helfer,
+damit die Komposition gewöhnlicher Action-Schritte lesbar bleibt. Die exakte
+Owner-Zuordnung, Workflow-Identität und der geprüfte Runtime-Vertrag bleiben
+erhalten. Der Aufruf erfolgt vor der Action-Erweiterung, auch bei Jobs ohne
+Framework-Action-Aufruf.
+
 ## Geänderte Dateien und Tests
 
 `modsecurity_test_framework/workflow_sources.py` erkennt beide expliziten Ursprünge.
@@ -55,6 +61,9 @@ einschließlich Ablehnung geänderter Pins, Pfade, Ausführung und Berechtigunge
 `connector_suite/modsecurity_connector_tests/test_ci_security_workflows.py`
 erhält vollständige Modulidentitäten. Native Owner-Werkzeuge erzeugen bestehende
 Inventarbindungen und das Definitionsarchiv neu, ohne Definitionen zu aktivieren.
+Eine On-Demand-Regression lehnt falsch platzierte Runtime-Marker und
+tokenführende Schritte mit falschen Workflow-/Job-Identitäten sowie
+unvollständigen geprüften Runtime-Strukturen ab.
 
 ## Befehle und Ergebnisse
 
@@ -64,6 +73,8 @@ Sonar-Vertrag und gezielte Negativmutationen bestanden ebenfalls. Repositoryweit
 Prüfungen undefinierter Namen und unbenutzter Importe, native Inventar-/Archivchecks
 und `git diff --check` bestanden. Ausgaben liegen außerhalb des Repositories.
 Die Parent-Integration bleibt eine getrennte Voraussetzung dieser Lieferung.
+Die gezielten Workflow-Quell- und vollständigen Runtime-Vertragsprüfungen decken
+auch die Auslagerung des Zulassungshelfers und seine unveränderte Ablehnung ab.
 
 ## Sicherheitsauswirkung
 
@@ -80,8 +91,9 @@ Es werden keine Connector-Runtime-, Leistungs- oder Produktionsnachweise abgeleg
 
 ## Nicht ausgeführte Prüfungen
 
-Eine entfernte CI-/Sonar-Analyse dieser neuen Zusammenführung lief vor ihrer
-Veröffentlichung noch nicht. Connector-Hostabnahme und Parent-Submodulintegration
+Die erste Zusammenführung wird in Framework-PR #6 verfolgt. Eine entfernte
+CI-/Sonar-Analyse der anschließenden Auslagerung des Zulassungshelfers benötigt
+noch ihre Veröffentlichung. Connector-Hostabnahme und Parent-Submodulintegration
 erfordern getrennte Arbeit.
 
 ## Einschränkungen und Restrisiko

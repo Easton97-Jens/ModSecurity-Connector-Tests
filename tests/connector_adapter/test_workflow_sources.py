@@ -184,6 +184,25 @@ jobs:
         )
         self.assertEqual(self.expand(legacy_caller), self.expand())
 
+    def test_runtime_markers_outside_the_exact_sonar_contract_are_rejected(self):
+        for marker in (
+            "id: trusted-wrapper\n        run: echo unreviewed",
+            "env:\n          SONAR_TOKEN: placeholder\n        run: echo unreviewed",
+        ):
+            for workflow_name, job in (
+                ("test-example.yml", "analysis"),
+                ("sonarqube.yml", "unit"),
+                ("sonarqube.yml", "analysis"),
+                ("sonarqube.yml", "sonarqube"),
+            ):
+                workflow = f"jobs:\n  {job}:\n    steps:\n      - {marker}\n"
+                with self.subTest(marker=marker, workflow=workflow_name, job=job):
+                    with self.assertRaises(WorkflowSourceError):
+                        expand_workflow_source(
+                            workflow, framework_root=self.root,
+                            framework_revision=self.revision, workflow_name=workflow_name,
+                        )
+
     def test_legacy_repository_preserves_pin_path_and_execution_guards(self):
         legacy_caller = self.workflow.replace(
             "Easton97-Jens/ModSecurity-Connector-Tests/",

@@ -625,6 +625,15 @@ def _job_output_edit(job, step, lines, outputs):
     return (job_outputs.start_mark.line, job_outputs.end_mark.line, block)
 
 
+def _validate_job_runtime_steps(values, jobkey, workflow_name):
+    """Admit token-bearing runtime steps only through the exact owner contract."""
+    if any(isinstance(step, dict) and (step.get("id") == "trusted-wrapper"
+            or isinstance(step.get("env"), dict) and "SONAR_TOKEN" in step["env"]) for step in values):
+        owner = {"analysis": "parent", "sonarqube": "framework"}.get(jobkey.value)
+        if workflow_name != "sonarqube.yml" or owner is None or not _DIAGNOSTICS.runtime_steps_allowed(values, owner):
+            raise WorkflowSourceError(PRIVATE_SONAR_CONTRACT_ERROR)
+
+
 def _job_action_edits(
     jobkey, job, lines, framework_root, framework_revision, workflow_name
 ):
@@ -634,11 +643,7 @@ def _job_action_edits(
     if not isinstance(steps, SequenceNode):
         return []
     values = yaml.load("".join(lines[steps.start_mark.line:steps.end_mark.line]), Loader=yaml.BaseLoader)
-    if any(isinstance(step, dict) and (step.get("id") == "trusted-wrapper"
-            or isinstance(step.get("env"), dict) and "SONAR_TOKEN" in step["env"]) for step in values):
-        owner = {"analysis": "parent", "sonarqube": "framework"}.get(jobkey.value)
-        if workflow_name != "sonarqube.yml" or owner is None or not _DIAGNOSTICS.runtime_steps_allowed(values, owner):
-            raise WorkflowSourceError(PRIVATE_SONAR_CONTRACT_ERROR)
+    _validate_job_runtime_steps(values, jobkey, workflow_name)
     if sum((_scalar(step, "uses") or "").startswith(OWNER + SONAR_ACTION_PATH)
            for step in steps.value) > 1:
         raise WorkflowSourceError("private Sonar role must occur only once")

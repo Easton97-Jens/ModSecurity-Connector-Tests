@@ -206,7 +206,7 @@
     "tests/cases/transformations/v3_transformation_trim_block.yaml"
   ],
   "generator": "connector_suite/modsecurity_connector_ci/tools/update-test-archive.py",
-  "inventory_sha256": "fee11026f1ac0514a4e9285d24c09d1e45774a76fe1952d562c75115235e8881",
+  "inventory_sha256": "3e6c200081a99456c20cc1ad5d4642a70bd377b66f73d1f13c25fdd3ba1031de",
   "native_extracted_definitions": [
     {
       "automatic_case": false,
@@ -1382,7 +1382,7 @@
       "source_sha256": "0e59c41f53c8d1113d19be2ba65d527a802fbf2677a33349dceabf83614af6a5"
     }
   ],
-  "on_demand_definition_count": 9978,
+  "on_demand_definition_count": 9979,
   "purpose": "Framework-owned definition archive; connector_suite/config/testing/active-cases.json alone selects Connector defaults.",
   "schema_version": 2,
   "sources": [
@@ -14701,6 +14701,7 @@
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.FrameworkRevisionCacheTests.test_fresh_validation_detects_head_change_for_the_same_identity",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_actual_composition_preserves_job_permissions_conditions_and_outputs",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_legacy_repository_composes_the_same_pinned_action_source",
+        "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_runtime_markers_outside_the_exact_sonar_contract_are_rejected",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_legacy_repository_preserves_pin_path_and_execution_guards",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_wrong_pin_foreign_action_wrong_caller_or_skipped_wrapper_reject",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_first_composite_owns_checkout_without_an_outer_always_condition",
@@ -14735,7 +14736,7 @@
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowLiteralTransportTests.test_contract_observes_transport_and_decoder_mutations"
       ],
       "source": "framework/tests/connector_adapter/test_workflow_sources.py",
-      "source_sha256": "9c3ef01bedc12ffc34f4659ac0aeb49a30a85e309f33de161698e3f0ef83146e"
+      "source_sha256": "889b400bad2c14c6c712f5724c71869d24d9474fe1d53432cb08426958623f44"
     },
     {
       "contains_selected_definitions": [],

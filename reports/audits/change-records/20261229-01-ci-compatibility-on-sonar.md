@@ -43,6 +43,11 @@ as a closed alias for ordinary action and reusable-workflow composition. Preserv
 the existing exact Sonar-role checks. Compare complete Go module versions,
 including prerelease suffixes; retain stable security-floor checks.
 
+Keep runtime-step admission in a separate small helper so ordinary action edit
+collection stays readable. The helper retains the same exact owner mapping,
+workflow identity and reviewed runtime contract. Its call precedes ordinary
+action expansion, including jobs without Framework action calls.
+
 ## Changed files and tests
 
 `modsecurity_test_framework/workflow_sources.py` recognizes both explicit origins.
@@ -51,6 +56,8 @@ composition and rejects changed pins, paths, execution and permissions.
 `connector_suite/modsecurity_connector_tests/test_ci_security_workflows.py`
 retains complete module identities. Native owner tools regenerate the existing
 inventory bindings and definition archive without activating definitions.
+An on-demand regression rejects misplaced runtime markers and token-bearing
+steps for wrong workflow/job identities and incomplete reviewed-runtime shapes.
 
 ## Commands and results
 
@@ -60,6 +67,8 @@ and fail-closed mutations also passed. Repository-wide undefined-name and
 unused-import checks, native inventory/archive checks and `git diff --check`
 passed. Run output is retained outside the repository. Parent integration is a
 separate prerequisite and is not included in this completion claim.
+The focused workflow-source and complete runtime-contract regressions also
+cover the admission-helper extraction and its unchanged rejection behavior.
 
 ## Security impact
 
@@ -75,7 +84,8 @@ No connector runtime, performance measurements or production evidence is added.
 
 ## Checks not run
 
-A remote CI/Sonar analysis of this new composition has not run before publication.
+The first composition is tracked in Framework PR #6. A remote CI/Sonar analysis
+of the subsequent admission-helper refactor still requires publication.
 Connector host acceptance and Parent submodule integration require separate work.
 
 ## Limitations and residual risk
