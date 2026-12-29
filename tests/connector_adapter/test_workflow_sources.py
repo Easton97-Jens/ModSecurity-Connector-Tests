@@ -196,8 +196,9 @@ jobs:
             ("if: ${{ always() }}", "if: false"),
             ("toJSON(matrix)", "toJSON(secrets)"),
         ):
+            changed_caller = new_caller.replace(before, after)
             with self.subTest(change=after), self.assertRaises(WorkflowSourceError):
-                self.expand(new_caller.replace(before, after))
+                self.expand(changed_caller)
         unknown_role = new_caller.replace(
             "connector-ci/test-example/unit@", "sonar-private@"
         )

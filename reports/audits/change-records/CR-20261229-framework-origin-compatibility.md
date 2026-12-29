@@ -52,6 +52,9 @@ mapping. `tests/connector_adapter/test_workflow_sources.py` adds equivalent
 action expansion, rejected action/input variants, protected expansion and
 permission regression cases. Existing tests remain intact.
 
+Construct changed caller inputs before entering the expected-exception scope,
+so that scope contains only the workflow expansion being tested.
+
 The inventory maintenance owner refreshes only the two existing source digest
 slots. The archive generator describes the current retained definitions,
 including earlier source changes that were absent from the committed archive.

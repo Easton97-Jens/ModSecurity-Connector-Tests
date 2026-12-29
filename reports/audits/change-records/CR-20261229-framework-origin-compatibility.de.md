@@ -55,6 +55,9 @@ Owner-Konstante bleibt erhalten.
 Action-Erweiterung, abgelehnte Action-/Eingabevarianten, geschützte Erweiterung
 und Rechte-Regressionen. Bestehende Tests bleiben erhalten.
 
+Geänderte Aufrufereingaben werden vor dem Bereich der erwarteten Ausnahme
+erzeugt, sodass dieser nur die geprüfte Workflow-Erweiterung enthält.
+
 Der Inventar-Maintenance-Owner erneuert nur die zwei bestehenden
 Quelldigest-Slots. Der Archivgenerator beschreibt die aktuellen erhaltenen
 Definitionen einschließlich früherer Quelländerungen, die im eingecheckten
