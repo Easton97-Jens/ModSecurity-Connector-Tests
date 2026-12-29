@@ -206,7 +206,7 @@
     "tests/cases/transformations/v3_transformation_trim_block.yaml"
   ],
   "generator": "connector_suite/modsecurity_connector_ci/tools/update-test-archive.py",
-  "inventory_sha256": "9523d38761c77bf8f6399130c76fe927c0c2d0b024077b6bac3f6181a75619a2",
+  "inventory_sha256": "1e32171eb0b1c566281d1a352c261b7f220296a0624a86bf05f1f86f5aa918a1",
   "native_extracted_definitions": [
     {
       "automatic_case": false,
@@ -1382,7 +1382,7 @@
       "source_sha256": "0e59c41f53c8d1113d19be2ba65d527a802fbf2677a33349dceabf83614af6a5"
     }
   ],
-  "on_demand_definition_count": 9930,
+  "on_demand_definition_count": 9931,
   "purpose": "Framework-owned definition archive; connector_suite/config/testing/active-cases.json alone selects Connector defaults.",
   "schema_version": 2,
   "sources": [
@@ -5009,6 +5009,7 @@
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_workflow_and_lock_yaml_reject_forbidden_indirection",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_secret_scan_uses_exact_pr_range_and_advisory_history",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_osv_uses_the_pr_head_not_merge_sha",
+        "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_go_requirement_versions_preserve_complete_identity",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_envoy_ext_proc_dependency_floors",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_codeql_uses_latest_trusted_base_go_version_and_bounded_cpp_scope",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_codeql_components_match_the_central_lock_atomically",
@@ -5054,7 +5055,7 @@
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_permission_contract_fixtures_reject_unsafe_and_accept_safe"
       ],
       "source": "tests/test_ci_security_workflows.py",
-      "source_sha256": "9257eaaf9b7e757e00a15a43103a7ac3448f4453d48448387650552d0f65f413"
+      "source_sha256": "77d1a8e085b73b7e248b033f592717bcf1e9aa484dd70d070c510087c2dd807d"
     },
     {
       "contains_selected_definitions": [],
