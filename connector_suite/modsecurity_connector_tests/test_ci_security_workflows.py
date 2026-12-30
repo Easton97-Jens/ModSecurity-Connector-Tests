@@ -1080,9 +1080,52 @@ def job_if_expression(job: str) -> str | None:
     return " ".join(expression.split())
 
 
+def submodule_update_contract(text: str) -> dict[str, str]:
+    """Select one complete, fixed repository identity for the updater guards."""
+
+    header = re.search(r"(?ms)^env:\n(?P<body>.*?)(?=^jobs:)", text)
+    if header is None:
+        raise ValueError("submodule updater has no fixed identity header")
+    values = []
+    for key in ("DEFAULT_BRANCH", "SUBMODULE_URL", "SUBMODULE_REF"):
+        matches = re.findall(rf"(?m)^  {key}: ([^\r\n]+)$", header.group("body"))
+        if len(matches) != 1:
+            raise ValueError(f"submodule updater requires exactly one literal {key}")
+        values.append(matches[0])
+    identities = {
+        ("master", "https://github.com/Easton97-Jens/ModSecurity-test-Framework.git",
+         "refs/heads/master"): "Easton97-Jens/ModSecurity-conector",
+        ("main", "https://github.com/Easton97-Jens/ModSecurity-Connector-Tests.git",
+         "refs/heads/main"): "Easton97-Jens/ModSecurity-Connectors",
+    }
+    repository = identities.get(tuple(values))
+    if repository is None:
+        raise ValueError("submodule updater repository/default-branch identity is not approved")
+    branch = values[0]
+    repository_gate = f"github.repository == '{repository}'"
+
+    def expression(template: str) -> str:
+        return (template.replace(SUBMODULE_VALIDATE_ONLY_REPOSITORY, repository_gate)
+                .replace("refs/heads/master", "refs/heads/" + branch)
+                .replace("default_branch == 'master'", f"default_branch == '{branch}'"))
+
+    return {
+        "branch": branch,
+        "repository_gate": repository_gate,
+        "resolver_gate": expression(SUBMODULE_RESOLVER_GATE),
+        "checkout_ref": expression(SUBMODULE_VALIDATE_ONLY_CHECKOUT_REF),
+        "protected_default": expression(SUBMODULE_VALIDATE_ONLY_PROTECTED_MASTER),
+        "manual_predicate": expression(SUBMODULE_VALIDATE_ONLY_MANUAL_PREDICATE),
+    }
+
+
 def update_submodule_validate_only_errors(text: str) -> list[str]:
     """Return violations of the manual non-publishing validation contract."""
 
+    try:
+        contract = submodule_update_contract(text)
+    except ValueError as error:
+        return [str(error)]
     errors: list[str] = []
     trigger = re.search(r"(?ms)^on:\n(?P<body>.*?)(?=^permissions:)", text)
     if trigger is None or re.findall(
@@ -1115,7 +1158,7 @@ def update_submodule_validate_only_errors(text: str) -> list[str]:
     normalized_resolver = normalize_shell_script(resolver)
     normalized_outcome = normalize_shell_script(outcome)
 
-    if job_if_expression(resolver) != SUBMODULE_RESOLVER_GATE:
+    if job_if_expression(resolver) != contract["resolver_gate"]:
         errors.append("resolver must allow only same-repository master or manual validate_only")
     if job_if_expression(validator) != SUBMODULE_VALIDATOR_GATE:
         errors.append("validator must retain its successful changed-candidate gate")
@@ -1133,19 +1176,19 @@ def update_submodule_validate_only_errors(text: str) -> list[str]:
         if (
             len(checkout_steps) != 1
             or f"- name: {step_name}" not in checkout_steps[0]
-            or checkout_steps[0].count(SUBMODULE_VALIDATE_ONLY_CHECKOUT_REF) != 1
+            or checkout_steps[0].count(contract["checkout_ref"]) != 1
         ):
             errors.append(
                 f"{name} named checkout must use the dispatched SHA only for validate_only"
             )
-    if SUBMODULE_VALIDATE_ONLY_CHECKOUT_REF in publisher:
+    if contract["checkout_ref"] in publisher:
         errors.append("publisher must never check out the dispatched validate_only SHA")
     if "ref: ${{ github.event.repository.default_branch }}" not in publisher:
         errors.append("publisher must retain the default-branch checkout")
 
     activation = (
         "validation_only=false "
-        f'if [ "${{{{ {SUBMODULE_VALIDATE_ONLY_MANUAL_PREDICATE} }}}}" = true ]; then '
+        f'if [ "${{{{ {contract["manual_predicate"]} }}}}" = true ]; then '
         "validation_only=true fi"
     )
     force_changed = 'if [ "$validation_only" = true ]; then changed=true fi'
@@ -3212,8 +3255,41 @@ jobs:
                 self.assertFalse(created.exists())
                 self.assertIn(f"rmdir -- {created}", sudo_log.read_text(encoding="utf-8"))
 
+    def test_submodule_updater_keeps_complete_repository_identity_pairs(self) -> None:
+        original = self.workflow("update-submodules.yml")
+        identity = submodule_update_contract(original)
+        pairs = (
+            ("Easton97-Jens/ModSecurity-conector", "master",
+             "https://github.com/Easton97-Jens/ModSecurity-test-Framework.git"),
+            ("Easton97-Jens/ModSecurity-Connectors", "main",
+             "https://github.com/Easton97-Jens/ModSecurity-Connector-Tests.git"),
+        )
+        source_url = re.search(r"(?m)^  SUBMODULE_URL: ([^\r\n]+)$", original).group(1)
+        for repository, branch, url in pairs:
+            candidate = original.replace(identity["repository_gate"], f"github.repository == '{repository}'")
+            candidate = candidate.replace(f"refs/heads/{identity['branch']}", f"refs/heads/{branch}")
+            candidate = candidate.replace(f"default_branch == '{identity['branch']}'", f"default_branch == '{branch}'")
+            candidate = candidate.replace(f"DEFAULT_BRANCH: {identity['branch']}", f"DEFAULT_BRANCH: {branch}")
+            candidate = candidate.replace(source_url, url)
+            with self.subTest(repository=repository):
+                self.assertEqual(update_submodule_validate_only_errors(candidate), [])
+                self.assertEqual(submodule_update_contract(candidate)["repository_gate"],
+                                 f"github.repository == '{repository}'")
+                mutations = (
+                    (f"DEFAULT_BRANCH: {branch}", "DEFAULT_BRANCH: arbitrary"),
+                    (f"SUBMODULE_REF: refs/heads/{branch}", "SUBMODULE_REF: refs/heads/arbitrary"),
+                    (f"SUBMODULE_URL: {url}", "SUBMODULE_URL: https://example.invalid/framework.git"),
+                    (f"SUBMODULE_URL: {url}", f"SUBMODULE_URL: {url}\n  SUBMODULE_URL: {url}"),
+                    (f"github.repository == '{repository}'", "github.repository == 'foreign/repository'"),
+                )
+                for before, after in mutations:
+                    with self.subTest(mutation=after):
+                        self.assertIn(before, candidate)
+                        self.assertNotEqual(update_submodule_validate_only_errors(candidate.replace(before, after, 1)), [])
+
     def test_update_submodules_separates_validation_from_publishing(self) -> None:
         workflow = self.workflow("update-submodules.yml")
+        contract = submodule_update_contract(workflow)
         jobs = job_blocks(workflow)
         self.assertEqual(
             set(jobs),
@@ -3237,11 +3313,11 @@ jobs:
         self.assertEqual(job_if_expression(outcome), "always()")
         self.assertEqual(update_submodule_validate_only_errors(workflow), [])
         self.assertEqual(submodule_publisher_token_errors(workflow), [])
-        self.assertEqual(job_if_expression(resolver), SUBMODULE_RESOLVER_GATE)
-        self.assertEqual(resolver.count(SUBMODULE_VALIDATE_ONLY_CHECKOUT_REF), 1)
-        self.assertEqual(validator.count(SUBMODULE_VALIDATE_ONLY_CHECKOUT_REF), 1)
-        self.assertIn("github.ref == 'refs/heads/master'", resolver)
-        self.assertIn("github.event.repository.default_branch == 'master'", resolver)
+        self.assertEqual(job_if_expression(resolver), contract["resolver_gate"])
+        self.assertEqual(resolver.count(contract["checkout_ref"]), 1)
+        self.assertEqual(validator.count(contract["checkout_ref"]), 1)
+        self.assertIn(f"github.ref == 'refs/heads/{contract["branch"]}'", resolver)
+        self.assertIn(f"github.event.repository.default_branch == '{contract["branch"]}'", resolver)
         self.assertIn("github.event.repository.fork == false", resolver)
         self.assertIn("remote_ref_count", resolver)
         self.assertIn('if [ "$remote_ref_count" != "1" ]; then', resolver)
@@ -3777,11 +3853,11 @@ namespace_status=0
                 "github.event.repository.fork == true ||",
             ),
             "canonical repository constraint removed": (
-                SUBMODULE_VALIDATE_ONLY_REPOSITORY,
+                contract["repository_gate"],
                 "true",
             ),
             "canonical repository constraint changed": (
-                SUBMODULE_VALIDATE_ONLY_REPOSITORY,
+                contract["repository_gate"],
                 "github.repository == 'attacker/ModSecurity-conector'",
             ),
             "repair branch constraint removed": (
@@ -3793,12 +3869,12 @@ namespace_status=0
                 "github.ref == 'refs/heads/arbitrary-validator-branch'",
             ),
             "protected master removed from validate_only allowlist": (
-                SUBMODULE_VALIDATE_ONLY_PROTECTED_MASTER,
+                contract["protected_default"],
                 "false",
             ),
             "protected master loses default-branch condition": (
-                SUBMODULE_VALIDATE_ONLY_PROTECTED_MASTER,
-                "(github.ref == 'refs/heads/master')",
+                contract["protected_default"],
+                f"(github.ref == 'refs/heads/{contract["branch"]}')",
             ),
             "protected-ref condition deleted": (
                 SUBMODULE_VALIDATE_ONLY_PROTECTED_FLAG,
@@ -3822,11 +3898,11 @@ namespace_status=0
                 "github.event.inputs.validate_only == 'true'",
             ),
             "resolver validates default branch instead of dispatched SHA": (
-                SUBMODULE_VALIDATE_ONLY_CHECKOUT_REF,
+                contract["checkout_ref"],
                 "ref: ${{ github.event.repository.default_branch }}",
             ),
             "resolver activation omits hosted-proof constraints": (
-                f'if [ "${{{{ {SUBMODULE_VALIDATE_ONLY_MANUAL_PREDICATE} }}}}" = true ]; then',
+                f'if [ "${{{{ {contract["manual_predicate"]} }}}}" = true ]; then',
                 f'if [ "${{{{ {SUBMODULE_VALIDATE_ONLY_EVENT} }}}}" = true ]; then',
             ),
             "validate_only does not force existing gitlink validation": (
@@ -3941,7 +4017,7 @@ namespace_status=0
             job_if_expression(publisher),
             SUBMODULE_PUBLISHER_GATE,
         )
-        self.assertNotIn(SUBMODULE_VALIDATE_ONLY_CHECKOUT_REF, publisher)
+        self.assertNotIn(contract["checkout_ref"], publisher)
         self.assertNotIn("gh pr merge", publisher)
         self.assertNotIn("--auto", publisher)
         self.assertNotIn("enablePullRequestAutoMerge", publisher)

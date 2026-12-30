@@ -206,7 +206,7 @@
     "tests/cases/transformations/v3_transformation_trim_block.yaml"
   ],
   "generator": "connector_suite/modsecurity_connector_ci/tools/update-test-archive.py",
-  "inventory_sha256": "7c3547b1d5964e225d5b4fbd77052c2aa95aaf005c223f55906ffb964c094ea4",
+  "inventory_sha256": "632eeba28914c6300c60f25528cbec5fbcc0966e6e858bb9c4cd548b88e0f7c5",
   "native_extracted_definitions": [
     {
       "automatic_case": false,
@@ -1382,7 +1382,7 @@
       "source_sha256": "0e59c41f53c8d1113d19be2ba65d527a802fbf2677a33349dceabf83614af6a5"
     }
   ],
-  "on_demand_definition_count": 9979,
+  "on_demand_definition_count": 9980,
   "purpose": "Framework-owned definition archive; connector_suite/config/testing/active-cases.json alone selects Connector defaults.",
   "schema_version": 2,
   "sources": [
@@ -5048,6 +5048,7 @@
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_cleanup_jobs_do_not_checkout_or_execute_project_code",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_ci_security_contracts_run_the_local_submodule_git_regressions",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_submodule_namespace_failure_keeps_diagnostics_status_and_cleanup",
+        "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_submodule_updater_keeps_complete_repository_identity_pairs",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_update_submodules_separates_validation_from_publishing",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_framework_publisher_companion_raw_modes_are_fail_closed",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_framework_gitlink_staging_contract_normalizes_layout_only",
@@ -5061,7 +5062,7 @@
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_permission_contract_fixtures_reject_unsafe_and_accept_safe"
       ],
       "source": "tests/test_ci_security_workflows.py",
-      "source_sha256": "a936dd7002e8b984bc8b45e2458957576d53f16ae97e5a50ac32a9e954d06b02"
+      "source_sha256": "e280ab6fed53064fd65f5183b5bf36709d78852c1e437b9ffb7f36060bb82072"
     },
     {
       "contains_selected_definitions": [],
@@ -13685,7 +13686,7 @@
         "modsecurity_connector_tests.test_update_submodules_local_git.SubmodulePublisherIdentityTests.test_app_identity_does_not_accept_an_unmerged_pr"
       ],
       "source": "tests/test_update_submodules_local_git.py",
-      "source_sha256": "4fe26b8c53960a7600191081f1532eea5b498a39f066e3fb91c7c3e2277381f0"
+      "source_sha256": "d4e85d97b4135b305d05e81bdcd4a7b2759d230188c99c17026fa9097038b2ee"
     },
     {
       "contains_selected_definitions": [],
