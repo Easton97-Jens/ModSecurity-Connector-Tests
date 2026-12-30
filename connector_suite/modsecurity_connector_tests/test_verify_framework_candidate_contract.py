@@ -580,6 +580,7 @@ class VerifyFrameworkCandidateGitContextTests(unittest.TestCase):
             "ci/tooling/security-tools.lock.yml",
             ".github/workflows/sonarqube.yml",
             ".github/workflows/sonar-trusted-runtime.yml",
+            ".github/workflows/sonar-trusted-runtime-v2.yml",
         ):
             source = test_root() / relative
             if source.is_file():
@@ -638,7 +639,8 @@ class VerifyFrameworkCandidateGitContextTests(unittest.TestCase):
         trusted=self.git(self.framework,"rev-parse","HEAD")
         self.git(self.root,"update-index","--cacheinfo",
             "160000,"+trusted+",modules/ModSecurity-test-Framework")
-        self.git(self.root,"commit","-qm","select trusted parser variant")
+        if self.git(self.root, "diff", "--cached", "--name-only"):
+            self.git(self.root,"commit","-qm","select trusted parser variant")
         self.select(trusted,"1.31.6","a"*64)
         self.git(self.framework,"checkout","-q",self.new)
         return trusted
@@ -731,7 +733,8 @@ class VerifyFrameworkCandidateGitContextTests(unittest.TestCase):
         # The new role is separately hash-pinned before executing any loader byte.
         payload="modsecurity_test_framework/workflow_payloads.py"
         parser=("from .workflow_payloads import trusted_workflow_contract\n"
-                "contract = trusted_workflow_contract('sonarqube.yml','contracts/private-diagnostics.py','"+"a"*64+"')\n")
+                "contract = trusted_workflow_contract('sonarqube.yml','contracts/private-diagnostics.py','"
+                + VERIFIER.APPROVED_WORKFLOW_CONTRACT_SHA256 + "')\n")
         marker=Path(self.temporary.name)/"unreviewed-workflow-loader-executed"
         poison=("from pathlib import Path\nPath("+repr(str(marker))+").write_text('executed')\n").encode()
         for label,contents,symlink,error in (
@@ -879,7 +882,7 @@ class VerifyFrameworkCandidateGitContextTests(unittest.TestCase):
                 "python_version": "3.15.0", "go_version": "1.26.0"}
         self.write(self.root, "ci/tooling/project-versions.lock.json", json.dumps(lock))
         wrapper = ("name: Fixture\non: pull_request\npermissions: {}\njobs:\n  nginx-exact-head:\n"
-                   "    runs-on: ubuntu-26.04\n    steps:\n      - uses: Easton97-Jens/ModSecurity-test-Framework/"
+                   "    runs-on: ubuntu-26.04\n    steps:\n      - uses: Easton97-Jens/ModSecurity-Connector-Tests/"
                    ".github/actions/connector-ci/test-nginx-exact-head/nginx-exact-head@" + revision + "\n"
                    "        with:\n          framework-revision: " + revision + "\n")
         self.write(self.root, VERIFIER.NGINX_EXACT_HEAD_WORKFLOW_PATH, wrapper)
