@@ -119,6 +119,11 @@ class SyncFrameworkVersionsTests(unittest.TestCase):
                 ".git", "ModSecurity-test-Framework", "__pycache__", ".pytest_cache", ".rsync-tmp"
             ),
         )
+        # The admitted fixture has Git's regular-file mode independently of
+        # the private source materialization's restrictive ambient umask.
+        # Its TemporaryDirectory remains private; product mode checks stay exact.
+        for spec in (*SYNC.TARGET_REGISTRY, *SYNC.FRAMEWORK_SHA_PROJECTION_TARGETS):
+            (self.root / spec.relative_path).chmod(0o644)
         # These legacy grammar fixtures deliberately reset independent pins.
         # They do not claim an admitted Parent inventory. Companion-specific
         # regressions below construct a fresh admitted selection explicitly.
@@ -180,6 +185,7 @@ class SyncFrameworkVersionsTests(unittest.TestCase):
                      "executions": [core], "offline_unit_exceptions": [offline]}
         (self.root / inventory_updates.INVENTORY).parent.mkdir(parents=True, exist_ok=True)
         (self.root / inventory_updates.INVENTORY).write_text(json.dumps(inventory, indent=2) + "\n")
+        (self.root / inventory_updates.INVENTORY).chmod(0o644)
         self.git("init", "-q")
         self.git("config", "user.name", "Fixture")
         self.git("config", "user.email", "fixture@example.invalid")
@@ -189,13 +195,17 @@ class SyncFrameworkVersionsTests(unittest.TestCase):
                                for name in paths]}
         (self.root / inventory_updates.ARCHIVE).parent.mkdir(parents=True, exist_ok=True)
         (self.root / inventory_updates.ARCHIVE).write_text(json.dumps(archive, indent=2, sort_keys=True) + "\n")
+        (self.root / inventory_updates.ARCHIVE).chmod(0o644)
         self.git("add", "--all")
         self.git("commit", "-qm", "admitted trusted baseline")
         load_inventory(self.root)
         return self.git("rev-parse", "HEAD").strip()
 
     def git(self, *arguments: str) -> str:
-        return subprocess.check_output(["git", "-C", str(self.root), *arguments], text=True, timeout=30)
+        # A temporary repository still runs the host's secret-scanning hook.
+        # Allow its bounded scan to finish; never bypass it for fixture commits.
+        timeout = 600 if arguments and arguments[0] == "commit" else 30
+        return subprocess.check_output(["git", "-C", str(self.root), *arguments], text=True, timeout=timeout)
 
     def publication_bytes(self) -> dict[Path, bytes]:
         return self.all_target_bytes() | {self.root / name: (self.root / name).read_bytes()
@@ -473,9 +483,11 @@ class SyncFrameworkVersionsTests(unittest.TestCase):
         retained_before = {key: value for key, value in json.loads(lock.read_bytes()).items() if key != "framework_sha"}
         workflows_before = {p: p.read_bytes() for p in (self.root / ".github/workflows").glob("*.yml")}
         expected = [spec.relative_path for spec in SYNC.FRAMEWORK_SHA_PROJECTION_TARGETS]
-        self.assertEqual(SYNC.synchronize(self.root, self.common, False, NEW_FRAMEWORK_SHA), expected)
+        self.assertEqual(SYNC.synchronize(self.root, self.common, False, NEW_FRAMEWORK_SHA,
+            framework_repository=SYNC.FRAMEWORK_REPOSITORY), expected)
         self.assertEqual(projection_before, self.framework_sha_projection_bytes())
-        self.assertEqual(SYNC.synchronize(self.root, self.common, True, NEW_FRAMEWORK_SHA), expected)
+        self.assertEqual(SYNC.synchronize(self.root, self.common, True, NEW_FRAMEWORK_SHA,
+            framework_repository=SYNC.FRAMEWORK_REPOSITORY), expected)
         payload = json.loads(lock.read_bytes())
         self.assertEqual(payload["framework_sha"], NEW_FRAMEWORK_SHA)
         self.assertEqual({key: value for key, value in payload.items() if key != "framework_sha"}, retained_before)
@@ -489,7 +501,48 @@ class SyncFrameworkVersionsTests(unittest.TestCase):
         self.assertEqual({path: (body.replace(TEST_PARENT_FRAMEWORK_SHA.encode(), NEW_FRAMEWORK_SHA.encode())
                                 if path in projected else body)
                           for path, body in nginx_before.items()}, self.nginx_owned_bytes())
-        self.assertEqual(SYNC.synchronize(self.root, self.common, False, NEW_FRAMEWORK_SHA), [])
+        self.assertEqual(SYNC.synchronize(self.root, self.common, False, NEW_FRAMEWORK_SHA,
+            framework_repository=SYNC.FRAMEWORK_REPOSITORY), [])
+
+    def test_sonar_support_pin_projection_keeps_the_independent_revision(self) -> None:
+        for path, count in ((".github/workflows/sonarqube.yml", 1),
+                            (".github/workflows/sonar-native-security.yml", 2)):
+            spec = next(item for item in SYNC.FRAMEWORK_SHA_PROJECTION_TARGETS
+                        if item.relative_path == path)
+            body = (
+                f"      - uses: {SYNC.FRAMEWORK_REPOSITORY}/.github/actions/connector-context@{TEST_PARENT_FRAMEWORK_SHA}\n"
+                f"        framework-revision: {TEST_PARENT_FRAMEWORK_SHA}\n"
+            ) * count + (f"          expected_framework={TEST_PARENT_FRAMEWORK_SHA}\n" * count)
+            body += ('        id: "support-payload"\n'
+                     f'          EXPECTED_FRAMEWORK_REVISION: "{TEST_PARENT_FRAMEWORK_SHA}"\n') * count
+            with self.subTest(path=path):
+                rendered = SYNC._render_framework_workflow(spec, body, TEST_PARENT_FRAMEWORK_SHA,
+                    NEW_FRAMEWORK_SHA, framework_repository=SYNC.FRAMEWORK_REPOSITORY)
+                self.assertEqual(rendered, body.replace(TEST_PARENT_FRAMEWORK_SHA, NEW_FRAMEWORK_SHA))
+                self.assertEqual(SYNC._render_framework_workflow(spec, rendered, NEW_FRAMEWORK_SHA,
+                    NEW_FRAMEWORK_SHA, framework_repository=SYNC.FRAMEWORK_REPOSITORY), rendered)
+
+    def test_sonar_support_pin_projection_rejects_missing_duplicate_or_stale_identity(self) -> None:
+        spec = next(item for item in SYNC.FRAMEWORK_SHA_PROJECTION_TARGETS
+                    if item.relative_path == ".github/workflows/sonarqube.yml")
+        pin = f'          EXPECTED_FRAMEWORK_REVISION: "{TEST_PARENT_FRAMEWORK_SHA}"\n'
+        body = (
+            f"      - uses: {SYNC.FRAMEWORK_REPOSITORY}/.github/actions/connector-context@{TEST_PARENT_FRAMEWORK_SHA}\n"
+            f"        framework-revision: {TEST_PARENT_FRAMEWORK_SHA}\n"
+            f"          expected_framework={TEST_PARENT_FRAMEWORK_SHA}\n"
+            '        id: "support-payload"\n' + pin
+        )
+        for label, changed in (
+            ("missing", body.replace(pin, "")),
+            ("duplicate", body + pin),
+            ("stale", body.replace(pin, pin.replace(TEST_PARENT_FRAMEWORK_SHA, "a" * 40))),
+            ("symbolic", body.replace(pin, '          EXPECTED_FRAMEWORK_REVISION: "main"\n')),
+        ):
+            with self.subTest(mutation=label):
+                self.assertNotEqual(changed, body)
+                with self.assertRaises(SYNC.SyncError):
+                    SYNC._render_framework_workflow(spec, changed, TEST_PARENT_FRAMEWORK_SHA,
+                        NEW_FRAMEWORK_SHA, framework_repository=SYNC.FRAMEWORK_REPOSITORY)
 
     def test_framework_sha_projection_rejects_malformed_lock_without_writes(self) -> None:
         lock = self.root / "ci/tooling/project-versions.lock.json"
@@ -653,6 +706,10 @@ class SyncFrameworkVersionsTests(unittest.TestCase):
         return fixture, sha
 
     def run_copied_cli(self, arguments: tuple[str, ...]) -> int:
+        # This helper exercises the legacy data-fixture identity. The direct
+        # main() contract separately verifies the new repository's CLI default.
+        if "--framework-repository" not in arguments:
+            arguments = (*arguments, "--framework-repository", SYNC.LEGACY_FRAMEWORK_REPOSITORY)
         if "--framework-sha" in arguments and "--framework-object-root" not in arguments:
             fixture, sha = self.caller_git_fixture()
             arguments = list(arguments)
@@ -682,7 +739,8 @@ class SyncFrameworkVersionsTests(unittest.TestCase):
         with mock.patch.object(SYNC, "synchronize", return_value=[]) as synchronize:
             self.assertEqual(SYNC.main(("--validate", "--repo-root", str(ROOT),
                                        "--framework-common", str(self.common))), 0)
-            synchronize.assert_called_once_with(ROOT, self.common, False, None, None, mrts_sha=None)
+            synchronize.assert_called_once_with(ROOT, self.common, False, None, None, mrts_sha=None,
+                                                framework_repository=SYNC.FRAMEWORK_REPOSITORY)
 
     def test_cli_validate_sync_check_and_second_sync_are_byte_idempotent(self) -> None:
         framework_sha_arguments = ("--framework-sha", NEW_FRAMEWORK_SHA)

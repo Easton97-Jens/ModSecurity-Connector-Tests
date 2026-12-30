@@ -19,6 +19,7 @@ from modsecurity_test_framework.workflow_sources import (
     WorkflowSourceError,
     composite_validation_workflow,
     expand_workflow_source,
+    native_sonar_scanner_step,
     read_connector_workflow,
 )
 
@@ -89,6 +90,40 @@ class FrameworkRevisionCacheTests(unittest.TestCase):
 
 
 class WorkflowSourcesTests(unittest.TestCase):
+    def test_native_sonar_role_admits_only_complete_fixed_scanner_data(self):
+        source = {"name": "Native scanner contract", "on": "pull_request",
+                  "jobs": {"native": {"steps": [native_sonar_scanner_step()]}}}
+        text = yaml.safe_dump(source)
+        self.assertEqual(expand_workflow_source(text, framework_root=self.root,
+            framework_revision=self.revision, workflow_name="sonar-native-security.yml"), text)
+        mutations = []
+        for field, value in (("uses", "unrelated/scanner@" + "a" * 40),
+                             ("name", "Unreviewed scanner")):
+            changed = native_sonar_scanner_step()
+            changed[field] = value
+            mutations.append([changed])
+        changed = native_sonar_scanner_step()
+        changed["env"]["EXTRA"] = "unexpected"
+        mutations.append([changed])
+        changed = native_sonar_scanner_step()
+        changed["with"]["args"] += " -Dsonar.sources=unrelated"
+        mutations.append([changed])
+        mutations.append([native_sonar_scanner_step(), native_sonar_scanner_step()])
+        for steps in mutations:
+            with self.subTest(steps=steps):
+                mutated = yaml.safe_dump({**source, "jobs": {"native": {"steps": steps}}})
+                self.assertNotEqual(mutated, text)
+                with self.assertRaises(WorkflowSourceError):
+                    expand_workflow_source(mutated, framework_root=self.root,
+                        framework_revision=self.revision, workflow_name="sonar-native-security.yml")
+        for filename, job in (("sonarqube.yml", "native"),
+                              ("other.yml", "native"), ("sonar-native-security.yml", "sdk")):
+            with self.subTest(filename=filename, job=job):
+                changed = yaml.safe_dump({**source, "jobs": {job: {"steps": [native_sonar_scanner_step()]}}})
+                with self.assertRaises(WorkflowSourceError):
+                    expand_workflow_source(changed, framework_root=self.root,
+                        framework_revision=self.revision, workflow_name=filename)
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR"))
         self.addCleanup(self.temporary.cleanup)
