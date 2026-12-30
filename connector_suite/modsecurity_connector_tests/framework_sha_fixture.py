@@ -47,7 +47,7 @@ def _render_fixture_workflows(root, framework_sha):
     # A copied migration checkout may contain temporary pin markers. They are
     # fixture inputs only: the product projector accepts exact SHA-40 values.
     patterns = (
-        r"(?m)^([ \t]*(?:-[ \t]+)?uses:[ \t]+Easton97-Jens/ModSecurity-test-Framework/[^\s@]+@)[^\s#]+",
+        r"(?m)^([ \t]*(?:-[ \t]+)?uses:[ \t]+Easton97-Jens/(?:ModSecurity-test-Framework|ModSecurity-Connector-Tests)/[^\s@]+@)[^\s#]+",
         r"(?m)^([ \t]*framework-revision:[ \t]+)(?!\$\{\{)[^\s#]+",
         r"(?m)^([ \t]*expected_framework=)[0-9a-f]{40}(?=[ \t]*(?:#.*)?$)",
         r"(?m)^(# framework-caller-revision: )[^\s#]+",
