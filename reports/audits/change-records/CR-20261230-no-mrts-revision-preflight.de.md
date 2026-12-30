@@ -61,6 +61,12 @@ Quellbindungen werden über ihren zuständigen Generator erneuert.
 Die beiden Actions für CRS ohne MRTS, Revisions- und CI-Workflow-Vertragstests,
 generatorgeführte Inventar-/Archivbindungen und dieser gepaarte Record.
 
+Hosted-Lint benötigt außerdem exakte aktuelle Quellnachträge für die beiden
+geänderten Actions. Die Folgekorrektur erneuert deren Prüfsummen unter den
+unveränderten eingefrorenen Migrationsankern, ergänzt den Aggregatnachtrag und
+prüft exakte Revisionen, abgewiesene Flag-Entfernung und die Rekonstruktion des
+historischen Quellstands.
+
 ## Befehle und Ergebnisse
 
 Der private native Folgelauf besteht das vollständige Revisionsmodul

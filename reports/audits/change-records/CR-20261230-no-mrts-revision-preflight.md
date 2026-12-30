@@ -57,6 +57,11 @@ renewed through their owner.
 The two with-CRS/no-MRTS actions, revision and CI-workflow contract tests,
 owner-generated inventory/archive bindings, and this paired record.
 
+Hosted lint also requires exact current-source amendments for the two changed
+actions. The follow-up renews these digests under their unchanged immutable
+migration anchors, adds the aggregate amendment and tests exact revision
+checks, rejected flag removal and the historical source reconstruction.
+
 ## Commands and results
 
 The private native follow-up passes the complete revision module (22 methods),
