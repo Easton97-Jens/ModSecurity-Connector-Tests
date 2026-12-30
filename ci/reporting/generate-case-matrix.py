@@ -94,6 +94,9 @@ NON_PROMOTABLE_RUNTIME_CLASSIFICATIONS = {
     "non-promoted",
 }
 GENERATED_MARKDOWN_NOTICE = "> Generated file - do not edit manually."
+GERMAN_GENERATED_COMPANION_NOTE = (
+    "Diese deutsche Datei ist eine übersetzte Begleitdatei der generierten Quelldokumentation."
+)
 VOLATILE_GENERATED_HEADER_LINES = {
     2: re.compile(r"^> Generated at: `\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z`$"),
     9: re.compile(r"^> Connector SHA: `(?:[0-9A-Fa-f]{7,64}|unknown)`$"),
@@ -299,8 +302,10 @@ class ReportLayout:
             raise ValueError(f"unsupported generated report output path: {path}")
         path.parent.mkdir(parents=True, exist_ok=True)
         rendered_body = REPORT_UTILS.portable_markdown_text(body) if REPORT_UTILS is not None else body
-        text = "Generated file - do not edit manually.\n\n" + rendered_body.rstrip() + "\n"
         canonical_name = path.name.removesuffix(".de.md") + ".md" if path.name.endswith(".de.md") else path.name
+        if path.name.endswith(".de.md") and canonical_name in GENERATED_REPORT_NAMES:
+            rendered_body = GERMAN_GENERATED_COMPANION_NOTE + "\n\n" + rendered_body
+        text = "Generated file - do not edit manually.\n\n" + rendered_body.rstrip() + "\n"
         if REPORT_UTILS is not None and canonical_name in GENERATED_REPORT_NAMES:
             generated_at = REPORT_UTILS.utc_now()
             metadata = REPORT_UTILS.build_metadata(

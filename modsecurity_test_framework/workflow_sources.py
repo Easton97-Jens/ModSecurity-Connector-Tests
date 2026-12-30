@@ -626,10 +626,38 @@ def _job_output_edit(job, step, lines, outputs):
     return (job_outputs.start_mark.line, job_outputs.end_mark.line, block)
 
 
+def native_sonar_scanner_step():
+    """Return the complete, separately reviewed native scanner data role."""
+    return {
+        "name": "Analyze the actual target and wait for its terminal Quality Gate",
+        "id": "scan",
+        "uses": _DIAGNOSTICS.UPSTREAM.split(" #", 1)[0],
+        "env": {
+            "SONAR_TOKEN": "${{ secrets.SONAR_TOKEN }}",
+            "SONAR_SCANNER_JAVA_OPTS": "-Xmx2g",
+            "SONAR_USER_HOME": "${{ runner.temp }}/native-sonar-cache",
+        },
+        "with": {
+            "scannerVersion": "8.2.0.6438",
+            "args": " ".join((
+                "-Dproject.settings=${{ env.NATIVE_CI_ROOT }}/native.properties",
+                "-Dsonar.projectKey=${{ matrix.project }}",
+                "-Dsonar.scm.revision=${{ github.event.pull_request.head.sha || github.sha }}",
+            )),
+        },
+    }
+
+
 def _validate_job_runtime_steps(values, jobkey, workflow_name):
     """Admit token-bearing runtime steps only through the exact owner contract."""
-    if any(isinstance(step, dict) and (step.get("id") == "trusted-wrapper"
-            or isinstance(step.get("env"), dict) and "SONAR_TOKEN" in step["env"]) for step in values):
+    token_steps = [step for step in values if isinstance(step, dict) and (
+        step.get("id") == "trusted-wrapper"
+        or isinstance(step.get("env"), dict) and "SONAR_TOKEN" in step["env"])]
+    if token_steps:
+        if workflow_name == "sonar-native-security.yml" and jobkey.value == "native":
+            if token_steps != [native_sonar_scanner_step()]:
+                raise WorkflowSourceError(PRIVATE_SONAR_CONTRACT_ERROR)
+            return
         owner = {"analysis": "parent", "sonarqube": "framework"}.get(jobkey.value)
         if workflow_name != SONAR_WORKFLOW_NAME or owner is None or not _DIAGNOSTICS.runtime_steps_allowed(values, owner):
             raise WorkflowSourceError(PRIVATE_SONAR_CONTRACT_ERROR)
