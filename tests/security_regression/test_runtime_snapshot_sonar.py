@@ -29,6 +29,27 @@ def load_snapshot_module():
 
 
 class RuntimeSnapshotSonarTests(unittest.TestCase):
+    def external_layout(self, root: Path, framework_root: Path, connector_root: Path) -> Path:
+        output = root / "runtime-reports"
+        output.mkdir(mode=0o700)
+        (output / "reports").mkdir(mode=0o700)
+        (output / "reports/testing").mkdir(mode=0o700)
+        self.snapshot.configure_paths(framework_root, connector_root, output)
+        return output
+
+    def test_snapshot_rejects_source_or_implicit_output_before_writing(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            framework_root = root / "framework"
+            connector_root = root / "connector"
+            framework_root.mkdir()
+            connector_root.mkdir()
+            for output in (None, framework_root, connector_root, Path("relative-output")):
+                with self.subTest(output=output), self.assertRaises(ValueError):
+                    self.snapshot.configure_paths(framework_root, connector_root, output)
+            self.assertEqual(list(framework_root.iterdir()), [])
+            self.assertEqual(list(connector_root.iterdir()), [])
+
     def setUp(self) -> None:
         self.snapshot = load_snapshot_module()
         self.metadata = {
@@ -125,7 +146,7 @@ class RuntimeSnapshotSonarTests(unittest.TestCase):
             outside.write_text("fixture: value\n", encoding="utf-8")
             escaped_link = connector_root / "escaped.yaml"
             escaped_link.symlink_to(outside)
-            self.snapshot.configure_paths(framework_root, connector_root, framework_root)
+            self.external_layout(root, framework_root, connector_root)
 
             for path in (str(outside), "../outside.yaml", "escaped.yaml"):
                 with self.subTest(path=path):
@@ -199,8 +220,8 @@ class RuntimeSnapshotSonarTests(unittest.TestCase):
             connector_root = root / "connector"
             framework_root.mkdir()
             connector_root.mkdir()
-            self.snapshot.configure_paths(framework_root, connector_root, framework_root)
-            expected = self.snapshot.build_safe_snapshot_path(framework_root)
+            output_root = self.external_layout(root, framework_root, connector_root)
+            expected = self.snapshot.build_safe_snapshot_path(output_root)
 
             with mock.patch.object(
                 self.snapshot,
@@ -220,7 +241,7 @@ class RuntimeSnapshotSonarTests(unittest.TestCase):
 
             outside = root / "outside.json"
             unexpected = self.snapshot.SnapshotLayout(
-                output_root=framework_root,
+                output_root=output_root,
                 report_root=expected.parent,
                 snapshot=outside,
             )
@@ -235,8 +256,8 @@ class RuntimeSnapshotSonarTests(unittest.TestCase):
             connector_root = root / "connector"
             framework_root.mkdir()
             connector_root.mkdir()
-            self.snapshot.configure_paths(framework_root, connector_root, framework_root)
-            expected = self.snapshot.build_safe_snapshot_path(framework_root)
+            output_root = self.external_layout(root, framework_root, connector_root)
+            expected = self.snapshot.build_safe_snapshot_path(output_root)
             expected.parent.mkdir(parents=True, exist_ok=True)
             outside = root / "outside.json"
             outside.write_text("unchanged\n", encoding="utf-8")

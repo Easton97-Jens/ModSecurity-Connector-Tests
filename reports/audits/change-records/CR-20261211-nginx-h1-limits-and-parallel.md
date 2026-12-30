@@ -36,7 +36,7 @@ The NGINX lifecycle runners, dispatch, catalog, schemas and evidence contracts n
 
 ## Commands and results
 
-The catalog check passed for 169 cases. The native development run passed all 13 cases on NGINX 1.31.8 and libModSecurity 3.0.14. The limit evidence reader accepted all seven originals and rejected 46 malformed or modified inputs.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 

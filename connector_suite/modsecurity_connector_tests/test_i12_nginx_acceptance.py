@@ -26,7 +26,9 @@ class NginxAcceptanceTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(dir=scratch)
         self.addCleanup(self.temp.cleanup)
         self.path = Path(self.temp.name)
-        self.rows = json.loads((source_path('ci/runtime/lifecycle/i12/nginx/evidence-20261015.json', root=ROOT)).read_text())["rows"]
+        self.rows = json.loads(source_path(
+            'config/testing/nginx-i12-acceptance-contracts.json', root=ROOT
+        ).read_text(encoding="utf-8"))["rows"]
         self.by_id = {row["run_scoped_case_id"]: row for row in self.rows}
         self.bindings = {}
 
@@ -463,12 +465,22 @@ class NginxAcceptanceTests(unittest.TestCase):
         self.assertEqual(row["lifecycle_outcome"], "PASS")
 
     def test_all_four_historical_qualified_failures_cannot_be_promoted_to_contract_pass(self):
-        historical = [row for row in self.rows if row["full_lifecycle_qualified"] and row["new_status"] == "FAIL"]
-        self.assertEqual({row["run_scoped_case_id"] for row in historical}, {
+        # Keep the existing selector while exercising synthetic failed packets.
+        # These fixed contracts do not encode a historical runtime verdict.
+        scenarios = (
             PREFIX + "body_size_nonzero_with_null_data", PREFIX + "engine_timeout_before_commit",
-            PREFIX + "engine_timeout_after_commit", PREFIX + "NEED-request-empty"})
-        for historical_row in historical:
-            case_id = historical_row["run_scoped_case_id"]
+            PREFIX + "engine_timeout_after_commit", PREFIX + "NEED-request-empty",
+        )
+        for case_id in scenarios:
+            self.assertIn(case_id, self.by_id)
+            self.assertIn(case_id, ACCEPTANCE.CATALOG.CONTRACTS)
+            selected = self.by_id[case_id]
+            contract = ACCEPTANCE.CATALOG.CONTRACTS[case_id]
+            self.assertEqual(selected["selected_requirement"]["run_scoped_case_id"], case_id)
+            self.assertEqual(selected["selected_requirement_sha256"],
+                             contract["selected_requirement_sha256"])
+            self.assertEqual(ACCEPTANCE.canonical_digest(selected["selected_requirement"]),
+                             contract["public_requirement_sha256"])
             with self.subTest(case_id=case_id):
                 record = self.record(case_id.removeprefix(PREFIX))
                 self.packet_outcome(record, "FAIL")

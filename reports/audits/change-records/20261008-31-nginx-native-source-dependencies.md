@@ -37,7 +37,7 @@ Add the traced Framework projector, fact contract, authority, framing/sequence/P
 
 ## Commands and results
 
-Initial dependency control:42 subtests RED (exit1), retained in external `root-native-dependency-red.log`. After expansion,61 reader/projector/contract/Canonical controls GREEN (exit0,9.274s), `root-native-dependency-green-r2.log`. One earlier invocation named a nonexistent optional test module: exit1,45 actual tests passed; recorded as a command error, not a Source pass. Final standalone source control and documentation/whitespace checks are rerun before commit.
+Initial dependency control:42 subtests RED (exit1), retained in external `root-native-dependency-red.log`. After expansion,61 reader/projector/contract/Canonical controls GREEN (exit0), `root-native-dependency-green-r2.log`. One earlier invocation named a nonexistent optional test module: exit1,45 actual tests passed; recorded as a command error, not a Source pass. Final standalone source control and documentation/whitespace checks are rerun before commit.
 
 ## Security impact
 

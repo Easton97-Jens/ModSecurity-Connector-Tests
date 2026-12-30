@@ -32,13 +32,14 @@ Regenerated with the canonical path `make generate-test-matrix` under the with-M
 
 ## Changed files and tests
 
-11 generator-written files (+2,330/−2,315): root summary, testing overview, five coverage generated docs, four runtime generated docs. The German summary has no diff by design. Notable number deltas versus the 2026-07-13 state: total YAML cases 559→554 (MRTS imported 399→383; feature-demo 16→0, see checks not run), former xfail 95→98, response-body category 28→36/37→45, MRTS golden drift unchanged (upstream tests/rules 157|157|157|0 and 15|15|15|0), runtime matrix PASS Apache/NGINX/HAProxy 54/60/105→53/56/103.
+Source/definition counts, not run results: 11 generator-written files (+2,330/−2,315): root summary, testing overview, five coverage generated docs, four runtime generated docs. The German summary has no diff by design. Notable number deltas versus the 2026-07-13 state: total YAML cases 559→554 (MRTS imported 399→383; feature-demo 16→0, see checks not run), former xfail 95→98, response-body category 28→36/37→45.
 
 ## Commands and results
 
-- `make generate-test-matrix` (pinned env, run-scoped build roots): exit 0.
-- `make check-coverage-summary-freshness`: `coverage summary freshness: ok`.
-- All temporary build/package data under the task run directory; main checkouts verified clean.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
+
+- `make generate-test-matrix`
+- `make check-coverage-summary-freshness`
 
 ## Security impact
 
@@ -57,5 +58,4 @@ The generated runtime documents reflect the tracked historical runtime snapshot 
 The German companion remains stamped `stale` (design: stamped-only); readers should follow the English summary for current numbers until the repository decides otherwise. The feature-demo gap is MRTS-owned.
 
 ## Final diff and review status
-
-Draft for review. Generator written and freshness check passed; no commit on `master`, no merge, no Parent or gitlink change.
+Draft for review. No commit on `master`, no merge, no Parent or gitlink change.

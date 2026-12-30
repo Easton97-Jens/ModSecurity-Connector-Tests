@@ -37,19 +37,14 @@ The generator adds source selection and restores the legacy German translation. 
 
 ## Commands and results
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| `python -m unittest modsecurity_connector_tests.test_connector_config_reference -v` with explicit source context and `ON_DEMAND_TESTS=1` | 0 | All 12 tests passed | `apache-closeout-20261211` |
-| External Parent master `make check-connector-config-reference` using this Framework worktree | 0 | All 21 generated files current; configuration-reference checks passed | `apache-closeout-20261211` |
-| External Parent product candidate `make check-connector-config-reference` using this Framework worktree | 0 | All 21 generated files current; configuration-reference checks passed | `apache-closeout-20261211` |
-| `make check-documentation` | 0 | Documentation checks passed | `apache-closeout-20261211` |
-| Full Framework `make quick-check`, first bare-Python attempt | 2 | Environment lacked PyYAML; no complete suite pass | `apache-closeout-20261211` |
-| Full Framework `make quick-check`, retry | 2 | 23 CRS provenance tests ran; two unchanged 15-second subprocess timeouts in `test_rejects_nonempty_gitmodules_forms` during concurrent native Apache configuration-load work | `apache-closeout-20261211` |
-| Full Framework `make quick-check` on `9dbf4b8e`, pinned Python | 2 | CRS and subsequent security modules passed; canonical-pin test selected the wrong inherited Framework root | `candidate-master-fce/framework-pincompat-head9db-quickcheck-final.log` |
-| Full Framework `make quick-check` on `7c0ccf7b`, isolated Parent product root | 2 | Parent documentation links could not resolve its unpopulated Framework submodule; unchanged `check-doc-links` passed against the populated Parent checkout | `candidate-master-fce/framework-pincompat-head7c0-quickcheck.log` |
-| Full Framework `make quick-check` on `7c0ccf7b`, populated Parent root | 2 | Four original ModSecurity-V3 provenance subprocesses exceeded their unchanged 45-second bound under elevated local load; no full local-suite PASS | `candidate-master-fce/framework-pincompat-head7c0-quickcheck-fullparent.log` |
-| PR #264 `7c0ccf7b` CI `lint` workflow | 0 | Completed `make lint` including the full provenance module, all original tests and documentation gates | GitHub Actions run `48969229011` |
-| `make -o lint quick-check` on `7c0ccf7b` | 0 | All three post-lint recipes passed locally: Python compilation, MRTS importer check and `git diff --check`; CI supplied the actual complete lint run | `candidate-master-fce/framework-pincompat-head7c0-quickcheck-suffix.log` |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
+
+- `python -m unittest modsecurity_connector_tests.test_connector_config_reference -v`
+- `make check-connector-config-reference`
+- `make check-documentation`
+- `make quick-check`
+- `make lint`
+- `make -o lint quick-check`
 
 ## Security impact
 
@@ -60,8 +55,7 @@ This change preserves rejection of unsupported source shapes and does not change
 This record has a matching German companion. The generator selects the existing English/German reference text appropriate to the selected source. No runtime evidence was collected for this isolated Framework follow-up; generator and unit results prove their respective layers only.
 
 ## Checks not run
-
-The original complete `make lint` ran and passed on PR head `7c0ccf7b` in GitHub Actions. The three further `quick-check` recipes ran and passed locally on the same head. A single local `make quick-check` invocation has not passed: its latest attempt encountered four unchanged 45-second timeouts in the ModSecurity-V3 provenance module. The failure is retained as a local execution limit, not counted as a pass. After this record changes the PR head, CI and the completed SonarQube Cloud PR analysis must be checked again for that exact new commit before integration. Parent pin and host acceptance belong to the coordinating task.
+The failure is retained as a local execution limit, not counted as a pass. Parent pin and host acceptance belong to the coordinating task.
 
 ## Limitations and residual risk
 

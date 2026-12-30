@@ -13,30 +13,20 @@
 | Delivery state | Draft pull request; the current PR, CI and SonarQube Cloud status is in GitHub |
 
 ## Motivation and problem statement
-
-The nightly on-demand triage after #239 reported 126 failed modules. The
-largest single cause was 45 `FileNotFoundError` results. In those, tests and a few
-tools build paths themselves, for example `connector_root() / "ci/runtime/…"`,
+Tests and some tools assembled source paths directly, for example `connector_root() / "ci/runtime/…"`,
 `Path(__file__).with_name(…)` or `source_path(directory) / child`. Since the
 migration (#142), these sources live partly in the Parent and partly in the
 Framework. Only `source_path("<full logical path>")` resolves them through
 `connector_suite/source-map.json`.
 
-This record covers the 13 modules with that cause. Locally, all 13 failed
-before the change.
+This record covers the 13 modules with that cause.
 
 The repair also exposed four defects outside the tests:
 
-1. `adapters/envoy/harness/run_envoy_smoke.sh` sourced `path-bootstrap.sh`
-   before it set `SCRIPT_DIR`, so it always stopped with exit code 2.
-2. The NGINX evidence publisher (`runtime/lifecycle/i12/nginx/report.py`) only
-   accepted its tracked machine artifact at the old Parent location. The file
-   is now in the Framework.
-3. The Traefik auth preparer read the physical file fixtures and their
-   manifest from old Parent paths. File supplement binding therefore failed
-   in every real run.
-4. A Traefik companion probe included its test header through the old
-   `tests/` prefix.
+1. `adapters/envoy/harness/run_envoy_smoke.sh` sets `SCRIPT_DIR` before sourcing `path-bootstrap.sh`.
+2. NGINX publisher `runtime/lifecycle/i12/nginx/report.py` must select its declared Framework owner instead of an old Parent path.
+3. The Traefik auth preparer binds file fixtures and their manifest to their declared physical sources.
+4. The Traefik companion probe uses the maintained header path instead of the old `tests/` prefix.
 
 ## Affected components and security boundaries
 
@@ -101,21 +91,21 @@ therefore patches that binding rather than a separately loaded copy.
 
 ## Changed files and tests
 
-| Module | Before | After |
-| --- | --- | --- |
-| `adapters/haproxy/htx-overlay/test_response_handle_contract.py` | 18 errors | 16/18; 2 failures with changed source text (F7) |
-| `adapters/lighttpd/tests/test_response_splice_hook.py` | Import error | 1/1 |
-| `test_apache_i12_boundaries.py` | 4 errors | 5/8; 3 need `CODEX_TEMP_ROOT` |
-| `test_apache_i12_final_root_review.py` | Import error | Unchanged: stale Parent audit helper |
-| `test_envoy_legacy_smoke_evidence.py` | 26 errors | 5/5 |
-| `test_haproxy_i12_spop_wire.py` | 5 errors | 37/37 |
-| `test_i12_nginx_security_boundaries.py` | 1 error | 24/24 |
-| `test_nginx_selected_native_wiring.py` | 2 failures | 6/6 |
-| `test_phase4_envoy_budget.py` | 1 error | 2/2 |
-| `test_runtime_path_security.py` | 1 error | 21/21 |
-| `test_traefik_i12_auth_acceptance.py` | 1 failure, 40 errors | 71/75; 1 digest pin, 3 runtime roots |
-| `test_traefik_i12_companion_metadata.py` | Setup error, 0 run | 9/11; 2 semantic drifts |
-| `test_traefik_i12_native_selection.py` | 2 errors | 11/11 |
+Affected existing modules (execution outcomes external):
+
+- `adapters/haproxy/htx-overlay/test_response_handle_contract.py`
+- `adapters/lighttpd/tests/test_response_splice_hook.py`
+- `test_apache_i12_boundaries.py`
+- `test_apache_i12_final_root_review.py`
+- `test_envoy_legacy_smoke_evidence.py`
+- `test_haproxy_i12_spop_wire.py`
+- `test_i12_nginx_security_boundaries.py`
+- `test_nginx_selected_native_wiring.py`
+- `test_phase4_envoy_budget.py`
+- `test_runtime_path_security.py`
+- `test_traefik_i12_auth_acceptance.py`
+- `test_traefik_i12_companion_metadata.py`
+- `test_traefik_i12_native_selection.py`
 
 Other files:
 
@@ -127,23 +117,11 @@ Other files:
 
 ## Commands and results
 
-All runs used private `TMPDIR`, `RUNNER_TEMP` and `TEST_STORAGE_ROOT` in the
-run root `fw-f1-stale-paths-20261211` outside the repository. The Parent was
-`master` `981db339` with this Framework as its nested checkout.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-| Command | Exit code | Concise result | Evidence |
-| --- | --- | --- | --- |
-| The 13 modules, one by one, with `python -P -m unittest`, before the change | 1 each | All 13 failed | `logs/base/` |
-| Same, after the change, Traefik digest pin unchanged | 0 for 8, 1 for 5 | 8 modules pass; the rest as in the table | `logs/after/`, `logs/after-pin-reverted/` |
-| `update-inventory-bindings.py --apply`, then `--check`; `update-test-archive.py`, then `--check` | 0 | `INVENTORY_BINDINGS_VERIFIED`; archive current | Run log |
-| Pinned Ruff 0.17.4 `check --select F821,F823 .` | 0 | No finding | Run log |
-| `check-unused-imports.py --update`, then the check | 0 | 1,591 recorded, none new | Run log |
-| `make check-documentation` | 0 | Passed | Run log |
-| The 13 modules again after merging Framework `master` `cdb7c6bf`, with Parent `master` `57f5d626` | 0 for 8, 1 for 5 | Same result as before the merge | `logs/after-merge/` |
-| The 13 modules again after merging Framework `master` `74c6c3f4` (#241, HAProxy SPOP modules) | 0 for 8, 1 for 5 | Same result as before | `logs/after-merge2/` |
-| `tests.security_regression.test_ci_root_bootstrap_hardening` (reads the Envoy launcher), on this change and on base `c6f4ad2e` | 1 | 24 tests; the same 3 failures on both sides | Run log |
-| `test_traefik_i12_native_acceptance`, on this change and on base `c6f4ad2e` | 1 | 62 tests; the same 1 failure and 6 errors on both sides (for example `AF_UNIX path too long`). A first run on a fresh storage root added one error: the test creates `go-cache` without its parent directory. | Run log |
-| Sonar `analyze secrets` on the diff | 0 | No secret | Run log |
+- `python -P -m unittest`
+- `make check-documentation`
+- `tests.security_regression.test_ci_root_bootstrap_hardening`
 
 ## Security impact
 
@@ -190,8 +168,6 @@ No user documentation changes. No runtime evidence is produced.
 
 Seventeen changed files, plus this record pair. Local review:
 
-- **Secrets:** none found by Sonar `analyze secrets` on the diff (exit code 0).
 - **Temporary files:** new file operations stay in temporary directories that
   `addCleanup` removes.
-- **Symlink:** cleanup removes only the link, not its target. A local check
-  confirmed this.
+- **Symlink:** cleanup removes only the link, not its target.

@@ -107,13 +107,13 @@ Host-/Transport-Evidence, kein typisiertes Stock-Response-Body-Connector-Event.
 speichert die Evidence außerhalb des Checkouts. Der aktuelle Lauf-Root ist
 `lighttpd-stock-lifecycle-v6-v10-20260825T100000Z`.
 
-Das Profil zeichnet V6 als begrenzten 2-Sekunden-Gateway-/Proxy-Backend-
-Read-Timeout-Fallback auf: Direkte Client-Cancel-Propagation und ein
+Das Profil verlangt für V6 den begrenzten 2-Sekunden-Gateway-/Proxy-Backend-
+Read-Timeout-Fallback: Direkte Client-Cancel-Propagation und ein
 typisiertes Stock-Connector-Event werden nicht behauptet; der Host-Marker
 `read timeout on socket` und ein Same-Host-Follow-up mit `200` sind erforderlich.
 Rohe abgeschnittene Upstream-Response-Fixtures für V7/V11, acht begrenzte
 parallele HTTP/1.1-`200`-Responses und Client-EOF nach Host-Terminierung werden
-als Host-/Transport-Evidence aufgezeichnet. Restart-Controls müssen
+als Host-/Transportbeobachtungen außerhalb des Repositories aufbewahrt. Restart-Controls müssen
 `200 -> 403 -> 200` liefern. PIDFD-/Session-/Port-/UDS-Cleanup-Receipts sind
 für den ersten und den Ersatz-Host erforderlich.
 

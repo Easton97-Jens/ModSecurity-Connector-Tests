@@ -12,8 +12,7 @@
 | Issue oder Pull Request | Lighttpd-H1-Abnahme; separater Framework-PR |
 
 ## Motivation und Problemstellung
-
-Die Offline-Strict-Helper-Suite verlor gelegentlich den Response-Tail. Im fünften Lauf mit frischem Interpreter erhielt der Client nur den Prefix. Der Test gab dem Backend-Fixture zwei Sekunden für Bereitschaft, atomare Dateiveröffentlichungen, Bestätigung, Tail und Folgeanfrage. Seine Body-Assertion verdeckte den Fehler des Backend-Threads. Der frühere Erfolg in 20 Läufen reichte damit nicht mehr als Stabilitätsbeleg.
+Die Offline-Strict-Helper-Suite verlor gelegentlich den Response-Tail. Der Test gab dem Backend-Fixture zwei Sekunden für Bereitschaft, atomare Dateiveröffentlichungen, Bestätigung, Tail und Folgeanfrage. Seine Body-Assertion verdeckte den Fehler des Backend-Threads. Der frühere Erfolg in 20 Läufen reichte damit nicht mehr als Stabilitätsbeleg.
 
 ## Betroffene Komponenten und Sicherheitsgrenzen
 
@@ -48,17 +47,12 @@ Der Kommentar des Smoke-Einstiegs behauptet nicht mehr, P4 sei unavailable: Das 
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Belegpfad |
-| --- | --- | --- | --- |
-| Wiederholungsschleife mit Ziel von zwanzig frischen Läufen von `unittest -q adapters.lighttpd.harness.test_patched_strict_probe` mit altem Test | 1 | Nach Fehler in Lauf 5 beendet: Prefix gesehen, Tail fehlte; vier frühere Läufe bestanden | `lighttpd-h1-20261211/tests/strict-helper-master-b83/strict-20-runs.log` |
-| Gezielter Barrieretest nach letzter Änderung | 0 | 1/1 bestanden | `lighttpd-h1-20261211/tests/strict-helper-fix-final/targeted.log` |
-| Zwanzig frische vollständige Helper-Suiten nach letzter Änderung | 0 | 200/200 bestanden, null Fehler und Skips | `lighttpd-h1-20261211/tests/strict-helper-fix-final/suite-1.log` bis `suite-20.log` |
-| Zwanzig frische vollständige Helper-Suiten nach Merge von Framework `bb471a78` | 0 | 200/200 bestanden, null Fehler, Skips und Warnungen auf PR-Head `b7e98ec1` | `lighttpd-h1-20261211/tests/strict-helper-postmerge/suite-1.log` bis `suite-20.log` |
-| `update-inventory-bindings.py --check` und `update-test-archive.py --check` nach Regeneration | 0 | Smoke-Quelldigest-Bindung aktualisiert; Inventar und Spezialistenarchiv entsprechen den aktuellen Quellen | lokale Generatorprüfungen |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
+
+- `unittest -q adapters.lighttpd.harness.test_patched_strict_probe`
 
 ## Sicherheitsauswirkung
-
-Es gab keinen produktiven Sicherheitsfix und keinen Validierungsbypass. Der Test beobachtet nun die Pausegrenze, bevor er den zurückgehaltenen Tail behauptet. Der frühere Fehler bleibt ein ausdrücklicher Diagnosebeleg und kein Host-Abnahmeergebnis.
+Es gab keinen produktiven Sicherheitsfix und keinen Validierungsbypass. Diagnosebeobachtungen werden extern geführt und sind keine Hostabnahme.
 
 ## Dokumentation und Runtime-Evidenz
 

@@ -13,7 +13,9 @@
 
 ## Motivation und Problemstellung
 
-Die gehostete Analyse von PR #222 auf fa4fce12 meldete 25 neue Befunde, darunter zwei Schwachstellen, und null neue Security-Hotspots. Die gehostete Inventarprüfung fand außerdem 13 veraltete Quelldigests. Ein späterer echter klassischer MRC1-H1-Lauf erreichte acht P1–P4-Clientbeobachtungen mit erwarteten HTTP-Statuswerten, sein Source-Ergebnis scheiterte jedoch: Der Sentinel-Auditdigest wurde erfasst, während Audit-Schreiber noch anhängen konnten; Readiness-/Folgeclients konnten vor dem nativen Transaktionsabschluss schließen. Diese Beobachtungen belegten keine kanonische Abnahme.
+Inventar-Quelldigests müssen den deklarierten Quellen entsprechen. Readiness- und
+Folgeclients dürfen erst nach dem nativen Transaktionsabschluss schließen.
+Diese Quellverträge ersetzen keine kanonische Abnahme.
 
 ## Betroffene Komponenten und Sicherheitsgrenzen
 
@@ -37,9 +39,7 @@ Die integrierte Folge lautet f3137637 (sichere gestagte Hostversion), 3a54ffa3 (
 
 ## Befehle und Ergebnisse
 
-RTK-umhüllte fokussierte Framework-Unittestläufe meldeten: 127 Traefik-Tests bestanden; 58 primäre und 104 sekundäre Vertragstests bestanden bei drei Kontext-Skips; 36 MRC1-Lifecycle-/Sentineltests bestanden; sieben Timeoutvokabulartests bestanden. Die gezielte geschlossene Katalogprüfung bestand nach der Korrektur von 168 auf 169. Unabhängige Prüfung reproduzierte die Duplicate-Include-Regression mit 62 Lesezugriffen und bestätigte den Fix mit drei eindeutigen Lesezugriffen. Die tatsächliche vorbereitete H2-CRS-Identität behielt 32 Dateien und denselben Closuredigest. Fünf echte MRC1-Timeout-Events validieren unter Erhalt von `engine_timeout`/`error`. Kompilierung, Shell-/JSON-Syntax und Diffprüfungen der begrenzten Änderungen bestanden. Genaue Verfahren liegen extern in den Validierungsplänen unter `t07-resume-20261202`; die Zahlen beschreiben jeweilige fokussierte Läufe, keine gemeinsame Gesamtsuite.
-
-Die finale gemeinsame fokussierte Integrationssuite auf Framework `23ff4cfc9ed124fefda80bc98ccf52cfcaa0c4f9` meldete 320 Tests, 316 bestanden und vier erwartete Kontext-Skips, Exit 0. Native Inventar-/Archivprüfung `--check`, Dokumentation (390 EN/DE-Paare, 2330 Pfade), Change Records und Diffchecks bestanden auf dieser Revision. Verfahren und Logs liegen extern unter `t07-resume-20261202/pr-final-validation/`.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 
@@ -47,9 +47,13 @@ Die beiden Evidenz-Lesesinks verweigern Traversal, Symlinks und nicht reguläre 
 
 ## Dokumentation und Runtime-Evidenz
 
-Frische direkte Hostwiederholungen auf exakt Parent `5f7af932df89d434904c1c812d1901a165b9db01` / Framework `23ff4cfc9ed124fefda80bc98ccf52cfcaa0c4f9` bestanden Native-TLS-H2 in elf Aufrufen/22 Fällen (Off 2/Safe 8/Strict 2, sieben Response-Policy-Kontrollen, CRS 3) und MSC2/Traefik-forwardAuth-Composite-TLS-H2 in acht Fällen mit frischem 182-Quellbuild und geprüfter Engine-Verknüpfung. Preflights, Quell-/Artefakthashes und unabhängiger Cleanup bestanden. Strict maß TLS1.3/h2-Zielstream 3 mit 33 Bytes und anschließend `RST_STREAM(2)`; gesunder Peer 1/Folgestream 5 beendeten je 10-Byte-Entities mit `END_STREAM` auf derselben Verbindung. Belege extern unter `t07-resume-20261202/`: `h2-batch-final-head/summary.json`, `h2-batch-final-head/independent-cleanup.json`, `msc2-final-head/verified-summary.json` und `msc2-final-head/build-receipt.json`. Diese Ergebnisse behalten dieses exakte Quellpaar.
+Strict-Transportnachweise müssen Zielstream-Ende, unabhängigen Peer-/Folgestream, Entity-Completeness und die jeweilige Quellpaarbindung getrennt erhalten. Tatsächliche Stream-IDs, empfangene Bytezahlen, Reset-Beobachtungen und Cleanupresultate werden ausschließlich in externen Laufartefakten geführt. Diese Dokumentation behauptet keine aktuelle Hostqualifikation.
 
-Native-H1-Lauf h auf diesem Paar erreichte kanonisches PASS mit sieben echten Requestfällen und vier abgeleiteten Ergebniskriterien; sein separater Hostruntime-Record blieb BLOCKED mit `missing_evidence_object`. Das ist keine vollständige Hostruntime-Attestierung. Klassisches MRC1-h erreichte acht echte Diagnoseproben und Source-PASS für alle sechs ausgewählten Fälle, sein kanonischer Finalizer blieb jedoch FAIL, weil kein Echt-Host-First-Byte-Artefakt vorlag; der generische synthetische Fallback durfte den Hostclaim korrekt nicht promovieren. H1-CRS-c scheiterte vor Hostausführung am Regelwrapper außerhalb vorbereiteter Roots, trotz bestandenem 32-Dateien-CRS-Abschluss und Präambelvorbereitung. Die engen Folgefixes stehen in [Record 15](20261202-15-traefik-host-artifact-boundaries.de.md); ihre frischen Wiederholungen stehen aus.
+Kanonische Fallabnahme und vollständige Hostruntime-Attestierung sind getrennt.
+Ein fehlendes Hostruntime-Evidenzobjekt bleibt unzulässig; ein generischer
+synthetischer Fallback darf keinen Echt-Host-First-Byte-Claim promovieren.
+MRC1-H1- und H1-CRS-Abnahme benötigen eigene Originalartefakte und Validatoren.
+Die engen Folgeänderungen am Quelltext stehen in [Record 15](20261202-15-traefik-host-artifact-boundaries.de.md).
 
 Nativer Cleanup belegt Backend-Abschluss; direkter Empfang eines terminalen RELEASE-/FINISH-ACK durch den Observer ist nicht unabhängig aufgezeichnet. Das ausgewählte forwardAuth-H2-Profil ist MSC2 Composite; dessen Evidenz belegt keine klassische MRC1-H2-Unterstützung.
 
@@ -59,7 +63,7 @@ Frische Hostwiederholungen nach den Folgefixes, vollständige Hostruntime-Attest
 
 ## Einschränkungen und Restrisiko
 
-Bestandene fokussierte Tests oder einzelne HTTP-Beobachtungen belegen weder vollständige Matrixabdeckung noch H1-CRS-Attestierung, direkten terminalen ACK-Nachweis oder Produktionsreife. Native-h-Kanonik-PASS und sein separater BLOCKED-Hostruntime-Record beschreiben unterschiedliche Evidenzschichten. Nachfolgende MRC1-H1- und CRS-Wiederholungen müssen ihr exaktes integriertes Quellpaar verwenden und ehrliche Fehler-/Cleanup-Evidenz bewahren.
+Bestandene fokussierte Tests oder einzelne HTTP-Beobachtungen belegen weder vollständige Matrixabdeckung noch H1-CRS-Attestierung, direkten terminalen ACK-Nachweis oder Produktionsreife. Kanonische Fallabnahme und vollständige Hostruntime-Attestierung bleiben unterschiedliche Evidenzschichten. Nachfolgende MRC1-H1- und CRS-Wiederholungen müssen ihr exaktes integriertes Quellpaar verwenden und ehrliche Fehler-/Cleanup-Evidenz bewahren.
 
 ## Finaler Diff- und Review-Status
 

@@ -869,7 +869,7 @@ def load_reports(root: Path) -> dict[str, dict[str, Any]]:
 
 
 def build_analysis(connector_root: Path) -> dict[str, Any]:
-    report_dir = connector_root / REPORT_DIR
+    report_dir = runtime_report_path(connector_root, REPORT_DIR)
     reports = load_reports(report_dir)
     entries = reports["connector_work_queue"].get("entries", [])
     entries = [entry for entry in entries if isinstance(entry, dict)]
@@ -1214,16 +1214,22 @@ def update_full_run_evidence(report_dir: Path, connector_root: Path) -> None:
         write_text_file(md_path, generated_markdown_text(text, metadata))
 
 
+from modsecurity_connector_ci.lib.generated_report_utils import runtime_report_path
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint,    resolve_output_dir
+
+
+@runtime_report_entrypoint
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--output-root", default=None, help="existing private external runtime report root; otherwise EVIDENCE_ROOT")
     parser.add_argument("--connector-root", default=".")
     parser.add_argument("--output-dir", default=None)
     args = parser.parse_args()
 
     connector_root = Path(args.connector_root).resolve()
-    output_dir = resolve_output_dir(connector_root, args.output_dir, REPORT_DIR)
-    add_safe_roots(connector_root, connector_root / REPORT_DIR)
-    add_report_roots(connector_root / REPORT_DIR)
+    output_dir = resolve_output_dir(connector_root, args.output_dir, REPORT_DIR, runtime=True)
+    add_safe_roots(connector_root, runtime_report_path(connector_root, REPORT_DIR))
+    add_report_roots(runtime_report_path(connector_root, REPORT_DIR))
     output_dir.mkdir(parents=True, exist_ok=True)
     analysis = build_analysis(connector_root)
     plan = {

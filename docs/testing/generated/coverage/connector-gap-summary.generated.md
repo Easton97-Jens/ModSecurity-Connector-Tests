@@ -1,15 +1,17 @@
 > Generated file - do not edit manually.
 >
-> Generated at: `2026-12-14T11:00:26Z`
-> Verified run id: `148f300c359b`
-> Data source policy: `verified-inputs-only`
+> Generated at: `2026-12-28T13:57:26Z`
+> Source scope: `case-definitions`
+> Data source policy: `source-definitions-only`
 > Generator: `framework:ci/reporting/generate-case-matrix.py`
 > Make target: `generate-test-matrix`
-> Owner: `runtime`
+> Owner: `source`
 > Severity: `informational`
-> Connector SHA: `148f300c359b4de2200983257bbd879a965b1703`
-> Framework SHA: `148f300c359b4de2200983257bbd879a965b1703`
+> Connector SHA: `bf51a9313282fcaf8c14ac84224a9f5e476c7178`
+> Framework SHA: `6b0c4799a9e879434b6ecedcdfcd2a7a2b9688e9`
 > Input status: `complete`
+
+> Source definitions and declared metadata; no recorded runtime measurements.
 
 # Generated Connector Gap Summary
 
@@ -57,35 +59,33 @@
 | phase_skip_rejected | `tests/cases/security-data-flow/phase-order/phase_skip_rejected.yaml` | connector-gap | active | connector-gap | - | unknown | - |
 | transaction_id_control_char_rejected | `tests/cases/security-data-flow/transaction-id/transaction_id_control_char_rejected.yaml` | connector-gap | active | connector-gap | - | unknown | - |
 | transaction_id_too_long_rejected | `tests/cases/security-data-flow/transaction-id/transaction_id_too_long_rejected.yaml` | connector-gap | active | connector-gap | - | unknown | - |
-| tests/cases/connector-specific/nginx/nginx_redirect_phase1_302.yaml | `framework:connector_suite/config/testing/import-status.json` | connector_specific | - | - | unknown | NGINX redirect behavior is not yet proven against Apache. |
-| tests/cases/connector-specific/nginx/nginx_tx_scoring_absolute_block.yaml | `framework:connector_suite/config/testing/import-status.json` | connector_specific | - | - | unknown | NGINX TX scoring import is not yet proven against Apache. |
-| tests/cases/connector-specific/nginx/nginx_tx_scoring_iterative_block.yaml | `framework:connector_suite/config/testing/import-status.json` | connector_specific | - | - | unknown | NGINX TX scoring import is not yet proven against Apache. |
-| tests/cases/connector-specific/nginx/nginx_phase4_content_type_out_of_scope.yaml | `framework:connector_suite/config/testing/import-status.json` | connector_specific | - | - | unknown | NGINX-specific phase-4 log-only probe observed PASS in the latest local NGINX source-built smoke after the harness permission fix; this is connector-specific runtime evidence and not RESPONSE_BODY promotion. |
-| tests/cases/connector-specific/nginx/nginx_phase4_minimal_log_only.yaml | `framework:connector_suite/config/testing/import-status.json` | connector_specific | - | - | unknown | NGINX-specific phase-4 minimal log-only probe observed PASS in the latest local NGINX source-built smoke after the harness permission fix; this is connector-specific runtime evidence and not RESPONSE_BODY promotion. |
-| tests/cases/connector-specific/nginx/nginx_phase4_safe_log_only.yaml | `framework:connector_suite/config/testing/import-status.json` | connector_specific | - | - | unknown | NGINX-specific phase-4 safe log-only probe observed PASS in the latest local NGINX source-built smoke after the harness permission fix; this is connector-specific runtime evidence and not RESPONSE_BODY promotion. |
-| ModSecurity-apache/tests/regression/rule/10-xml.t | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | ModSecurity-apache/tests/regression/rule/10-xml.t | XML parser cases require explicit fixture/schema support before active import. |
-| ModSecurity-apache/tests/regression/misc/00-multipart-parser.t | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | ModSecurity-apache/tests/regression/misc/00-multipart-parser.t | Multipart parser error and file collection branches exceed the current minimal multipart smoke. |
-| ModSecurity-nginx/tests/nginx-tests-cvt.pl | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | ModSecurity-nginx/tests/nginx-tests-cvt.pl | Converter tooling is build-runtime support, not a portable rule case. |
-| ModSecurity_V2/tests/tfn/urlDecode.t | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | ModSecurity_V2/tests/tfn/urlDecode.t | Full-byte, NUL, and invalid-encoding urlDecode branches are mapped only; active smoke imports only source-confirmed text-safe Test+Case -> Test Case. |
-| ModSecurity_V2/tests/tfn/htmlEntityDecode.t | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | ModSecurity_V2/tests/tfn/htmlEntityDecode.t | NUL, nbsp, non-ASCII, and invalid entity branches are mapped only; active smoke imports only the text-safe &lt;&gt; -> <> fragment. |
-| ModSecurity_V2/tests/op/pm.t | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | ModSecurity_V2/tests/op/pm.t | Long phrase-list and no-match branches are mapped only; active smoke imports the source-confirmed param abc/input abcdefghi match. |
-| ModSecurity_V2/tests/op/containsWord.t | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | ModSecurity_V2/tests/op/containsWord.t | Negative word-boundary branches are mapped only; active smoke imports the source-confirmed param abc/input abc def ghi match. |
-| ModSecurity-nginx PR #377 tests/modsecurity-phase4-invalid-config.t | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | ModSecurity-nginx PR #377 tests/modsecurity-phase4-invalid-config.t | Invalid config tests require config-test expected-failure assertions rather than HTTP smokes. |
-| ModSecurity-nginx PR #377 tests/modsecurity-phase4-regression.t | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | ModSecurity-nginx PR #377 tests/modsecurity-phase4-regression.t | Large-response phase-4 regression needs dedicated large fixture/log-leak coverage before active import. |
-| ModSecurity-nginx PR #377 tests/modsecurity-response-body.t | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | ModSecurity-nginx PR #377 tests/modsecurity-response-body.t | Response-body blocking remains non-promoted/mapped-only and is not promoted without stable real HTTP blocking semantics. |
-| ModSecurity-nginx/tests/modsecurity-request-body-h2.t | `framework:connector_suite/config/testing/import-status.json` | blocked | - | - | ModSecurity-nginx/tests/modsecurity-request-body-h2.t | HTTP/2 is outside the current HTTP/1.1 smoke harness. |
-| ModSecurity-nginx/tests/modsecurity-h2.t | `framework:connector_suite/config/testing/import-status.json` | blocked | - | - | ModSecurity-nginx/tests/modsecurity-h2.t | HTTP/2 is outside the current HTTP/1.1 smoke harness. |
+| tests/cases/connector-specific/nginx/nginx_redirect_phase1_302.yaml | `framework:connector_suite/config/testing/import-status.json` | connector_specific | - | - | - | unknown | NGINX redirect behavior is not yet proven against Apache. |
+| tests/cases/connector-specific/nginx/nginx_tx_scoring_absolute_block.yaml | `framework:connector_suite/config/testing/import-status.json` | connector_specific | - | - | - | unknown | NGINX TX scoring import is not yet proven against Apache. |
+| tests/cases/connector-specific/nginx/nginx_tx_scoring_iterative_block.yaml | `framework:connector_suite/config/testing/import-status.json` | connector_specific | - | - | - | unknown | NGINX TX scoring import is not yet proven against Apache. |
+| tests/cases/connector-specific/nginx/nginx_phase4_content_type_out_of_scope.yaml | `framework:connector_suite/config/testing/import-status.json` | connector_specific | - | - | - | unknown | NGINX-specific phase-4 log-only probe. Connector-specific case definition; RESPONSE_BODY remains non-promoted and run results belong in external artifacts. |
+| tests/cases/connector-specific/nginx/nginx_phase4_minimal_log_only.yaml | `framework:connector_suite/config/testing/import-status.json` | connector_specific | - | - | - | unknown | NGINX-specific phase-4 minimal log-only probe. Connector-specific case definition; RESPONSE_BODY remains non-promoted and run results belong in external artifacts. |
+| tests/cases/connector-specific/nginx/nginx_phase4_safe_log_only.yaml | `framework:connector_suite/config/testing/import-status.json` | connector_specific | - | - | - | unknown | NGINX-specific phase-4 safe log-only probe. Connector-specific case definition; RESPONSE_BODY remains non-promoted and run results belong in external artifacts. |
+| ModSecurity-apache/tests/regression/rule/10-xml.t | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | - | ModSecurity-apache/tests/regression/rule/10-xml.t | XML parser cases require explicit fixture/schema support before active import. |
+| ModSecurity-apache/tests/regression/misc/00-multipart-parser.t | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | - | ModSecurity-apache/tests/regression/misc/00-multipart-parser.t | Multipart parser error and file collection branches exceed the current minimal multipart smoke. |
+| ModSecurity-nginx/tests/nginx-tests-cvt.pl | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | - | ModSecurity-nginx/tests/nginx-tests-cvt.pl | Converter tooling is build-runtime support, not a portable rule case. |
+| ModSecurity_V2/tests/tfn/urlDecode.t | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | - | ModSecurity_V2/tests/tfn/urlDecode.t | Full-byte, NUL, and invalid-encoding urlDecode branches are mapped only; active smoke imports only source-confirmed text-safe Test+Case -> Test Case. |
+| ModSecurity_V2/tests/tfn/htmlEntityDecode.t | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | - | ModSecurity_V2/tests/tfn/htmlEntityDecode.t | NUL, nbsp, non-ASCII, and invalid entity branches are mapped only; active smoke imports only the text-safe &lt;&gt; -> <> fragment. |
+| ModSecurity_V2/tests/op/pm.t | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | - | ModSecurity_V2/tests/op/pm.t | Long phrase-list and no-match branches are mapped only; active smoke imports the source-confirmed param abc/input abcdefghi match. |
+| ModSecurity_V2/tests/op/containsWord.t | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | - | ModSecurity_V2/tests/op/containsWord.t | Negative word-boundary branches are mapped only; active smoke imports the source-confirmed param abc/input abc def ghi match. |
+| ModSecurity-nginx PR #377 tests/modsecurity-phase4-invalid-config.t | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | - | ModSecurity-nginx PR #377 tests/modsecurity-phase4-invalid-config.t | Invalid config tests require config-test expected-failure assertions rather than HTTP smokes. |
+| ModSecurity-nginx PR #377 tests/modsecurity-phase4-regression.t | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | - | ModSecurity-nginx PR #377 tests/modsecurity-phase4-regression.t | Large-response phase-4 regression needs dedicated large fixture/log-leak coverage before active import. |
+| ModSecurity-nginx PR #377 tests/modsecurity-response-body.t | `framework:connector_suite/config/testing/import-status.json` | mapped_only | - | - | - | ModSecurity-nginx PR #377 tests/modsecurity-response-body.t | Response-body blocking remains non-promoted/mapped-only and is not promoted without stable real HTTP blocking semantics. |
+| ModSecurity-nginx/tests/modsecurity-request-body-h2.t | `framework:connector_suite/config/testing/import-status.json` | blocked | - | - | - | ModSecurity-nginx/tests/modsecurity-request-body-h2.t | HTTP/2 is outside the current HTTP/1.1 smoke harness. |
+| ModSecurity-nginx/tests/modsecurity-h2.t | `framework:connector_suite/config/testing/import-status.json` | blocked | - | - | - | ModSecurity-nginx/tests/modsecurity-h2.t | HTTP/2 is outside the current HTTP/1.1 smoke harness. |
 
 ## Data Sources
 
 | Value | Source | Source Hash | Verified Run ID | Status |
 |---|---|---|---|---|
-| Declared input | `connector_suite/config/testing/import-status.json` | `5eea82df1ded18c34bbc8cf6fc5992572edaa6723a33b6dd4a0b49ee00ab5a4f` | `148f300c359b` | present |
-| Declared input | `docs/testing/runtime-validation-snapshot.json` | `f5594b18041c8146c6ca3adc51414b56777df742eb35ae883f3e1956e7161cbe` | `148f300c359b` | present |
+| Declared input | `connector_suite/config/testing/import-status.json` | `a1e93de8010a9f2a0da3e312ed88dd1c5bc7d9acf6164ef09323f09363dab04b` | `not-applicable` | present |
 
 ## Data Availability / Missing Information
 
 | Input | Status | Notes |
 |---|---|---|
 | `connector_suite/config/testing/import-status.json` | present | input file available |
-| `docs/testing/runtime-validation-snapshot.json` | present | input file available |

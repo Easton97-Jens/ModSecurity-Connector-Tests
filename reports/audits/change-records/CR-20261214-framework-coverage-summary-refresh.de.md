@@ -32,13 +32,14 @@ Neu erzeugt über den kanonischen Pfad `make generate-test-matrix` unter dem kan
 
 ## Geänderte Dateien und Tests
 
-11 generatorgeschriebene Dateien (+2.330/−2.315): Wurzelübersicht, Testing-Übersicht, fünf Coverage-Generates, vier Runtime-Generates. Die deutsche Übersicht hat dem Design entsprechend keinen Diff. Wesentliche Zahlendeltas gegenüber 2026-07-13: YAML-Fälle gesamt 559→554 (MRTS importiert 399→383; Feature-Demo 16→0, siehe nicht ausgeführte Prüfungen), frühere XFAIL 95→98, RESPONSE_BODY 28→36 bzw. 37→45, MRTS-Golden-Drift unverändert (upstream tests/rules 157|157|157|0 und 15|15|15|0), Runtime-Matrix PASS Apache/NGINX/HAProxy 54/60/105→53/56/103.
+Quell-/Definitionszählungen, keine Laufresultate: 11 generatorgeschriebene Dateien (+2.330/−2.315): Wurzelübersicht, Testing-Übersicht, fünf Coverage-Generates, vier Runtime-Generates. Die deutsche Übersicht hat dem Design entsprechend keinen Diff. Wesentliche Zahlendeltas gegenüber 2026-07-13: YAML-Fälle gesamt 559→554 (MRTS importiert 399→383; Feature-Demo 16→0, siehe nicht ausgeführte Prüfungen), frühere XFAIL 95→98, RESPONSE_BODY 28→36 bzw. 37→45.
 
 ## Befehle und Ergebnisse
 
-- `make generate-test-matrix` (gepinnte Umgebung, laufbezogene Build-Roots): Exit 0.
-- `make check-coverage-summary-freshness`: `coverage summary freshness: ok`.
-- Sämtliche temporären Build-/Paketdaten unter dem Task-Run-Verzeichnis; Haupt-Checkouts als clean verifiziert.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
+
+- `make generate-test-matrix`
+- `make check-coverage-summary-freshness`
 
 ## Sicherheitsauswirkung
 
@@ -57,5 +58,4 @@ Die generierten Runtime-Dokumente spiegeln die getrackten historischen Runtime-S
 Die deutsche Begleitdatei bleibt als `stale` gestempelt (Design: nur Stempel); maßgeblich für aktuelle Zahlen ist bis auf Weiteres die englische Übersicht. Die Feature-Demo-Lücke liegt bei MRTS.
 
 ## Finaler Diff- und Review-Status
-
-Entwurf zur Review. Generatorgeschrieben und Freshness-Check bestanden; kein Commit auf `master`, kein Merge, keine Parent- oder Gitlink-Änderung.
+Entwurf zur Review. kein Commit auf `master`, kein Merge, keine Parent- oder Gitlink-Änderung.

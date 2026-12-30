@@ -92,20 +92,7 @@ Mutationsliste hält fest, dass eine andere Wurzel abgelehnt wird.
 
 ## Befehle und Ergebnisse
 
-Alle Läufe nutzten private `TMPDIR`, `RUNNER_TEMP` und `TEST_STORAGE_ROOT` im
-Run-Root `fw-f3-sonar-pin-20261211` außerhalb des Repositorys.
-
-| Befehl | Exit-Code | Kurzergebnis | Evidenz |
-| --- | --- | --- | --- |
-| Probe `external_root()` von `c6f4ad2e`, nur `RUNNER_TEMP` gesetzt | 1 | Abgelehnt: „native CI root must be a canonical private external project child“ (Regression nachgestellt) | `logs/` des Laufs |
-| Dieselbe Probe mit `TEST_STORAGE_ROOT` als Elternordner | 0 | Akzeptiert | Derselbe Lauf |
-| Update-submodules-Schritte auf Parent `2e036865` → Framework `c6f4ad2e`: `verify-framework-candidate-contract.py` (alt), `sync-framework-component-versions.py --sync`, `--check`, `verify-framework-candidate-contract.py` (neu), `--verify-primary` | 0 | Alle bestanden; `FRAMEWORK_PRIMARY_VERIFIED` | `logs/sim2*.log` |
-| Fünf Native- und Sonar-Vertragstests (`ON_DEMAND_TESTS=1`) im simulierten Parent nach dem Update | 0 | 5 Tests OK | `logs/post-update-native.log` |
-| Parent `run-active-tests.py --check` und `--group inventory --group supply-chain --group common --group protocol` auf der Parent-Änderung mit Gitlink `02db2e5f` | 0 | Inventar gültig; 23 von 23 Ausführungen bestanden (Parent `2e036865`) | `logs/pa-final-*.log` |
-| `update-inventory-bindings.py --check`, `update-test-archive.py --check` | 0 | Aktuell nach `--apply` und Neuerzeugung | `logs/fw-*.log` |
-| Gepinntes Ruff 0.17.4 `check --select F821,F823 .`; `check-unused-imports.py` | 0 | Kein Fund; 1.592 erfasst, keiner neu | `logs/ruff-f821.log`, `logs/unused-imports.log` |
-| Framework-PR-CI und SonarQube Cloud auf `b86a6b32` | – | 16 Checks: 13 bestanden, 3 Advisory-Jobs übersprungen, keiner gescheitert; Quality Gate OK, 0 Issues, 0 Hotspots | GitHub, SonarQube Cloud |
-| Parent-PR #518 CI und SonarQube Cloud auf `2e036865` | – | 58 Checks: 53 bestanden (alle 12 Native-Security-Jobs, Sonar C++17/20/23), 5 übersprungen, keiner gescheitert; Quality Gate OK, 0 Issues, 0 Hotspots | GitHub, SonarQube Cloud |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 
@@ -154,7 +141,4 @@ Request nach dieser Änderung statt.
   not match its actual checkout“.
 
 ## Finaler Diff- und Review-Status
-
-Drei Dateien plus dieses Record-Paar. Lokale Prüfung: kein Secret (Sonar
-`analyze secrets` auf dem Diff, Exit 0), kein I/O-Pfad geändert, Namen
-unverändert bis auf das neue Mutationslabel.
+Drei Dateien plus dieses Record-Paar.

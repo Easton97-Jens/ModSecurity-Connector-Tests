@@ -37,7 +37,7 @@ tests/runners/nginx_event_boundary_operations.py, tests/no_crs/test_nginx_event_
 
 ## Commands and results
 
-Framework-owned Python through RTK: event helper5 and mixed event/MIME/pointer16 tests passed, exit0. Deliberately accepting an invalid truncatedfalse unit fixture produced expected assertion RED exit1; correct negative suite GREEN. These are synthetic unit controls, not runtime observations. Repository/documentation results appear in the external handoff.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 

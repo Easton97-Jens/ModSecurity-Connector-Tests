@@ -1063,22 +1063,22 @@ def git_evidence(connector_root: Path, framework_root: Path) -> dict[str, Any]:
 
 
 def layout_evidence(connector_root: Path) -> dict[str, Any]:
-    generated_root = connector_root / GENERATED_ROOT
+    generated_root = runtime_report_path(connector_root, GENERATED_ROOT)
     generated_files = sorted(generated_root.rglob("*.generated.*"))
     flat_files = sorted(generated_root.glob("*.generated.*"))
     categories = sorted({path.parent.name for path in generated_files if path.parent != generated_root})
     expected = {
-        str((connector_root / GENERATED_ROOT / report.category / report.filename(ext)).resolve(strict=False))
+        str((runtime_report_path(connector_root, GENERATED_ROOT) / report.category / report.filename(ext)).resolve(strict=False))
         for report in GENERATED_REPORTS.values()
         for ext in report.formats
         if report.commit_policy not in {"local-only", "do-not-commit"} and report.data_kind != "system-proof"
     }
     existing = {str(path.resolve(strict=False)) for path in generated_files}
     orphan = [
-        str(path.relative_to(connector_root))
+        str(relative_report_path(path, connector_root))
         for path in generated_files
         if path.name not in FILENAME_TO_KEY or str(path.resolve(strict=False)) not in {
-            str((connector_root / GENERATED_ROOT / GENERATED_REPORTS[FILENAME_TO_KEY[path.name]].category / path.name).resolve(strict=False))
+            str((runtime_report_path(connector_root, GENERATED_ROOT) / GENERATED_REPORTS[FILENAME_TO_KEY[path.name]].category / path.name).resolve(strict=False))
         }
     ]
     manifest = {}
@@ -1127,7 +1127,7 @@ def repository_url_scan_allowed(path: Path, connector_root: Path) -> bool:
     if path.name in {"check-generated-report-layout.py", "generate-system-environment-proof.py"}:
         return False
     try:
-        generated_root = (connector_root / GENERATED_ROOT).resolve(strict=False)
+        generated_root = (runtime_report_path(connector_root, GENERATED_ROOT)).resolve(strict=False)
         return generated_root not in path.resolve(strict=False).parents
     except OSError:
         return False
@@ -1150,7 +1150,7 @@ def repository_url_findings(path: Path, connector_root: Path) -> list[dict[str, 
     except (OSError, UnicodeDecodeError):
         return []
     try:
-        display_path = str(path.relative_to(connector_root))
+        display_path = str(relative_report_path(path, connector_root))
     except ValueError:
         display_path = str(path)
     findings = []
@@ -1796,8 +1796,14 @@ def render_markdown(payload: dict[str, Any]) -> str:
     return "\n".join(line for section in sections for line in section) + "\n"
 
 
+from modsecurity_connector_ci.lib.generated_report_utils import runtime_report_path, relative_report_path
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint,    resolve_output_dir
+
+
+@runtime_report_entrypoint
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--output-root", default=None, help="existing private external runtime report root; otherwise EVIDENCE_ROOT")
     parser.add_argument("--connector-root", default=".")
     parser.add_argument("--framework-root", default=None)
     parser.add_argument("--output-dir", default=None)
@@ -1806,7 +1812,7 @@ def main() -> int:
 
     connector_root = Path(args.connector_root).resolve()
     framework_root = Path(args.framework_root).resolve() if args.framework_root else connector_root / "modules/ModSecurity-test-Framework"
-    output_dir = Path(args.output_dir).resolve() if args.output_dir else connector_root / GENERATED_ROOT / "manifest"
+    output_dir = resolve_output_dir(connector_root, args.output_dir, GENERATED_ROOT / "manifest", runtime=True)
     generated_at = utc_now()
     initial_env = os.environ.copy()
     framework_environment = load_framework_environment(connector_root, framework_root)

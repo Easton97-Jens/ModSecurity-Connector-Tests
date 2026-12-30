@@ -12,12 +12,9 @@
 | Issue or pull request | Framework-PR #153; externer Connector-PR #348; separat autorisierten Integrationsstand unten beachten |
 
 ## Motivation und Problemstellung
-
 Der echte Request-Mapper ruft jetzt `ngx_http_modsecurity_http3_authority` auf.
 Die eigenständige Fixture extrahierte den Mapper, aber nicht diese im Header
-definierte Abhängigkeit. Vor der Korrektur scheiterte C17 mit impliziter
-Deklaration und `incompatible types when assigning to type ‘ngx_str_t’ from type ‘int’`;
-setUpClass scheiterte und keine Methode lief. Reproduziert mit obiger aktueller
+definierte Abhängigkeit. Reproduziert mit obiger aktueller
 Framework-Basis und externem Connector-Input
 `97dfcaddb698d5b95c3f78531eb81803699ffbe1`.
 
@@ -69,12 +66,9 @@ kein Selektor oder Produktcode ändert sich.
 
 ## Befehle und Ergebnisse
 
-Run-ID: `nginx-mapper-fixture-20261102`. RTK und Framework-eigener
-`$FRAMEWORK_PYTHON` (beobachtet Python3.14.4;
-Hosted-Python wird getrennt im Repository gepinnt). Compiler:Ubuntu cc15.2.0.
-Jeder Python-Aufruf verwendet `rtk bypass env`, den expliziten Kontext unten,
-dann diesen Interpreter und den Tabellen-Befehlsrest. Die Reproduktion verwendete
-RUNNER_TEMP mit Endung `/before`; Nachprüfungen verwenden `/after`.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
+
+Vorhandene Befehlsbeispiele ohne aufgezeichnete Resultate:
 
 ```text
 ON_DEMAND_TESTS=1
@@ -92,33 +86,7 @@ PYTHONDONTWRITEBYTECODE=1
 PYTHONNOUSERSITE=1
 ```
 
-| Befehlsrest / Verfahren | Exitcode | Beobachtetes Ergebnis |
-| --- | --- | --- |
-| `-m unittest -v modsecurity_connector_tests.test_nginx_request_mapper_status` vor Korrektur | 1 | Ursprüngliche Authority-Deklarations-/Typfehler; Ran0tests |
-| Gleiches Modul nach Korrektur | 0 | Alle5Methoden PASS |
-| Natives `python_child` für jeden der fünf exakten Methodenselektoren, mit `CC='cc -DNGX_HTTP_V3=1'`, dann `=0` | je0 | Je Konfiguration:5Methoden,10Unterfälle,0Skips,0erwartete Fehler;14Probes |
-| `-m unittest -v` mit Extraktion, Headeriteration und vier Mapper-Adoptionsselektoren | 0 | Alle11Methoden PASS;28.336s |
-| `connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --apply`, dann `--check` | je0 | Bestehende Bindungen VERIFIED; kein Inventar-Digestfeld geändert |
-| `connector_suite/modsecurity_connector_ci/tools/update-test-archive.py`, dann `--check` | je0 | Archiv generiert und verifiziert |
-| `connector_suite/modsecurity_connector_ci/tools/build-migration-map.py` | 0 | Baseline/Map nativ generiert; Zählungen und1993IDs erhalten |
-| `-m modsecurity_test_framework.connector --check` | 0 | Nur Admission:100aktiv,2586On-Demand,Limit100; kein Suitelauf |
-| AST-Vergleich aller5Methoden und probe; Inventarbytes gegen Basis | 0 | Unverändert |
-| `rtk bypass git diff --check` | 0 | Keine Whitespacefehler |
-
-Exakte expandierte Methodenbefehle/-ergebnisse liegen in
-`nginx-mapper-fixture-20261102/after/five-method-results.json`.
-Natives Beobachterverfahren: `-c 'import sys; from modsecurity_connector_ci.lib.active_test_inventory import python_child; raise SystemExit(python_child(sys.argv[1]))'`,
-gefolgt von `modsecurity_connector_tests.test_nginx_request_mapper_status.NginxRequestMapperStatusTests.`
-und jedem der fünf vorhandenen Methodennamen. Beobachtete Unterfallzahlen in
-Auftragsreihenfolge:0/2/8/0/0. Angrenzende Selektoren:
-`test_c_source_contract.CSourceContractTests`,
-`test_nginx_header_iteration_contract.NginxHeaderIterationContractTest` und
-`test_nginx_common_adoption.NginxCommonAdoptionCheckerTests`-Methoden
-`test_current_helper_aware_contract_is_accepted`,
-`test_mapper_typed_error_status_cannot_be_success_or_client_default`,
-`test_mapper_client_header_limit_cannot_be_removed_or_unbounded`,
-`test_mapper_client_limit_counts_the_synthetic_authority_host`;
-jeweils mit Modulpräfix `modsecurity_connector_tests.`.
+- `modsecurity_connector_tests.test_nginx_request_mapper_status.NginxRequestMapperStatusTests.`
 
 ## Sicherheitsauswirkung
 
@@ -156,19 +124,10 @@ vollständige geerbte Umgebung, Request-Bodies oder unbeschränkten Rohlogs enth
 
 ### Abschließende lokale Vorbereitungsprüfungen
 
-Natives Migrationsmap-`--check` bestanden (Exit0), gleiche Zählungen/IDs erhalten.
-`make check-documentation check-canonical-common-pins check-canonical-python-pins check-canonical-workflow-pins check-canonical-crs-contract-pins`
-bestand mit explizitem Framework-Root/Interpreter und externem BUILD_ROOT/OUTPUT_ROOT:
-358Sprachpaare,2165gescannte Pfade,0alte Pfade, Record-/Linkprüfungen und alle vier
-kanonischen Pinprüfungen. Der erste Dokumentationslauf beanstandete lokale absolute
-Entwicklerpfade in diesem neuen Paar (Exit2); portable Beispiele korrigierten
+portable Beispiele korrigierten
 die Records ohne Checkeränderung. Exakte expandierte lokale Pfade bleiben nur
 in den genehmigten externen Receipts.
-Der Staged-Diff-Secret-Scan mit vorhandenem Gitleaks `stdin --redact=100`
-bestand (Exit0,keine Funde); Whitespace- und Syntaxprüfungen bestanden.
-Unabhängiges EN/DE-Review bestätigt Parität. Ein zunächst als laufende Session
-gespeichertes Receipt einer beendeten Methode wurde um den beobachteten terminalen
-Exit0 ergänzt; kein Rerun oder erfundener Status. Hosted-Prüfungen und finaler
+Unabhängiges EN/DE-Review bestätigt Parität. kein Rerun oder erfundener Status. Hosted-Prüfungen und finaler
 Parent-Pin bleiben getrennte Lieferevidenz.
 
 ### Separat autorisierter Integrationsstand
@@ -185,8 +144,7 @@ Framework-master ist auf `2a723ef05c85f8eaa85299826a9ec8f41c373736`
 (#152) vorgerückt. Dessen unabhängige Traefik-/Lighttpd-CodeQL-Korrekturen und
 Lighttpd-Source-Binding bleiben durch normalen additiven Basis-Merge erhalten.
 Der einzige Inhaltskonflikt lag im generierten Migrationsbaseline; auch das
-Archiv wurde neu generiert. Natives `update-inventory-bindings.py --check`
-bestand ohne Inventaränderung. Native Archiv-/Map-Generatoren endeten mit
+Archiv wurde neu generiert. Native Archiv-/Map-Generatoren endeten mit
 100/80 Standardfällen/-ausführungen, 2586/1140 On-Demand und 1993 erhaltenen IDs.
 Keine manuelle Digest- oder Selektoränderung. Fixture sowie alle fünf
 Methoden-/Probe-Bodies bleiben gegenüber der Korrektur unverändert.
@@ -203,12 +161,7 @@ PR-Metadaten erhalten. Kein altes PASS wird auf neue Revisionen oder
 Live-Protokollqualifikation übertragen. MRTS unverändert; keine
 Branch-/Worktree-/Evidenzlöschung angefordert.
 
-Frische Vorbereitungsprüfungen nach Basisauflösung bestanden: alle fünf Methoden
-in beiden V3-Modi (14 beobachtete Probe-Rückgaben und zehn benannte Unterfälle
-je Modus; keine Skips), elf angrenzende Methoden (28.133s), Generator-Check-Modi,
-100-Fälle-Admission, Dokumentation (360 Sprachpaare, 2167 Pfade), vier kanonische
-Pinprüfungen und redigierter Gitleaks auf dem finalen Sechs-Pfade-Diff. Eine
-erste Recordprüfung lehnte die neue Zwischenstandsüberschrift auf Ebene zwei
-ab; ausschließlich deren Ebene an die vorhandene Unterüberschriftenkonvention
-anzupassen stellte den unveränderten Checker zufrieden. Exakte eingecheckte
-Heads und Post-Merge-Gates brauchen weiterhin separate frische Liefereceipts.
+Die Zwischenstandsüberschrift folgt der vorhandenen Unterüberschriftenkonvention,
+ohne den Checker zu ändern. Exakte eingecheckte Heads, angrenzende Verträge,
+Generatoren, Dokumentation, Secrets und Post-Merge-Gates benötigen getrennte
+externe Liefereceipts.

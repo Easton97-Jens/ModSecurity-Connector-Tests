@@ -76,14 +76,10 @@ Quellverträgen regeneriert.
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| `make check-documentation PYTHON=<Framework-Interpreter>` | 0 | Links, Sprachpaar-/Variablenreferenzen, 2.295 Repositorypfade und Change-Record-Vertrag bestanden | Framework-Kandidat, 2026-12-02 |
-| `make check-no-crs-catalog check-framework-contract-catalog` | 0 | 169 Katalogfälle und generierter öffentlicher Katalog stimmten überein | Framework-Kandidat, 2026-12-02 |
-| `update-test-archive.py --check` | 0 | Spezialistenarchiv stimmte mit erhaltenen Quelldefinitionen überein | Framework-Kandidat, 2026-12-02 |
-| Fokussierte Framework-Unittests | 0 | 148 Tests bestanden, drei erwartete Skips; zwei integrierte Traefik-Collectortests bestanden | Framework-Kandidat, 2026-12-02 |
-| `cc -std=c17 -Wall -Wextra -Werror -fsyntax-only` | 0 | Native-H2-Observer-Syntax mit Parent-Includepfaden bestanden | Framework-Kandidat, 2026-12-02 |
-| Hostruntime-Preflight-Unittestmodul | 0 | 33 Tests bestanden, einschließlich negativer Versions- und statischer ELF-Fälle | Framework-Folgekandidat, 2026-12-02 |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
+
+- `make check-documentation PYTHON=<Framework-Interpreter>`
+- `make check-no-crs-catalog check-framework-contract-catalog`
 
 ## Sicherheitsauswirkung
 
@@ -102,10 +98,9 @@ keine frischen realen Hostabnahmebelege. Frühere Receipts behalten ihre ursprü
 Revisionsbindung.
 
 ## Nicht ausgeführte Prüfungen
-
 Frische kanonische Native-/MRC1-Hosts, Native-/Composite-H2-Hostkontrollen und
 aktuelle Kandidaten-CI-/SonarCloud-Gates bleiben während der Umsetzung offen.
-Lokale Sonar-Prüfungen entfallen gemäß Nutzeraussetzung. Generierte Ausgaben und fokussierte Diffprüfungen bestanden; frische Hosts und
+Lokale Sonar-Prüfungen entfallen gemäß Nutzeraussetzung. frische Hosts und
 finale Gesamtdiff-Lieferprüfungen stehen aus.
 
 ## Einschränkungen und Restrisiko
@@ -119,7 +114,5 @@ P4-CRS-Abdeckung. Aktuelle Master-Cloudresultate analysieren diese uncommitteten
 Framework-Änderungen nicht.
 
 ## Finaler Diff- und Review-Status
-
-Der Framework-Kandidat ist uncommittet. Fokussierte Quell-, Generator- und
-Dokumentationsvalidierung bestand; frische Hosts und exakte Head-Lieferprüfungen
+Der Framework-Kandidat ist uncommittet. frische Hosts und exakte Head-Lieferprüfungen
 stehen aus. Bei dieser Record-Aktualisierung gab es keinen Commit, Push, PR oder Merge.

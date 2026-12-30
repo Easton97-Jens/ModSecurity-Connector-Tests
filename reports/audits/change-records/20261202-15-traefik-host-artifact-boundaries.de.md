@@ -12,10 +12,11 @@
 | Issue or pull request | [Framework #222](https://github.com/Easton97-Jens/ModSecurity-test-Framework/pull/222) |
 
 ## Motivation und Problemstellung
+Der Host-Artefaktvertrag muss echte MRC1-H1-Beobachtungen von generischen
+synthetischen Fallbackdaten unterscheiden. Quellprüfungen allein dürfen keinen
+Echt-Host-Claim zulassen und belegen keine kanonische Abnahme.
 
-Zwei Wiederholungen auf dem finalen Head zeigten verbleibende Grenzen der Evidenzerzeugung. Der klassische MRC1-H1-Lauf `chat07-mrc1-h1-20261202h` auf Parent `5f7af932df89d434904c1c812d1901a165b9db01` / Framework `23ff4cfc9ed124fefda80bc98ccf52cfcaa0c4f9` erreichte acht echte diagnostische Hostrequests. Sein ausgewähltes Quellprofil bestand alle sechs Fälle, das kanonische Ergebnis blieb jedoch FAIL, weil kein First-Byte-Artefakt des echten Hosts erzeugt wurde. Der generische synthetische Fallback durfte diesen Hostclaim korrekt nicht promovieren. Source-PASS belegte daher keine kanonische Abnahme.
-
-Der separate H1-CRS-c-Versuch endete vor Hostausführung mit Exit 2, weil sein wirksamer Regelwrapper außerhalb der vorbereiteten Roots lag. Sein 32-Dateien-CRS-Abschluss und die Präambel hatten bestanden; diese Vorbereitungsergebnisse belegten keinen CRS-Hostfall. Exakte bewahrte Versuche und Belege liegen unter dem externen Runroot `t07-resume-20261202`.
+diese Vorbereitungsergebnisse belegten keinen CRS-Hostfall. Exakte bewahrte Versuche und Belege liegen unter dem externen Runroot `t07-resume-20261202`.
 
 ## Betroffene Komponenten und Sicherheitsgrenzen
 
@@ -43,19 +44,21 @@ Folgefix `6bb12898` erfasst die erste Upstreampräfixgröße statt der ein Byte 
 
 ## Befehle und Ergebnisse
 
-Vor diesen Fixes beobachtet: MRC1-h Source-PASS für sechs ausgewählte Fälle aus acht echten diagnostischen Hostrequests, kanonisches FAIL und `full_matrix_ready=false`; Belege bleiben extern unter `t07-resume-20261202/canonical-mrc1-final-head/`. CRS-c: Exit 2 vor Hoststart; 32-Dateien-CRS-Abschluss/Präambel bestanden.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-Die isolierte Fixvalidierung meldete 83/83 fokussierte CRS-Runtimetests und 49/49 fokussierte MRC1-Tests bestanden. Das sind getrennte Vertragstestläufe, keine Hostabnahme. Dieser Dokumentationstask bestand nativ `make check-documentation test-change-record-contract`: Links, 390 Sprachpaare, 2333 Pfadreferenzen und Change-Record-Prüfungen sowie alle vier Change-Record-Vertragstests bestanden. `git diff --check` bestand. Die terminalen Ergebnisse liegen im externen Record15-Dokumentationsplan. Der native Generatorrefresh und dessen Prüfungen gehören zur Root-Integration.
+- `make check-documentation test-change-record-contract`
 
 ## Sicherheitsauswirkung
 
 Die Fixes liefern Evidenz über die vorhandenen Vertrauensgrenzen. Echt-Host-Identität, First-Byte-Kausalität, Begrenzung auf vorbereitete Roots, private Pfadprüfungen und kanonische Gates bleiben erhalten. Eine bestandene Quellstage oder erfolgreiche CRS-Vorbereitung belegt weiterhin nur diese Schicht. Der MRC1-Producer verlangt eine echte Barriere und einen abgeschlossenen nativen Sentinel; kein generischer Fallback wird als Echt-Host-Evidenz umetikettiert. Die CRS-Änderung verschiebt die Producerausgabe innerhalb der erlaubten Grenze, statt diese Grenze zu erweitern.
 
 ## Dokumentation und Runtime-Evidenz
+Siehe extern `t07-resume-20261202/h2-batch-final-head/summary.json`, `h2-batch-final-head/independent-cleanup.json`, `msc2-final-head/verified-summary.json` und `msc2-final-head/build-receipt.json`. Diese Receipts behalten ihre Quellrevision und validieren keine späteren Quellcommits.
 
-Die exakten Native-TLS-H2-Receipts für Parent5f7/Framework23ff bleiben PASS für 22/22 Fälle in elf Aufrufen; MSC2/Traefik-forwardAuth-Composite-TLS-H2 bleibt PASS für 8/8 Fälle mit frischem 182-Quellbuild. Siehe extern `t07-resume-20261202/h2-batch-final-head/summary.json`, `h2-batch-final-head/independent-cleanup.json`, `msc2-final-head/verified-summary.json` und `msc2-final-head/build-receipt.json`. Diese Receipts behalten ihre Quellrevision und validieren keine späteren Quellcommits.
-
-Native-H1-Lauf h auf diesem Paar erreichte kanonisches PASS mit sieben echten Requestfällen und vier abgeleiteten Ergebniskriterien; sein separater Hostruntime-Record bleibt BLOCKED mit `missing_evidence_object`. Native-Kanonik-PASS ist daher keine vollständige Hostruntime-Attestierung. Es wird kein kanonisches MRC1-H1- oder H1-CRS-PASS nach den Fixes behauptet.
+Kanonische Fallabnahme und vollständige Hostruntime-Attestierung sind getrennt.
+Ein fehlendes Hostruntime-Evidenzobjekt bleibt unzulässig; ein generischer
+synthetischer Fallback darf keinen Echt-Host-First-Byte-Claim promovieren.
+MRC1-H1- und H1-CRS-Abnahme benötigen eigene Originalartefakte und Validatoren.
 
 ## Nicht ausgeführte Prüfungen
 
@@ -63,7 +66,7 @@ Frische MRC1-H1-/CRS-Wiederholungen auf dem integrierten Fixhead und gehostete F
 
 ## Einschränkungen und Restrisiko
 
-Kanonische MRC1-First-Byte- und H1-CRS-Hostketten bleiben bis zu bestandenen Wiederholungen und Validatoren unvollständig. Native-h-Hostruntime-Attestierung bleibt separat und BLOCKED. Vollständige Matrixabdeckung, H1-CRS-Attestierung, direkter terminaler RELEASE-/FINISH-ACK und Produktionsreife bleiben eigene Evidenzanforderungen. Das ausgewählte forwardAuth-H2-Profil ist MSC2 Composite; daraus folgt keine klassische MRC1-H2-Fähigkeit. Progressives Native-Streaming braucht für P4-Deny vor Commit weiterhin einen tatsächlich unterstützten Holdbackpfad; diese Fixes führen keine Vollresponsepufferung ein.
+Kanonische MRC1-First-Byte- und H1-CRS-Hostketten bleiben bis zu bestandenen Wiederholungen und Validatoren unvollständig. Hostruntime-Attestierung bleibt eine eigene Evidenzanforderung. Vollständige Matrixabdeckung, H1-CRS-Attestierung, direkter terminaler RELEASE-/FINISH-ACK und Produktionsreife bleiben eigene Evidenzanforderungen. Das ausgewählte forwardAuth-H2-Profil ist MSC2 Composite; daraus folgt keine klassische MRC1-H2-Fähigkeit. Progressives Native-Streaming braucht für P4-Deny vor Commit weiterhin einen tatsächlich unterstützten Holdbackpfad; diese Fixes führen keine Vollresponsepufferung ein.
 
 ## Finaler Diff- und Review-Status
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 from modsecurity_test_framework.connector_context import connector_root, test_root, source_path, load_source
 
+import hashlib
 import json
 from pathlib import Path
 import shutil
@@ -567,9 +568,27 @@ class VerifyFrameworkCandidateGitContextTests(unittest.TestCase):
         parser = (test_root() / "modsecurity_test_framework/workflow_sources.py").read_text()
         self.write(self.framework, "modsecurity_test_framework/workflow_sources.py",
                    parser if version == "1.31.6" else "raise AssertionError('candidate parser executed')\n")
-        companion = (test_root() / "modsecurity_test_framework/sonar_diagnostics_contract.py").read_text()
-        self.write(self.framework, "modsecurity_test_framework/sonar_diagnostics_contract.py",
-                   companion if version == "1.31.6" else "raise AssertionError('candidate companion executed')\n")
+        legacy = test_root() / "modsecurity_test_framework/sonar_diagnostics_contract.py"
+        if legacy.is_file():
+            self.write(self.framework, "modsecurity_test_framework/sonar_diagnostics_contract.py",
+                       legacy.read_text() if version == "1.31.6" else "raise AssertionError('candidate companion executed')\n")
+        # Canonical test_root supplies fixture bytes only. The production
+        # factory must subsequently obtain every executable/data byte via Git.
+        for relative in (
+            "modsecurity_test_framework/workflow_payloads.py",
+            "ci/lib/common.sh",
+            "ci/tooling/security-tools.lock.yml",
+            ".github/workflows/sonarqube.yml",
+            ".github/workflows/sonar-trusted-runtime.yml",
+        ):
+            source = test_root() / relative
+            if source.is_file():
+                text = source.read_text()
+                if relative.endswith("workflow_payloads.py") and version != "1.31.6":
+                    text = "raise AssertionError('candidate workflow loader executed')\n"
+                elif relative.startswith("ci/") and version != "1.31.6":
+                    text = "unreviewed candidate pin data\n"
+                self.write(self.framework, relative, text)
         self.write(self.framework, "modsecurity_test_framework/__init__.py", "raise AssertionError('candidate imported')\n")
         values = {"source_mode": "github-release", "source_repository": "https://github.com/nginx/nginx",
                   "release_tag": "release-" + version, "source_ref": "release-" + version,
@@ -597,29 +616,31 @@ class VerifyFrameworkCandidateGitContextTests(unittest.TestCase):
         self.git(self.framework, "commit", "-qm", version)
         return self.git(self.framework, "rev-parse", "HEAD")
 
-    def trusted_parser_variant(self, changes, *, symlink_companion=False):
-        """Commit actual fixture objects; retain a poisoned candidate checkout."""
-        self.git(self.framework, "checkout", "-q", self.old)
-        for relative, contents in changes.items():
-            path = self.framework / relative
+    def trusted_parser_variant(self,changes,*,symlink_companion=False,symlink_relative=None):
+        """Commit fixture blobs, then retain a poisoned active candidate checkout."""
+        self.git(self.framework,"checkout","-q",self.old)
+        for relative,contents in changes.items():
+            path=self.framework/relative
             if contents is None:
-                path.unlink()
-            elif isinstance(contents, bytes):
+                path.unlink(missing_ok=True)
+            elif isinstance(contents,bytes):
+                path.parent.mkdir(parents=True,exist_ok=True)
                 path.write_bytes(contents)
             else:
-                self.write(self.framework, relative, contents)
-        if symlink_companion:
-            companion = self.framework / "modsecurity_test_framework/sonar_diagnostics_contract.py"
-            companion.unlink()
-            companion.symlink_to("unreviewed-diagnostics.py")
-        self.git(self.framework, "add", "--", "modsecurity_test_framework")
-        self.git(self.framework, "commit", "-qm", "trusted parser variant")
-        trusted = self.git(self.framework, "rev-parse", "HEAD")
-        self.git(self.root, "update-index", "--cacheinfo",
-                 "160000," + trusted + ",modules/ModSecurity-test-Framework")
-        self.git(self.root, "commit", "-qm", "select trusted parser variant")
-        self.select(trusted, "1.31.6", "a" * 64)
-        self.git(self.framework, "checkout", "-q", self.new)
+                self.write(self.framework,relative,contents)
+        symlink=symlink_relative or (
+            "modsecurity_test_framework/sonar_diagnostics_contract.py" if symlink_companion else None)
+        if symlink is not None:
+            path=self.framework/symlink; path.unlink(missing_ok=True)
+            path.symlink_to("unreviewed-diagnostics.py")
+        self.git(self.framework,"add","--","modsecurity_test_framework",".github")
+        self.git(self.framework,"commit","-qm","trusted parser variant")
+        trusted=self.git(self.framework,"rev-parse","HEAD")
+        self.git(self.root,"update-index","--cacheinfo",
+            "160000,"+trusted+",modules/ModSecurity-test-Framework")
+        self.git(self.root,"commit","-qm","select trusted parser variant")
+        self.select(trusted,"1.31.6","a"*64)
+        self.git(self.framework,"checkout","-q",self.new)
         return trusted
 
     def test_trusted_companion_ignores_candidate_and_ambient_packages(self):
@@ -634,6 +655,9 @@ class VerifyFrameworkCandidateGitContextTests(unittest.TestCase):
             "_parent_trusted_framework": poison,
             "_parent_trusted_framework.sonar_diagnostics_contract": poison,
             "modsecurity_test_framework.sonar_diagnostics_contract": poison,
+            "_parent_trusted_framework.workflow_payloads": poison,
+            "modsecurity_test_framework.workflow_payloads": poison,
+            "modsecurity_test_framework._trusted_workflow_contract": poison,
         }
         before_path = sys.path[:]
         with patch.dict(sys.modules, injected):
@@ -678,26 +702,149 @@ class VerifyFrameworkCandidateGitContextTests(unittest.TestCase):
         self.assertEqual(before_path, sys.path)
 
     def test_invalid_trusted_companion_is_rejected_without_checkout_fallback(self):
-        relative = "modsecurity_test_framework/sonar_diagnostics_contract.py"
-        valid = (test_root() / relative).read_bytes()
-        cases = (
-            ("missing", None, False, "regular blob"),
-            ("symlink", valid, True, "regular blob"),
-            ("oversized", b"#" * (VERIFIER.MAX_INPUT_BYTES + 1), False, "size limit"),
-            ("non-UTF8", b"\xff", False, "UTF-8"),
-            ("missing-export", b"ACTION_PATH = 'reviewed'\nREFERENCE = 'reviewed'\n",
-             False, "diagnostics exports"),
-            ("wrong-path-type", valid + b"\nACTION_PATH = 1\n", False, "diagnostics exports"),
-            ("wrong-reference-type", valid + b"\nREFERENCE = 1\n", False, "diagnostics exports"),
-            ("noncallable-helper", valid + b"\nscanner_step = False\n", False, "diagnostics exports"),
-            ("syntax-error", b"invalid syntax (\n", False, "parser closure"),
+        from unittest.mock import patch
+        relative="modsecurity_test_framework/sonar_diagnostics_contract.py"
+        # Preserve the actual historical three-export import/type contract even
+        # after its standalone source has been retired from the current Framework.
+        valid=(b"ACTION_PATH = '.github/actions/sonar-private'\nREFERENCE = 'legacy-fixture'\n"
+               b"def scanner_step(*args, **kwargs):\n    return {}\n")
+        legacy_parser=("from .sonar_diagnostics_contract import ACTION_PATH, REFERENCE, scanner_step\n"
+                       "def expand_workflow_source(text, **kwargs):\n    return text\n")
+        cases=(
+            ("missing",None,False,"regular blob"),
+            ("symlink",valid,True,"regular blob"),
+            ("oversized",b"#"*(VERIFIER.MAX_INPUT_BYTES+1),False,"size limit"),
+            ("non-UTF8",b"\xff",False,"UTF-8"),
+            ("missing-export",b"ACTION_PATH = 'reviewed'\nREFERENCE = 'reviewed'\n",False,"diagnostics exports"),
+            ("wrong-path-type",valid+b"\nACTION_PATH = 1\n",False,"diagnostics exports"),
+            ("wrong-reference-type",valid+b"\nREFERENCE = 1\n",False,"diagnostics exports"),
+            ("noncallable-helper",valid+b"\nscanner_step = False\n",False,"diagnostics exports"),
+            ("syntax-error",b"invalid syntax (\n",False,"parser closure"),
         )
-        for label, contents, symlink, error in cases:
+        for label,contents,symlink,error in cases:
             with self.subTest(case=label):
-                trusted = self.trusted_parser_variant({relative: contents},
-                                                      symlink_companion=symlink)
-                with self.assertRaisesRegex(VERIFIER.ContractError, error):
-                    self.verify(trusted, self.new)
+                trusted=self.trusted_parser_variant({
+                    relative:contents,"modsecurity_test_framework/workflow_sources.py":legacy_parser},
+                    symlink_companion=symlink)
+                with self.assertRaisesRegex(VERIFIER.ContractError,error):
+                    VERIFIER._trusted_workflow_parser(self.framework,trusted)
+        # The new role is separately hash-pinned before executing any loader byte.
+        payload="modsecurity_test_framework/workflow_payloads.py"
+        parser=("from .workflow_payloads import trusted_workflow_contract\n"
+                "contract = trusted_workflow_contract('sonarqube.yml','contracts/private-diagnostics.py','"+"a"*64+"')\n")
+        marker=Path(self.temporary.name)/"unreviewed-workflow-loader-executed"
+        poison=("from pathlib import Path\nPath("+repr(str(marker))+").write_text('executed')\n").encode()
+        for label,contents,symlink,error in (
+            ("missing",None,False,"regular blob"),("symlink",poison,True,"regular blob"),
+            ("oversized",b"#"*(VERIFIER.MAX_INPUT_BYTES+1),False,"size limit"),
+            ("non-UTF8",b"\xff",False,"UTF-8"),("unapproved-code",poison,False,"reviewed bytes")):
+            with self.subTest(workflow_loader=label):
+                trusted=self.trusted_parser_variant({
+                    payload:contents,"modsecurity_test_framework/workflow_sources.py":parser},
+                    symlink_relative=payload if symlink else None)
+                with self.assertRaisesRegex(VERIFIER.ContractError,error):
+                    VERIFIER._trusted_workflow_parser(self.framework,trusted)
+                self.assertFalse(marker.exists())
+        # A missing production activation must fail before a candidate loader runs.
+        trusted=self.trusted_parser_variant({
+            payload:poison,"modsecurity_test_framework/workflow_sources.py":parser})
+        with patch.object(VERIFIER,"APPROVED_WORKFLOW_PAYLOAD_LOADER_SHA256",None):
+            with self.assertRaisesRegex(VERIFIER.ContractError,"reviewed bytes"):
+                VERIFIER._trusted_workflow_parser(self.framework,trusted)
+        self.assertFalse(marker.exists())
+        # Isolated code fixtures model the exact admitted loader call boundary.
+        # Their hash approvals are scoped to this unittest patch only; they never
+        # activate a production workflow, Git revision, contract or data projection.
+        fixture_parser=("from .workflow_payloads import trusted_workflow_contract\n"
+            "contract=trusted_workflow_contract('sonarqube.yml','contracts/private-diagnostics.py','"+"a"*64+"')\n")
+        fixture_header="class WorkflowPayloadError(ValueError):\n    pass\n"
+        for label,definition,statement,normalized,cause_name in (
+            ("loader-error","", "raise WorkflowPayloadError('fixture payload invalid')",True,"WorkflowPayloadError"),
+            ("contract-value-error","", "raise ValueError('fixture contract invalid')",True,"ValueError"),
+            ("unexpected-type-error","", "raise TypeError('unexpected fixture type')",False,"TypeError"),
+            ("unexpected-value-subclass","class UnexpectedValueError(ValueError):\n    pass\n",
+             "raise UnexpectedValueError('unexpected fixture subclass')",False,"UnexpectedValueError"),
+        ):
+            fixture_loader=(fixture_header+definition+
+                "def trusted_workflow_contract(*args,**kwargs):\n    "+statement+"\n")
+            fixture_sources={
+                "modsecurity_test_framework/workflow_sources.py":fixture_parser,
+                "modsecurity_test_framework/workflow_payloads.py":fixture_loader,
+            }
+            def fixture_blob(_root,_revision,relative,**_kwargs):
+                return fixture_sources[relative]
+            with (self.subTest(loader_diagnostic=label),
+                    patch.object(VERIFIER,"_framework_blob",side_effect=fixture_blob),
+                    patch.object(VERIFIER,"APPROVED_WORKFLOW_PAYLOAD_LOADER_SHA256",
+                                 hashlib.sha256(fixture_loader.encode()).hexdigest()),
+                    patch.object(VERIFIER,"APPROVED_WORKFLOW_CONTRACT_SHA256","a"*64),
+                    patch.object(VERIFIER,"APPROVED_PARENT_SONAR_PROJECTION_SHA256","b"*64)):
+                if normalized:
+                    with self.assertRaisesRegex(VERIFIER.ContractError,"cannot load trusted Framework workflow contract") as raised:
+                        VERIFIER._trusted_workflow_parser(self.framework,self.old)
+                    self.assertEqual(type(raised.exception.__cause__).__name__,cause_name)
+                else:
+                    with self.assertRaises((TypeError,ValueError)) as raised:
+                        VERIFIER._trusted_workflow_parser(self.framework,self.old)
+                    self.assertNotIsInstance(raised.exception,VERIFIER.ContractError)
+                    self.assertEqual(type(raised.exception).__name__,cause_name)
+        unavailable=VERIFIER.ContractError("fixture committed workflow unavailable")
+        fixture_loader=(fixture_header+
+            "def trusted_workflow_contract(*args,**kwargs):\n"
+            "    return _canonical_workflow('sonarqube.yml')\n")
+        def unavailable_blob(_root,_revision,relative,**_kwargs):
+            if relative=="modsecurity_test_framework/workflow_sources.py": return fixture_parser
+            if relative=="modsecurity_test_framework/workflow_payloads.py": return fixture_loader
+            raise unavailable
+        with (patch.object(VERIFIER,"_framework_blob",side_effect=unavailable_blob),
+              patch.object(VERIFIER,"APPROVED_WORKFLOW_PAYLOAD_LOADER_SHA256",
+                           hashlib.sha256(fixture_loader.encode()).hexdigest()),
+              patch.object(VERIFIER,"APPROVED_WORKFLOW_CONTRACT_SHA256","a"*64),
+              patch.object(VERIFIER,"APPROVED_PARENT_SONAR_PROJECTION_SHA256","b"*64)):
+            with self.assertRaises(VERIFIER.ContractError) as raised:
+                VERIFIER._trusted_workflow_parser(self.framework,self.old)
+            self.assertIs(raised.exception,unavailable)
+            self.assertIsNone(raised.exception.__cause__)
+        # Ordinary pin rotation is data, never another executable Framework module.
+        def pin_sources(checkout_sha,python_sha):
+            specs=(("CHECKOUT","actions/checkout","v99.0.0",checkout_sha),
+                   ("SETUP_PYTHON","actions/setup-python","v98.0.0",python_sha))
+            common=[];records=[]
+            for role,repository,version,commit in specs:
+                common.extend('CI_ACTION_'+role+'_'+key+'="'+value+'"\n'
+                              for key,value in (("REPOSITORY",repository),("VERSION",version),("COMMIT",commit)))
+                values={"name":repository,"version":version,"immutable_commit":commit,
+                        "upstream_release":"https://github.com/"+repository+"/releases/tag/"+version,
+                        "release_resolution":"latest-release","license":"MIT","purpose":"unit fixture",
+                        "platform":"GitHub Actions","update_procedure":"unit fixture"}
+                records.append("  "+repository+":\n"+"".join("    "+key+": "+value+"\n" for key,value in values.items()))
+            return {"ci/lib/common.sh":"".join(common),
+                    "ci/tooling/security-tools.lock.yml":"schema_version: 1\nactions:\n"+"".join(records)}
+        for checkout_sha,python_sha in (("c"*40,"d"*40),("e"*40,"f"*40)):
+            sources=pin_sources(checkout_sha,python_sha)
+            with patch.object(VERIFIER,"_framework_blob",side_effect=lambda root,revision,relative:sources[relative]) as blobs:
+                pins=VERIFIER._committed_framework_actions(self.framework,self.old)
+            self.assertEqual(pins,{"CHECKOUT":"actions/checkout@"+checkout_sha,
+                                   "SETUP_PYTHON":"actions/setup-python@"+python_sha})
+            self.assertEqual([(call.args[0],call.args[1],call.args[2]) for call in blobs.call_args_list],
+                             [(self.framework,self.old,"ci/lib/common.sh"),
+                              (self.framework,self.old,"ci/tooling/security-tools.lock.yml")])
+        original=pin_sources("c"*40,"d"*40)
+        for label,relative,contents in (
+            ("common-lock-mismatch","ci/tooling/security-tools.lock.yml",
+             original["ci/tooling/security-tools.lock.yml"].replace("c"*40,"e"*40)),
+            ("wrong-repository","ci/lib/common.sh",original["ci/lib/common.sh"].replace("actions/checkout","unreviewed/action")),
+            ("duplicate-common","ci/lib/common.sh",original["ci/lib/common.sh"]+'CI_ACTION_CHECKOUT_COMMIT="'+"c"*40+'"\n'),
+            ("duplicate-lock","ci/tooling/security-tools.lock.yml",
+             original["ci/tooling/security-tools.lock.yml"].replace("    version: v99.0.0\n","    version: v99.0.0\n    version: v99.0.0\n")),
+            ("indirect-lock","ci/tooling/security-tools.lock.yml",
+             original["ci/tooling/security-tools.lock.yml"].replace("  actions/checkout:\n","  actions/checkout: &unreviewed\n")),
+        ):
+            sources=dict(original);sources[relative]=contents
+            with self.subTest(committed_pins=label),patch.object(
+                    VERIFIER,"_framework_blob",side_effect=lambda root,revision,name:sources[name]):
+                with self.assertRaises(VERIFIER.ContractError):
+                    VERIFIER._committed_framework_actions(self.framework,self.old)
 
     def test_unreviewed_trusted_imports_fail_before_side_effects(self):
         relative = "modsecurity_test_framework/workflow_sources.py"
@@ -707,6 +854,9 @@ class VerifyFrameworkCandidateGitContextTests(unittest.TestCase):
             "from .unreviewed import marker",
             "from .sonar_diagnostics_contract import validate_frozen_metadata",
             "from .sonar_diagnostics_contract import *",
+            "from .workflow_payloads import trusted_workflow_files",
+            "from .workflow_payloads import *",
+            "from ..workflow_payloads import trusted_workflow_contract",
             "from ..sonar_diagnostics_contract import scanner_step",
             "from .connector_context import test_root",
             "from .workflow_sources import _read",

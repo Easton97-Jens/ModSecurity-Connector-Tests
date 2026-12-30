@@ -12,11 +12,9 @@
 | Issue or pull request | Separate task branch `codex/mrts-package-integration-20261028`; Draft PR created after local verification |
 
 ## Motivation and problem statement
-
 Disabled optional demo generation/import could block the base corpus. Raw YAML
 mapping keys changed header name `"2"` back into an integer; unquoted strings,
-multiline values and repeated headers also lost types/content/order. Sourceable
-shell functions could hide failed intermediate commands. Native reports could
+multiline values and repeated headers also lost types/content/order. Native reports could
 invent PASS counts from totals. Existing prepared-file checks did not bind the
 actual source selection or artifacts.
 
@@ -73,36 +71,15 @@ links the new preparation guide. No default test selection is enlarged.
 
 ## Commands and results
 
-All commands ran in the Framework task worktree under RTK. Python was
-`<Framework-python>` (3.14.4,
-PyYAML 6.0.3); `PYTHONNOUSERSITE=1`, `PYTHONDONTWRITEBYTECODE=1`, external
-`TMPDIR`/`RUNNER_TEMP` and `PYTHONPYCACHEPREFIX` were explicit. Local paths are normalized as `<pinned-checkout>`, `<Framework-python>`
-and `<task-root>`; exact executed commands are retained in the external
-`evidence/framework-validation-commands.json`, keeping portable documentation
-free of developer checkout paths.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| `rtk bypass env MRTS_ROOT=<pinned-checkout> RUNNER_TEMP=<task-root>/evidence PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=<task-root>/pycache TMPDIR=<task-root>/evidence <Framework-python> -m unittest tests.security_regression.test_mrts_common_posix_reliability tests.security_regression.test_mrts_common_sonar tests.security_regression.test_mrts_package tests.security_regression.test_mrts_import_integrity tests.security_regression.test_import_mrts_cases_sonar tests.security_regression.test_mrts_definition_guard tests.security_regression.test_mrts_result_integrity -q` | 0 | 67 tests passed | `<task-root>/evidence` |
-| `rtk bypass env PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX=<task-root>/pycache TMPDIR=<task-root>/evidence <Framework-python> ci/checks/catalog/check-mrts-importer.py` | 0 | Four importer fixture cases | Same external evidence root |
-| `rtk bypass sh -n ci/lib/mrts-common.sh ci/provisioning/generate-mrts.sh ci/provisioning/write-mrts-load.sh` | 0 | Shell syntax | None |
-| `rtk make check-bilingual-docs check-doc-links check-repository-path-references PYTHON=<Framework-python>` | 0 | Bilingual variables, links and path references | None |
-| `rtk bypass git diff --check` | 0 | No whitespace errors | None |
-
-The initial integrated run had five test-environment errors because
-`RUNNER_TEMP` was absent; its other 59 methods passed. The result-test temporary
-root now supports `TMPDIR` as well. No production failure was hidden. Initial
-prepared-load-only tests were updated to require a manifest, with real prepared
-acceptance covered through the package CLI.
+- `make check-bilingual-docs check-doc-links check-repository-path-references PYTHON=<Framework-python>`
 
 ## Security impact
-
 No control is weakened. Negative coverage includes invalid headers/control
 characters, forbidden definition globals, missing/manipulated packages,
 definition-selection changes, partial imports, stale generator outputs,
-private port isolation, preamble writer errors and fabricated result totals.
-Framework source Gitleaks scanning before inspection and after implementation
-found no leaks (both exit 0; redacted reports in the external evidence root). This work is not a broad security
+private port isolation, preamble writer errors and fabricated result totals. redacted reports in the external evidence root). This work is not a broad security
 scan or a signed-artifact/process-isolation claim.
 
 ## Documentation and runtime evidence

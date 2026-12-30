@@ -21,6 +21,9 @@ with mock.patch.dict(os.environ, {"I12_TEST_ROOT": str(MODULE_EXTERNAL)}):
 
 class LighttpdQualificationTests(unittest.TestCase):
     def setUp(self):
+        evidence_environment = mock.patch.dict(os.environ, {"I12_TEST_ROOT": str(Q.EXTERNAL_ROOT)})
+        evidence_environment.start()
+        self.addCleanup(evidence_environment.stop)
         directory = tempfile.TemporaryDirectory(
             prefix="lighttpd-qualification-control-", dir=Q.EXTERNAL_ROOT)
         self.addCleanup(directory.cleanup)
@@ -60,6 +63,15 @@ class LighttpdQualificationTests(unittest.TestCase):
         return Q.qualify(self.packet_path, self.record_path, self.review_path, self.root / "result")
 
     def test_exact_original_id_and_all_unknowns_remain_unqualified(self):
+        rows, source_ref = Q.normative_contract_rows()
+        self.assertEqual(len(rows), 153)
+        self.assertEqual(len({row["run_scoped_case_id"] for row in rows}), 153)
+        self.assertEqual(source_ref["role"], "normative_contract_source")
+        contract = Q.original_row(self.identity)
+        self.assertEqual(set(contract), {"run_scoped_case_id", "leg_id", "required_leg",
+                                         "selected_requirement", "original_row_sha256"})
+        self.assertEqual(contract["selected_requirement"]["run_scoped_case_id"], self.identity)
+        self.assertRegex(contract["original_row_sha256"], r"^[0-9a-f]{64}$")
         self.save()
         result = self.qualify()
         self.assertEqual(result["status"], "PARTIAL_HOST_MEASUREMENTS")
@@ -131,6 +143,16 @@ class LighttpdQualificationTests(unittest.TestCase):
         os.link(self.source, self.root / "hardlink.txt")
         with self.assertRaisesRegex(ValueError, "unshared"):
             Q.reference(self.source)
+        for source_root in (Q.REPOSITORY, Q.test_root()):
+            destination = source_root / "reports/testing/i12-qualification-guard-control"
+            with self.assertRaisesRegex(ValueError, "external"):
+                Q.qualification_destination(destination)
+            with self.assertRaises(ValueError):
+                Q.external_baseline_directory(source_root)
+            for overlapping in (source_root, source_root.parent):
+                with mock.patch.object(Q, "EXTERNAL_ROOT", overlapping):
+                    with self.assertRaises(ValueError):
+                        Q.qualification_destination(overlapping / "i12-qualification-guard-control")
 
     def test_existing_storage_parent_cannot_be_shared_writable_or_symlinked(self):
         protected = self.root / "protected"
@@ -163,6 +185,17 @@ class LighttpdQualificationTests(unittest.TestCase):
                          "I12::lighttpd-stock-sidecar::invented-case"):
             with self.subTest(identity=identity), self.assertRaises(ValueError):
                 Q.original_row(identity)
+        baseline = self.root / "synthetic-external-baseline"
+        baseline.mkdir(mode=0o700)
+        for route in Q.ROUTES:
+            identity = "I12::" + route + "::synthetic-baseline-loader-control"
+            # This isolated loader control supplies no historical or host evidence.
+            row = {"run_scoped_case_id": identity, "leg_id": route}
+            (baseline / (route + "-cases.json")).write_text(json.dumps({"rows": [row]}))
+            with self.assertRaisesRegex(ValueError, "absent or ambiguous"):
+                Q.original_row(identity)
+            self.assertEqual(Q.original_row(identity, baseline_dir=baseline), row)
+            self.assertEqual(Q.packet_template(identity, {}, baseline_dir=baseline)["leg_id"], route)
 
     def test_pre_native_source_review_cannot_be_inferred_or_changed(self):
         approval = {"reviewed_by": "worker", "proof": ["synthetic"], "case": self.identity}

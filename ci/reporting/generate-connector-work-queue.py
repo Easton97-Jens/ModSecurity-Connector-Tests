@@ -987,6 +987,8 @@ def configured_output_root(
     connector_root: Path,
     framework_root: Path,
 ) -> Path:
+    if runtime_report_root() is not None:
+        return runtime_output_root()
     output_root = existing_private_root(value, "output root")
     if output_root not in {connector_root, framework_root}:
         raise ValueError(
@@ -1000,6 +1002,16 @@ def write_generated_report(path: Path, content: str) -> None:
         report_file.write(content)
 
 
+# Canonical framework code supplies the runtime guard, independently of CLI inputs.
+_CANONICAL_FRAMEWORK = Path(__file__).resolve().parents[2]
+for _code_path in (_CANONICAL_FRAMEWORK, _CANONICAL_FRAMEWORK / "connector_suite"):
+    if str(_code_path) not in sys.path:
+        sys.path.insert(0, str(_code_path))
+from modsecurity_connector_ci.lib.generated_report_utils import   runtime_report_root
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint, runtime_output_root
+
+
+@runtime_report_entrypoint
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--framework-root", default=Path(__file__).resolve().parents[2])
@@ -1018,20 +1030,18 @@ def main() -> int:
         generated_json_text,
         generated_markdown_text,
         generated_report_dir,
-        metadata_path_label,
         resolve_full_runtime_matrix_input,
     )
 
     connector_root = existing_private_root(args.connector_root, "connector root")
     output_root = configured_output_root(
-        args.output_root if args.output_root else connector_root,
+        runtime_output_root(),
         connector_root,
         framework_root,
     )
     output_dir = generated_report_dir(output_root)
     explicit_full_matrix = Path(args.full_runtime_matrix) if args.full_runtime_matrix else None
     full_matrix_path = resolve_full_runtime_matrix_input(connector_root, explicit_full_matrix)
-    full_matrix_input = metadata_path_label(full_matrix_path, connector_root, "$CONNECTOR_ROOT")
 
     by_id, by_path, source_counts = load_cases(framework_root)
     full_matrix = load_full_matrix(full_matrix_path)
@@ -1064,7 +1074,7 @@ def main() -> int:
         make_target="generate-work-queue",
         connector_root=connector_root,
         framework_root=framework_root,
-        inputs=[full_matrix_input],
+        inputs=[full_matrix_path],
         generated_at=generated_at,
     )
     json_path = connector_work_queue_output_path(output_dir, "json")

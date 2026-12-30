@@ -152,7 +152,7 @@ jobs:
       - name: Execute actual pinned Framework
         id: framework-ci
         if: ${{ always() }}
-        uses: Easton97-Jens/ModSecurity-test-Framework/.github/actions/connector-ci/test-example/unit@""" + self.revision + """
+        uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/actions/connector-ci/test-example/unit@""" + self.revision + """
         with:
           framework-revision: """ + self.revision + """
           caller-matrix: ${{ toJSON(matrix) }}
@@ -246,7 +246,7 @@ jobs:
   framework:
     permissions:
       contents: read
-    uses: Easton97-Jens/ModSecurity-test-Framework/.github/workflows/connector-nginx-root-broker-historical.yml@""" + self.revision + """
+    uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/workflows/connector-nginx-root-broker-historical.yml@""" + self.revision + """
     with:
       caller_manifest_artifact: ${{ inputs.caller_manifest_artifact }}
       parent_head_sha: ${{ inputs.parent_head_sha }}
@@ -354,7 +354,7 @@ jobs:
     permissions:
       contents: read
       statuses: write
-    uses: Easton97-Jens/ModSecurity-test-Framework/.github/workflows/connector-trusted-lighttpd-namespace.yml@""" + self.revision + """
+    uses: Easton97-Jens/ModSecurity-Connector-Tests/.github/workflows/connector-trusted-lighttpd-namespace.yml@""" + self.revision + """
     with:
       target: ${{ inputs.target }}
       on_demand: ${{ inputs.on_demand }}
@@ -420,7 +420,7 @@ jobs:
                 ("@" + self.revision, "@master"),
                 ("@" + self.revision, "@__FRAMEWORK_MIGRATION_SHA__"),
                 ("connector-trusted-lighttpd-namespace.yml@", "foreign.yml@"),
-                ("Easton97-Jens/ModSecurity-test-Framework/", "foreign/ModSecurity-test-Framework/")):
+                ("Easton97-Jens/ModSecurity-Connector-Tests/", "foreign/ModSecurity-test-Framework/")):
             with self.subTest(change=after):
                 changed_caller = caller.replace(before, after)
                 with self.assertRaises(WorkflowSourceError):
@@ -497,18 +497,22 @@ jobs:
 class FrozenNodeActionAdmissionTests(unittest.TestCase):
     def setUp(self):
         import runpy
+        from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
+        self.contract = trusted_workflow_contract(
+            "sonarqube.yml", "contracts/private-diagnostics.py",
+            "abe9d169e8e0f22ea0a646440cb7fec0d1cd76da4db5c9df3a8bbead8e411c92", job_id="sonarqube", step_id="support-payload")
         self.temporary = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR"))
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         self.framework = self.root / "framework"
         self.output = self.root / "output"; self.output.mkdir(mode=0o700)
-        self.role = self.framework / ".github/actions/sonar-private"
-        self.role.mkdir(parents=True)
+        self.role = self.framework / self.contract.ACTION_PATH
+        self.role.parent.mkdir(parents=True)
+        self.selected_role = self.contract.ACTION_PATH
         source = files("modsecurity_test_framework").parent
-        for name in ("action.yml", "main.cjs"):
-            (self.role / name).write_bytes((source / ".github/actions/sonar-private" / name).read_bytes())
+        self.role.write_bytes((source / self.contract.ACTION_PATH).read_bytes())
         other = self.framework / ".github/actions/example/action.yml"
-        other.parent.mkdir()
+        other.parent.mkdir(parents=True)
         other.write_text("name: Example\ndescription: Fixture\nruns:\n  using: composite\n  steps:\n    - shell: bash\n      run: echo literal\n")
         (self.framework / ".github/actionlint.yaml").write_text("{}\n")
         common = self.framework / "ci/lib/common.sh"; common.parent.mkdir(parents=True); common.write_text("# declared inventory\n")
@@ -516,6 +520,10 @@ class FrozenNodeActionAdmissionTests(unittest.TestCase):
         self.shellcheck = self.root / "shellcheck"; self.shellcheck.write_text("#!/bin/sh\nexit 0\n"); self.shellcheck.chmod(0o700)
 
     def invoke(self):
+        # The frozen workflow-data admission and ordinary composite admission are separate.
+        self.contract.validate_frozen_metadata(
+            self.framework, self.selected_role,
+            lambda base,relative:(base/relative).read_text(encoding="utf-8"))
         argv = ["check-composites", "--framework-root", str(self.framework), "--output-root", str(self.output),
                 "--actionlint", "selected-actionlint", "--shellcheck", str(self.shellcheck)]
         with patch.object(sys, "argv", argv), contextlib.redirect_stdout(io.StringIO()):
@@ -531,37 +539,52 @@ class FrozenNodeActionAdmissionTests(unittest.TestCase):
         self.assertIn("-shellcheck=" + str(self.shellcheck), command)
 
     def test_mutated_node_type_or_bytes_never_fall_back_to_composite(self):
-        for name, replacement in (("action.yml", b"runs:\n  using: composite\n  steps: []\n"),
-                                  ("main.cjs", b"console.log('unreviewed')\n")):
-            path = self.role / name; original = path.read_bytes(); path.write_bytes(replacement)
-            with patch.object(self.tool["subprocess"], "run") as process, self.assertRaises(ValueError): self.invoke()
-            process.assert_not_called(); path.write_bytes(original)
+        original = self.role.read_bytes()
+        for name in ("action.yml", "main.cjs"):
+            # Component identity is also tested directly in DiagnosticCallerTests.
+            self.role.write_bytes(original + ("\n# altered " + name + "\n").encode())
+            with patch.object(self.tool["subprocess"], "run") as process, self.assertRaises(ValueError):
+                self.invoke()
+            process.assert_not_called()
+            self.role.write_bytes(original)
 
     def test_metadata_aliases_missing_role_and_symlink_sources_fail(self):
-        metadata = self.role / "action.yml"; original = metadata.read_bytes()
+        original = self.role.read_bytes()
         for mutation in ("yaml-alias", "renamed", "missing", "linked-main"):
             with self.subTest(mutation=mutation):
-                if mutation == "yaml-alias": (self.role / "action.yaml").write_bytes(original)
-                elif mutation == "renamed": metadata.rename(self.role / "renamed.yml")
-                elif mutation == "missing": metadata.unlink()
+                saved = self.role.with_name("saved.yml")
+                alias = self.role.with_suffix(".yaml")
+                if mutation == "yaml-alias":
+                    alias.write_bytes(original); self.selected_role = self.contract.ACTION_PATH.replace(".yml", ".yaml")
+                elif mutation == "renamed":
+                    self.role.rename(saved)
+                elif mutation == "missing":
+                    self.role.unlink()
                 else:
-                    main = self.role / "main.cjs"; main.rename(self.role / "saved.cjs"); main.symlink_to(self.role / "saved.cjs")
-                with patch.object(self.tool["subprocess"], "run") as process, self.assertRaises((ValueError, OSError)): self.invoke()
+                    self.role.rename(saved); self.role.symlink_to(saved)
+                with patch.object(self.tool["subprocess"], "run") as process, self.assertRaises((ValueError, OSError)):
+                    self.invoke()
                 process.assert_not_called()
-                if mutation == "yaml-alias": (self.role / "action.yaml").unlink()
-                elif mutation == "renamed": (self.role / "renamed.yml").rename(metadata)
-                elif mutation == "missing": metadata.write_bytes(original)
-                else: main.unlink(); (self.role / "saved.cjs").rename(main)
+                if mutation == "yaml-alias":
+                    alias.unlink(); self.selected_role = self.contract.ACTION_PATH
+                elif mutation == "renamed":
+                    saved.rename(self.role)
+                elif mutation == "missing":
+                    self.role.write_bytes(original)
+                else:
+                    self.role.unlink(); saved.rename(self.role)
 
     def test_unknown_node_docker_and_renamed_frozen_action_fail(self):
         other = self.framework / ".github/actions/other/action.yml"; other.parent.mkdir()
         for using in ("node24", "docker"):
             other.write_text("name: Unknown\nruns:\n  using: " + using + "\n  main: main.cjs\n")
-            with patch.object(self.tool["subprocess"], "run") as process, self.assertRaises(ValueError): self.invoke()
+            with patch.object(self.tool["subprocess"], "run") as process, self.assertRaises(ValueError):
+                self.invoke()
             process.assert_not_called()
         other.unlink(); other.parent.rmdir()
-        self.role.rename(self.role.with_name("renamed-node"))
-        with patch.object(self.tool["subprocess"], "run") as process, self.assertRaises(ValueError): self.invoke()
+        self.role.rename(self.role.with_name("renamed-node.yml"))
+        with patch.object(self.tool["subprocess"], "run") as process, self.assertRaises((ValueError, OSError)):
+            self.invoke()
         process.assert_not_called()
 
 
@@ -651,6 +674,125 @@ class CompositeShellcheckAdmissionTests(unittest.TestCase):
                       self.assertRaises((ValueError, OSError))):
                     self.tool["main"]()
                 process.assert_not_called()
+
+
+class WorkflowLiteralTransportTests(unittest.TestCase):
+    @staticmethod
+    def environment(raw):
+        parts = [raw[index:index + 8000] for index in range(0, len(raw), 8000)]
+        return {"WORKFLOW_FILES_FORMAT": "literal-json-chunks-v1", "WORKFLOW_FILES_PARTS": str(len(parts)),
+                **{f"WORKFLOW_FILES_{index:03d}": part for index, part in enumerate(parts)}}
+
+    @classmethod
+    def encoded(cls, payload):
+        import json
+        raw = json.dumps(payload, ensure_ascii=True, separators=(",", ":"))
+        raw = raw[:1] + raw[1:].replace("{", r"\u007b")
+        return cls.environment(raw.replace("$", r"\u0024").replace("[", r"\u005b").replace("@", r"\u0040"))
+
+    @staticmethod
+    def workflow(environment, code="FILES = _workflow_literal_files(os.environ)\n"):
+        return yaml.safe_dump({"jobs": {"sonarqube": {"steps": [{"id": "support-payload", "env": environment,
+            "run": "python3 - <<'PY_WORKFLOW_FILES'\n" + code + "PY_WORKFLOW_FILES\n"}]}}}, sort_keys=False)
+
+    def test_literal_json_preserves_unicode_dollars_and_escapes(self):
+        from modsecurity_test_framework import workflow_payloads as payloads
+        expected = {"contracts/unicode.py": "\u00e4\u6f22\U0001f9ea ${ { literal } } ${{ secrets.SONAR_TOKEN }} actions/setup-python@pin [array] \\u0024 \\n \"'\n"}
+        environment = self.encoded(expected)
+        self.assertTrue(all("$" not in value and value.isascii() for value in environment.values()))
+        self.assertEqual(payloads._workflow_literal_files(environment), expected)
+        self.assertEqual(dict(payloads._payloads(self.workflow(environment), "sonarqube", "support-payload")), expected)
+
+    def test_malformed_or_ambiguous_transport_is_rejected(self):
+        from modsecurity_test_framework import workflow_payloads as payloads
+        valid = self.encoded({"contracts/example.py": "pass\n"})
+        cases = []
+        for key, value in (("WORKFLOW_FILES_FORMAT", "other"), ("WORKFLOW_FILES_PARTS", "01"),
+                           ("WORKFLOW_FILES_PARTS", "0"), ("WORKFLOW_FILES_PARTS", "65"),
+                           ("WORKFLOW_FILES_001", "extra"), ("WORKFLOW_FILES_OTHER", "extra"),
+                           ("WORKFLOW_FILES_000", "${{ secrets.SONAR_TOKEN }}"),
+                           ("WORKFLOW_FILES_000", "\u00e4"), ("WORKFLOW_FILES_000", "x" * 8001)):
+            cases.append((key + ":" + value[:16], {**valid, key: value}))
+        cases.append(("missing part", {key: value for key, value in valid.items() if key != "WORKFLOW_FILES_000"}))
+        for label, raw in (
+            ("duplicate path", '{"a.py":"first","a.py":"second"}'),
+            ("nonstring value", '{"a.py":4}'), ("nested value", '{"a.py":{}}'),
+            ("empty inventory", '{}'), ("noncanonical JSON", '{ "a.py": "pass" }'),
+            ("parent traversal", '{"../a.py":"pass"}'), ("absolute path", '{"/a.py":"pass"}'),
+            ("git path", '{".git/config":"pass"}'), ("backslash path", '{"a\\\\b.py":"pass"}'),
+            ("unpaired Unicode surrogate", '{"a.py":"\\ud800"}'),
+            ("too many files", __import__("json").dumps({f"{index}.py": "pass" for index in range(65)}, separators=(",", ":"))),
+        ):
+            cases.append((label, self.environment(raw)))
+        for label, environment in cases:
+            with self.subTest(case=label), self.assertRaises((ValueError, UnicodeError)):
+                payloads._workflow_literal_files(environment)
+            with self.subTest(reader=label), self.assertRaises(payloads.WorkflowPayloadError):
+                payloads._payloads(self.workflow(environment), "sonarqube", "support-payload")
+
+    def test_mixed_or_nonliteral_file_authorities_are_rejected(self):
+        from modsecurity_test_framework import workflow_payloads as payloads
+        environment = self.encoded({"a.py": "pass\n"})
+        for code in ("FILES = {'a.py': 'pass\\n'}\n", "FILES = dict(os.environ)\n",
+                     "FILES = _workflow_literal_files(other)\n", "FILES = _workflow_literal_files(os.environ)\nFILES = {}\n",
+                     "if True:\n    FILES = _workflow_literal_files(os.environ)\n"):
+            with self.subTest(code=code[:60]), self.assertRaises(payloads.WorkflowPayloadError):
+                payloads._payloads(self.workflow(environment, code), "sonarqube", "support-payload")
+        with self.assertRaises(payloads.WorkflowPayloadError):
+            payloads._payloads(self.workflow({}, "FILES = _workflow_literal_files(os.environ)\n"), "sonarqube", "support-payload")
+
+    def test_data_reader_never_executes_the_heredoc(self):
+        from modsecurity_test_framework import workflow_payloads as payloads
+        expected = {"a.py": "pass\n"}
+        code = "raise AssertionError('unreviewed run execution')\nFILES = _workflow_literal_files(os.environ)\n"
+        self.assertEqual(dict(payloads._payloads(self.workflow(self.encoded(expected), code), "sonarqube", "support-payload")), expected)
+
+    def test_real_support_transport_is_inert_and_run_blocks_are_bounded(self):
+        import hashlib
+        from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract, trusted_workflow_files
+        root = Path(__file__).resolve().parents[2]
+        document = yaml.load((root / ".github/workflows/sonarqube.yml").read_text(), Loader=yaml.BaseLoader)
+        for job in document["jobs"].values():
+            for step in job.get("steps", []):
+                if "run" in step:
+                    self.assertLessEqual(len(step["run"]), 21000)
+        support = next(step for step in document["jobs"]["sonarqube"]["steps"] if step.get("id") == "support-payload")
+        for name, value in support["env"].items():
+            if name.startswith("WORKFLOW_FILES_"):
+                self.assertNotIn("$", value)
+                self.assertTrue(value.isascii())
+                self.assertLessEqual(len(value), 8000)
+        files = trusted_workflow_files()
+        digest = hashlib.sha256(files["contracts/private-diagnostics.py"].encode()).hexdigest()
+        contract = trusted_workflow_contract("sonarqube.yml", "contracts/private-diagnostics.py", digest)
+        self.assertEqual({name: hashlib.sha256(value.encode()).hexdigest() for name, value in files.items()},
+                         {**contract.EXPECTED_PAYLOADS, "contracts/private-diagnostics.py": digest})
+        self.assertTrue(contract.framework_document_allowed(document))
+
+    def test_contract_observes_transport_and_decoder_mutations(self):
+        import hashlib
+        from copy import deepcopy
+        from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract, trusted_workflow_files
+        root = Path(__file__).resolve().parents[2]
+        document = yaml.load((root / ".github/workflows/sonarqube.yml").read_text(), Loader=yaml.BaseLoader)
+        files = trusted_workflow_files()
+        digest = hashlib.sha256(files["contracts/private-diagnostics.py"].encode()).hexdigest()
+        contract = trusted_workflow_contract("sonarqube.yml", "contracts/private-diagnostics.py", digest)
+        self.assertTrue(contract.framework_document_allowed(document))
+        for key, value in (("WORKFLOW_FILES_FORMAT", "other"), ("WORKFLOW_FILES_PARTS", "01"),
+                           ("WORKFLOW_FILES_OTHER", "extra"), ("WORKFLOW_FILES_000", "${{ secrets.SONAR_TOKEN }}")):
+            changed = deepcopy(document)
+            changed["jobs"]["sonarqube"]["steps"][5]["env"][key] = value
+            with self.subTest(field=key):
+                self.assertFalse(contract.framework_document_allowed(changed))
+        for before, after in (("    return files\n", "    return dict(files)\n"),
+                              ("FILES = _workflow_literal_files(os.environ)", "FILES = _workflow_literal_files(other)")):
+            changed = deepcopy(document)
+            support = changed["jobs"]["sonarqube"]["steps"][5]
+            self.assertIn(before, support["run"])
+            support["run"] = support["run"].replace(before, after, 1)
+            with self.subTest(run=before.strip()):
+                self.assertFalse(contract.framework_document_allowed(changed))
 
 
 def load_tests(loader, standard_tests, pattern):

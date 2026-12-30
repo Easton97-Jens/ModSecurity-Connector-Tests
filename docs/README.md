@@ -11,6 +11,7 @@
 | Define or select test cases | [Catalog and cases](catalog-and-cases.md) and [framework contract API](framework-contract-api.md) |
 | Interpret results | [Testing and evidence](testing-and-evidence.md) |
 | Run the on-demand SPOP/HTX H1 observer | [Prepared observer and retained receipt](testing/haproxy-spop-htx-h1-observer.md) |
+| Admit the native C/C++ Product without retired Parent sources | [Closed native source profile](testing/native-cpp-source-profile.md) |
 | Check P1 to P4 in every mode, protocol, and log target | [Lifecycle matrix](testing/lifecycle-matrix.md) |
 | Understand ownership and data flow | [Architecture](architecture.md) |
 | Develop or review changes | [Development](development.md) and [change traceability](change-traceability.md) |

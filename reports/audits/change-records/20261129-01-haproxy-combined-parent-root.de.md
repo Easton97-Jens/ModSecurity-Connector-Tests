@@ -31,7 +31,7 @@ Das Kopieren von Parent-Quellen ins Framework oder ein weiterhin vom Speicherort
 
 Absolute, unterstützte Pfadzeichen und ein vorhandenes CONNECTOR_ROOT verlangen, mit pwd -P kanonisieren und anschließend connectors/haproxy ableiten. Eine Wurzel ohne dieses Connectorverzeichnis wird mit BLOCKED/77 abgewiesen.
 
-Die koordinierte zweite Korrektur ergänzt in `run_spop_sample_framing_self_test()` der Datei `connector_native_tests/connectors/haproxy/src/haproxy_spop_diagnostic_runtime.inc` die gültige HTTP/1.1-Version. Die positive Framing-Fixture war nach ihrer Nullinitialisierung ohne Versionsmetadaten und wurde daher vom Produkt korrekt als unvollständig verworfen. Es wurden keine Produktprüfungen oder Assertions abgeschwächt. Der unveränderte native Selbsttest bestand danach mit Exit 0. Die bestehende aktive Auswahl bleibt bei 80 Selektoren und 100 expandierten Fällen. Der Bindungsgenerator aktualisierte genau die beiden erwarteten Quelldigests des Shellrunners und der nativen Fixture.
+Die koordinierte zweite Korrektur ergänzt in `run_spop_sample_framing_self_test()` der Datei `connector_native_tests/connectors/haproxy/src/haproxy_spop_diagnostic_runtime.inc` die gültige HTTP/1.1-Version. Die positive Framing-Fixture war nach ihrer Nullinitialisierung ohne Versionsmetadaten und wurde daher vom Produkt korrekt als unvollständig verworfen. Es wurden keine Produktprüfungen oder Assertions abgeschwächt. Die bestehende aktive Auswahl bleibt bei 80 Selektoren und 100 expandierten Fällen. Der Bindungsgenerator aktualisierte genau die beiden erwarteten Quelldigests des Shellrunners und der nativen Fixture.
 
 ## Geänderte Dateien und Tests
 
@@ -41,31 +41,14 @@ Zusätzlich geändert: `connector_native_tests/connectors/haproxy/src/haproxy_sp
 
 ## Befehle und Ergebnisse
 
-Der fokussierte Befehl verwendet den Framework-eigenen Interpreter `${PYTHON}`, explizites `CONNECTOR_ROOT`, `CONNECTOR_REVISION`, `FRAMEWORK_ROOT`, `FRAMEWORK_REVISION`, `TEST_ROOT`, `CONNECTOR_TEST_PROFILE=parent`, Framework plus `connector_suite` in `PYTHONPATH`, `ON_DEMAND_TESTS=1` und externes `TMPDIR`.
-
-| Befehl | Exitcode | Kurzergebnis | Beleg |
-| --- | --- | --- | --- |
-| `rtk bypass env ... python -B -m unittest modsecurity_connector_tests.test_haproxy_combined_spop_htx_harness_contract` | 0 | 23 Tests bestanden | Task-Terminalausgabe |
-| Derselbe neue Root-Test mit RUNNER auf der unveränderten Basisshell | 0 (Wrapper für erwarteten Fehler) | Drei Assertionfehler vor der Korrektur | Task-Terminalausgabe |
-
-| Befehl | Exitcode | Kurzergebnis | Beleg |
-| --- | --- | --- | --- |
-| `rtk bypass env ... make -C connectors/haproxy self-test-spoa-runtime PYTHON=${PYTHON} PYTHON_ENV_AUTO=0 ON_DEMAND_TESTS=1 SECURITY_TOOLS_AUTO=0` | 0 | Nativer SPOP-Protokollselbsttest bestanden | `chat05-continue-20261129.jjjNJL/spop-native/output/haproxy-spop-runtime-0ckxvh4o/result.json` |
-| `rtk bypass env ... python -B connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --apply` | 0 | Genau zwei Quelldigests aktualisiert; Selektion unverändert | Strukturierter Vorher-/Nachhervergleich |
-| `rtk bypass sh -n connector_suite/adapters/haproxy/harness/combined_spop_htx/run_combined_spop_htx.sh` | 0 | Shellsyntax gültig | Task-Terminalausgabe |
-| `rtk bypass git diff --check` | 0 | Keine Whitespacefehler | Task-Terminalausgabe |
-| `rtk bypass env ... python -B ci/checks/documentation/check-change-records.py` | 0 | Record-Vertrag bestanden | Task-Terminalausgabe |
-| `rtk bypass env ... python -B ci/checks/documentation/check-variable-documentation.py` | 0 | Bilingualer Check bestanden | Task-Terminalausgabe |
-| `rtk bypass env ... python -B ci/checks/documentation/check-doc-links.py` | 0 | Linkprüfung bestanden | Task-Terminalausgabe |
-| `rtk bypass env ... make check-active-inventory PYTHON=${PYTHON} PYTHON_ENV_AUTO=0 SECURITY_TOOLS_AUTO=0` | 0 | Inventar und Archiv geprüft; 80 Selektoren/100 Fälle | `chat05-continue-20261129.jjjNJL/combined-inventory/check.log` |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 
 Es wird keine Behebung einer Sicherheitslücke behauptet. Die explizite Quellenauswahl erhält die vorhandenen Provenienz-, Artefakt-, Socket-Privacy- und Prozessownership-Prüfungen.
 
 ## Dokumentation und Runtime-Evidenz
-
-Dieses englisch/deutsche Change-Record-Paar dokumentiert den Framework-Fix. In diesem Unterauftrag bestand der native SPOP-Protokollselbsttest einschließlich seines begrenzten Fixture-Handshakes. Es wurde keine neue produktive Hostruntime- oder Lifecycle-Evidenz erhoben. Die Parent-Runtime-Prüfung ist eine externe Folgearbeit.
+Dieses englisch/deutsche Change-Record-Paar dokumentiert den Framework-Fix. Es wurde keine neue produktive Hostruntime- oder Lifecycle-Evidenz erhoben. Die Parent-Runtime-Prüfung ist eine externe Folgearbeit.
 
 ## Nicht ausgeführte Prüfungen
 
@@ -78,5 +61,4 @@ Die normalen Kontrollfälle umfassen auch die fehlende HTTP-Versionsmetadatenpro
 Die Kanonisierung wählt einen vorhandenen, vom Aufrufer angegebenen Checkout. Die vorhandenen Provenienzprüfungen bleiben für die Zulassung von Produktquellen und Artefakten zuständig. Der lokale Fix aktualisiert keinen Parent-Gitlink und qualifiziert keinen anderen Checkout.
 
 ## Finaler Diff- und Review-Status
-
-Für einen atomaren lokalen Task-Branch-Commit vorbereitet. Der genaue Commit und Delivery-Stand werden in der abschließenden Übergabe festgehalten. Dieser Record behauptet keinen Push, PR oder Merge. Diff- und Dokumentationsprüfungen bestanden nach der Generatoraktualisierung. Der abschließende native Inventarcheck bestand mit Exit 0. Keine Zugangsdaten oder sensiblen Rohdaten enthalten.
+Für einen atomaren lokalen Task-Branch-Commit vorbereitet. Der genaue Commit und Delivery-Stand werden in der abschließenden Übergabe festgehalten. Dieser Record behauptet keinen Push, PR oder Merge. Keine Zugangsdaten oder sensiblen Rohdaten enthalten.

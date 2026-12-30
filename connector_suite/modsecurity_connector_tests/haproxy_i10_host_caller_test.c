@@ -26,6 +26,8 @@
   fixture_haproxy_modsecurity_transaction_set_response_commit_state
 #define haproxy_modsecurity_transaction_finish_request_body                    \
   fixture_haproxy_modsecurity_transaction_finish_request_body
+#define haproxy_modsecurity_transaction_request_body_event                     \
+  fixture_haproxy_modsecurity_transaction_request_body_event
 #define haproxy_modsecurity_transaction_finish_response_body                   \
   fixture_haproxy_modsecurity_transaction_finish_response_body
 #define msconnector_response_companion_client_open                             \
@@ -342,6 +344,17 @@ static int fixture_haproxy_modsecurity_transaction_finish_request_body(
   memset(d, 0, sizeof(*d));
   finish_calls++;
   return native_result;
+}
+static int fixture_haproxy_modsecurity_transaction_request_body_event(
+    const haproxy_modsecurity_transaction *t, msconnector_event *event,
+    msconnector_error *error) {
+  (void)t;
+  (void)event;
+  (void)error;
+  /* This host-call seam does not create a native P2 event. An unexpected
+   * invocation must fail, never fabricate a successful engine observation. */
+  assert(0 && "native P2 event is outside this host-call fixture");
+  return 0;
 }
 static int fixture_haproxy_modsecurity_transaction_finish_response_body(
     const haproxy_modsecurity_transaction *t, haproxy_modsecurity_decision *d) {

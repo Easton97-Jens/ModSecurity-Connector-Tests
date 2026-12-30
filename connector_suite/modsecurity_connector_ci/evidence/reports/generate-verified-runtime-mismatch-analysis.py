@@ -2548,6 +2548,7 @@ def render_markdown(payload: dict[str, Any]) -> str:
 
 def parse_arguments() -> tuple[argparse.ArgumentParser, argparse.Namespace]:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--output-root", default=None, help="existing private external runtime report root; otherwise EVIDENCE_ROOT")
     parser.add_argument("--connector-root", default=".")
     parser.add_argument("--framework-root", default=None)
     parser.add_argument("--build-root", default=os.environ.get("BUILD_ROOT"))
@@ -2569,12 +2570,12 @@ def analysis_configuration(args: argparse.Namespace, parser: argparse.ArgumentPa
     except VerifiedRunIdError as exc:
         parser.error(str(exc))
     os.environ["VERIFIED_RUN_ID"] = verified_run_id
-    output_dir = Path(args.output_dir).resolve() if args.output_dir else connector_root / "reports/testing/generated/manifest"
+    output_dir = resolve_output_dir(connector_root, args.output_dir, "reports/testing/generated/manifest", runtime=True)
     commands_file = Path(os.path.abspath(args.verified_commands_file)) if args.verified_commands_file else build_root / "verified-runs" / verified_run_id / "verified-commands.json"
     # Only an explicit invocation argument may grant one external receipt.
     # Its directory and paths recorded inside it gain no additional authority.
     approved_files = (commands_file,) if args.verified_commands_file else ()
-    INPUTS = EvidenceInputs((connector_root, framework_root, build_root, verified_run_root),
+    INPUTS = (EvidenceInputs.for_runtime_reports if runtime_report_root() is not None else EvidenceInputs)((connector_root, framework_root, build_root, verified_run_root),
                             files=approved_files)
     return {
         "connector_root": connector_root,
@@ -2732,6 +2733,11 @@ def classified_runtime_mismatches(
     return mismatches, [*native_inputs, *xml_inputs]
 
 
+from modsecurity_connector_ci.lib.generated_report_utils import   runtime_report_root
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint,    resolve_output_dir
+
+
+@runtime_report_entrypoint
 def main() -> int:
     parser, args = parse_arguments()
     configuration = analysis_configuration(args, parser)

@@ -59,22 +59,7 @@ remain explicitly on-demand. No standard-suite expansion is requested.
 
 ## Commands and results
 
-Task evidence below the invoking project's approved external storage root:
-`runs/20261103T115937Z-runtime-readiness/tooling`.
-
-- Framework interpreter, explicit Parent/Framework roots, `ON_DEMAND_TESTS=1`:
-  new finalization test before fix failed all three missing/mismatched/dirty
-  Framework subcases (`framework-pair-before-corrected.log`). An earlier probe
-  lacked `CONNECTOR_REVISION` and failed context admission; it is not defect proof.
-- Same context, `python -m unittest -v modsecurity_connector_tests.test_sonar_coverage
-  tests.ci_security.test_component_sbom`: 33 tests passed (`targeted-final.log`).
-- Exporter's actual runtime lock plus actual selected Framework package metadata:
-  exit 0, ten components, explicitly dirty development and incomplete scope
-  (`current-development.cdx.json`). This is not a final integrated-pair inventory.
-
-Shell entry points use RTK and explicit Framework interpreter. Official 1.6 schema
-was retained under the evidence root; the coordinator records schema validation
-and final shared documentation/integrity checks separately.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 

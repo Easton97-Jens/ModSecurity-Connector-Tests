@@ -37,7 +37,7 @@ Die nachgewiesenen Framework-Projector-, Faktvertrag-, Authority-, Framing-/Sequ
 
 ## Befehle und Ergebnisse
 
-Initiale Abhängigkeitskontrolle:42 rote Subtests (Exit1), extern in `root-native-dependency-red.log`. Nach Ergänzung61 Reader-/Projector-/Contract-/Canonical-Kontrollen grün (Exit0,9.274s), `root-native-dependency-green-r2.log`. Ein früherer Aufruf benannte ein nicht vorhandenes optionales Testmodul: Exit1,45 tatsächliche Tests bestanden; als Befehlsfehler erfasst, nicht als Source-PASS. Die eigenständige Source-Kontrolle sowie Dokumentations-/Whitespace-Prüfungen werden vor dem Commit erneut ausgeführt.
+Initiale Abhängigkeitskontrolle:42 rote Subtests (Exit1), extern in `root-native-dependency-red.log`. Nach Ergänzung61 Reader-/Projector-/Contract-/Canonical-Kontrollen grün (Exit0), `root-native-dependency-green-r2.log`. Ein früherer Aufruf benannte ein nicht vorhandenes optionales Testmodul: Exit1,45 tatsächliche Tests bestanden; als Befehlsfehler erfasst, nicht als Source-PASS. Die eigenständige Source-Kontrolle sowie Dokumentations-/Whitespace-Prüfungen werden vor dem Commit erneut ausgeführt.
 
 ## Sicherheitsauswirkung
 

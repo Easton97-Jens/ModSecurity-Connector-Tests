@@ -1,7 +1,7 @@
 """Offline Sonar credential-confinement and native-scope boundary tests."""
 
 from copy import deepcopy
-from contextlib import chdir
+from contextlib import chdir, ExitStack
 import importlib.util
 import json
 import os
@@ -16,8 +16,32 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 
+from modsecurity_test_framework.storage import storage_root
+from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
+from modsecurity_test_framework.workflow_test_payloads import materialized_workflow_files
+
+_DIAGNOSTIC_SHA256 = "abe9d169e8e0f22ea0a646440cb7fec0d1cd76da4db5c9df3a8bbead8e411c92"
+_DIAGNOSTICS = trusted_workflow_contract(
+    "sonarqube.yml", "contracts/private-diagnostics.py", _DIAGNOSTIC_SHA256,
+    job_id="sonarqube", step_id="support-payload")
+_FRAME_PAYLOADS = (
+    "ci/checks/analysis/prepare-sonar-sdk.sh",
+    "ci/checks/analysis/prepare-sonar-nginx.py",
+    "ci/checks/analysis/prepare-sonar-cfamily.py",
+    "connector_suite/modsecurity_connector_ci/checks/analysis/prepare-sonar-native-context.py",
+)
+_PAYLOAD_STACK = ExitStack()
+_PAYLOAD_TREE = _PAYLOAD_STACK.enter_context(materialized_workflow_files(
+    "sonarqube.yml", _FRAME_PAYLOADS,
+    {**_DIAGNOSTICS.EXPECTED_PAYLOADS, "contracts/private-diagnostics.py": _DIAGNOSTIC_SHA256},
+    parent=storage_root(create=False)))
+unittest.addModuleCleanup(_PAYLOAD_STACK.close)
+
+
 
 def load(name, relative):
+    if relative in _FRAME_PAYLOADS:
+        return _PAYLOAD_TREE.load_source(_PAYLOAD_TREE.root / relative)
     spec = importlib.util.spec_from_file_location(name, ROOT / relative)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -30,6 +54,64 @@ NATIVE = load("sonar_native", "ci/checks/analysis/prepare-sonar-cfamily.py")
 
 def valid_document():
     return CHECKER.yaml.safe_load((ROOT / ".github/workflows/sonarqube.yml").read_text())
+
+
+def serialize_workflow_for_boundary_test(document, reviewed_comments):
+    """Preserve complete scalar data and annotate only actual Action declarations."""
+    value = deepcopy(document)
+    if True in value and "on" in value:
+        raise ValueError("ambiguous trigger keys in test input")
+    value = {("on" if key is True else key): item for key,item in value.items()}
+
+    class WorkflowDumper(CHECKER.yaml.SafeDumper):
+        def ignore_aliases(self, _value):
+            return True
+
+    def string_node(dumper, text):
+        if "\n" in text or CHECKER.FLOW_COLLECTION_RE.search(text):
+            return dumper.represent_scalar("tag:yaml.org,2002:str", text, style="|")
+        return CHECKER.yaml.SafeDumper.represent_str(dumper, text)
+
+    WorkflowDumper.add_representer(str, string_node)
+    WorkflowDumper.add_representer(
+        type(None), lambda dumper, _value: dumper.represent_scalar("tag:yaml.org,2002:null", ""))
+    serialized = CHECKER.yaml.dump(
+        value, Dumper=WorkflowDumper, sort_keys=False, default_flow_style=False,
+        allow_unicode=True, width=1024 * 1024)
+    tree = CHECKER.yaml.compose(serialized, Loader=CHECKER.yaml.BaseLoader)
+
+    def field(node, name):
+        if not isinstance(node, CHECKER.yaml.nodes.MappingNode):
+            raise ValueError("test workflow field is not a mapping")
+        matches = [item for key,item in node.value if key.value == name]
+        if len(matches) != 1:
+            raise ValueError("test workflow field is not unique")
+        return matches[0]
+
+    lines = serialized.splitlines(keepends=True)
+    jobs = field(tree, "jobs")
+    for _job_name,job in jobs.value:
+        steps = field(job, "steps")
+        if not isinstance(steps, CHECKER.yaml.nodes.SequenceNode):
+            raise ValueError("test workflow steps are not a sequence")
+        for step in steps.value:
+            uses = [item for key,item in step.value if key.value == "uses"]
+            if not uses:
+                continue
+            if len(uses) != 1 or not isinstance(uses[0], CHECKER.yaml.nodes.ScalarNode):
+                raise ValueError("test Action reference is not one scalar")
+            node = uses[0]
+            if node.start_mark.line != node.end_mark.line:
+                raise ValueError("test Action reference must stay on one source line")
+            comment = reviewed_comments[node.value]
+            if comment is None or CHECKER.RELEASE_COMMENT_RE.fullmatch(comment) is None:
+                raise ValueError("test Action comment lacks reviewed release provenance")
+            index, column = node.end_mark.line, node.end_mark.column
+            lines[index] = lines[index][:column] + comment + lines[index][column:]
+    result = "".join(lines)
+    if CHECKER.yaml.safe_load(result) != value:
+        raise ValueError("test serialization changed workflow semantics")
+    return result
 
 
 class SonarScopeTests(unittest.TestCase):
@@ -49,7 +131,28 @@ class SonarScopeTests(unittest.TestCase):
 
 class SonarSecretBoundaryTests(unittest.TestCase):
     def test_full_checker_rejects_source_revision_bypasses(self):
-        original = CHECKER.yaml.safe_load((ROOT / ".github/workflows/sonarqube.yml").read_text())
+        real_path = ROOT / ".github/workflows/sonarqube.yml"
+        original_text = real_path.read_text(encoding="utf-8")
+        original = CHECKER.yaml.safe_load(original_text)
+        uses, source_errors = CHECKER.source_uses(real_path)
+        self.assertEqual(source_errors, [])
+        reviewed_comments = {reference: comment for _line,reference,comment in uses}
+        baseline = serialize_workflow_for_boundary_test(original, reviewed_comments)
+        baseline_data = CHECKER.yaml.safe_load(baseline)
+        self.assertIn("on", baseline_data)
+        self.assertNotIn(True, baseline_data)
+        self.assertEqual(
+            [step.get("run") for step in baseline_data["jobs"]["sonarqube"]["steps"]],
+            [step.get("run") for step in original["jobs"]["sonarqube"]["steps"]])
+        self.assertTrue(_DIAGNOSTICS.framework_workflow_allowed(baseline))
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / ".github/workflows/sonarqube.yml"
+            path.parent.mkdir(parents=True)
+            path.write_text(baseline, encoding="utf-8")
+            with chdir(temporary):
+                self.assertEqual(CHECKER.validate_pins(path), [])
+                self.assertEqual(CHECKER.validate_permissions(path, baseline_data), [])
+
         mutations = []
         document = deepcopy(original)
         document["defaults"]["run"]["shell"] = "bash -c 'git checkout master; bash \"$1\"' -- {0}"
@@ -70,32 +173,37 @@ class SonarSecretBoundaryTests(unittest.TestCase):
         document["jobs"]["sonarqube"]["steps"][2]["run"] += "\ngit checkout master\n"
         mutations.append(("modified reviewed run body", document))
         document = deepcopy(original)
-        document["jobs"]["sonarqube"]["steps"][5]["env"] = {"PATH": "/unreviewed/bin"}
+        document["jobs"]["sonarqube"]["steps"][6]["env"] = {"PATH": "/unreviewed/bin"}
         mutations.append(("extra compiler step environment", document))
         document = deepcopy(original)
-        document["jobs"]["sonarqube"]["steps"][5]["run"] = document["jobs"]["sonarqube"]["steps"][5]["run"].replace("prepare-sonar-cfamily.py", "unreviewed-wrapper.py")
+        document["jobs"]["sonarqube"]["steps"][6]["run"] = document["jobs"]["sonarqube"]["steps"][6]["run"].replace("prepare-sonar-cfamily.py", "unreviewed-wrapper.py")
         mutations.append(("changed compiler wrapper", document))
         document = deepcopy(original)
-        document["jobs"]["sonarqube"]["steps"][5]["run"] = document["jobs"]["sonarqube"]["steps"][5]["run"].replace("prepare-sonar-sdk.sh", "unreviewed-sdk.sh")
+        document["jobs"]["sonarqube"]["steps"][6]["run"] = document["jobs"]["sonarqube"]["steps"][6]["run"].replace("prepare-sonar-sdk.sh", "unreviewed-sdk.sh")
         mutations.append(("changed approved SDK producer", document))
         for name, document in mutations:
             with self.subTest(name=name), tempfile.TemporaryDirectory() as temporary:
+                self.assertNotEqual(document, original, "mutation must change its intended contract input")
                 path = Path(temporary) / ".github/workflows/sonarqube.yml"
                 path.parent.mkdir(parents=True)
-                serialized = CHECKER.yaml.safe_dump(document, sort_keys=False)
-                if name == "workflow shell replaces source":
-                    serialized = "\n".join(
-                        "    shell: |\n      " + document["defaults"]["run"]["shell"]
-                        if line.startswith("    shell:") else line
-                        for line in serialized.splitlines()) + "\n"
-                path.write_text("\n".join(
-                    line + " # v7.0.1" if "uses: actions/checkout@" in line else
-                    line + " # v7.0.0" if "uses: actions/setup-python@" in line else
-                    line + " # v8.3.0" if "uses: SonarSource/" in line else line
-                    for line in serialized.splitlines()) + "\n")
+                serialized = serialize_workflow_for_boundary_test(document, reviewed_comments)
+                roundtrip = CHECKER.yaml.safe_load(serialized)
+                expected = {("on" if key is True else key): value for key,value in document.items()}
+                self.assertEqual(roundtrip, expected)
+                self.assertEqual(
+                    [step.get("run") for step in roundtrip["jobs"]["sonarqube"]["steps"]],
+                    [step.get("run") for step in document["jobs"]["sonarqube"]["steps"]])
+                path.write_text(serialized, encoding="utf-8")
                 with chdir(temporary):
+                    # These nine cases keep real Action identities and YAML syntax valid.
                     self.assertEqual(CHECKER.validate_pins(path), [])
-                    self.assertTrue(CHECKER.validate_permissions(path, document))
+                    observed_uses, errors = CHECKER.source_uses(path)
+                    self.assertEqual(errors, [])
+                    self.assertEqual(
+                        [reference for _line,reference,_comment in observed_uses],
+                        [step["uses"] for step in document["jobs"]["sonarqube"]["steps"] if "uses" in step])
+                    self.assertFalse(_DIAGNOSTICS.framework_workflow_allowed(serialized))
+                    self.assertTrue(CHECKER.validate_permissions(path, roundtrip))
 
     def test_full_checker_accepts_real_workflow(self):
         path = ROOT / ".github/workflows/sonarqube.yml"
@@ -135,12 +243,14 @@ class SonarSecretBoundaryTests(unittest.TestCase):
         document = valid_document()
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            for relative in ("ci/lib/common.sh", "ci/tooling/security-tools.lock.yml", "ci/tools/sync-canonical-workflow-pins.py"):
+            for relative in ("ci/lib/common.sh", "ci/tooling/security-tools.lock.yml",
+                             "ci/tools/sync-canonical-workflow-pins.py",
+                             "ci/tools/common_canonical_pins.py", _DIAGNOSTICS.ACTION_PATH):
                 destination = root / relative
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(ROOT / relative, destination)
             common = root / "ci/lib/common.sh"
-            original = document["jobs"]["sonarqube"]["steps"][-1]["with"]["upstream-action"].split("@")[1]
+            original = document["jobs"]["sonarqube"]["steps"][0]["uses"].split("@")[1]
             common.write_text(common.read_text().replace(original, "a" * 40))
             with patch.object(CHECKER, "__file__", str(root / "ci/checks/security/check-github-actions-workflows.py")):
                 self.assertFalse(CHECKER.sonar_pr_secret_allowed(Path(".github/workflows/sonarqube.yml"), document))
@@ -149,17 +259,26 @@ class SonarSecretBoundaryTests(unittest.TestCase):
                 spec.loader.exec_module(module)
                 values = module.source_common(root)
                 (root / "ci/tooling/security-tools.lock.yml").write_bytes(module.lock_values(root, values))
-                document["jobs"]["sonarqube"]["steps"][-1]["with"]["upstream-action"] = "SonarSource/sonarqube-scan-action@" + "a" * 40
+                document["jobs"]["sonarqube"]["steps"][0]["uses"] = "actions/checkout@" + "a" * 40
                 self.assertTrue(CHECKER.sonar_pr_secret_allowed(Path(".github/workflows/sonarqube.yml"), document))
+                document["jobs"]["sonarqube"]["steps"][-1]["env"]["INPUT_UPSTREAM-ACTION"] = (
+                    "SonarSource/sonarqube-scan-action@" + "b" * 40)
+                self.assertFalse(CHECKER.sonar_pr_secret_allowed(Path(".github/workflows/sonarqube.yml"), document))
 
     def test_reviewed_same_repository_scanner_is_allowed(self):
-        from modsecurity_test_framework.sonar_diagnostics_contract import scanner_step
         for wrapped in (False, True):
             document = valid_document()
-            document["jobs"]["sonarqube"]["steps"][-1] = scanner_step("framework", wrapped=wrapped)
-            self.assertEqual(CHECKER.validate_workflow_trust_boundary(
-                Path(".github/workflows/sonarqube.yml"), document, True), [])
-            if wrapped:
+            if not wrapped:
+                with self.assertRaises(ValueError):
+                    _DIAGNOSTICS.scanner_step("framework", wrapped=False)
+                document["jobs"]["sonarqube"]["steps"][-1] = {
+                    "uses": _DIAGNOSTICS.UPSTREAM, "env": {"SONAR_TOKEN": "${{ secrets.SONAR_TOKEN }}"}}
+                self.assertTrue(CHECKER.validate_workflow_trust_boundary(
+                    Path(".github/workflows/sonarqube.yml"), document, True))
+            else:
+                document["jobs"]["sonarqube"]["steps"][-1] = _DIAGNOSTICS.scanner_step("framework")
+                self.assertEqual(CHECKER.validate_workflow_trust_boundary(
+                    Path(".github/workflows/sonarqube.yml"), document, True), [])
                 for path in ("sonarqube.yml", "elsewhere/sonarqube.yml", ".github/other/sonarqube.yml"):
                     self.assertFalse(CHECKER.sonar_pr_secret_allowed(Path(path), document))
 
@@ -189,7 +308,7 @@ class SonarSecretBoundaryTests(unittest.TestCase):
         document["jobs"]["sonarqube"]["env"]["CONNECTOR_REVISION"] = "master"
         cases.append(("unpinned Product revision", document))
         for name, before, after in (
-            ("foreign Product origin", "Easton97-Jens/ModSecurity-conector.git", "unreviewed/foreign.git"),
+            ("foreign Product origin", "Easton97-Jens/ModSecurity-Connectors.git", "unreviewed/foreign.git"),
             ("Product checkout fallback", 'checkout --detach "$CONNECTOR_REVISION"', "checkout master"),
         ):
             document = valid_document()
@@ -198,7 +317,7 @@ class SonarSecretBoundaryTests(unittest.TestCase):
             document["jobs"]["sonarqube"]["steps"][4]["run"] = body.replace(before, after)
             cases.append((name, document))
         document = valid_document()
-        document["jobs"]["sonarqube"]["steps"][5]["run"] = document["jobs"]["sonarqube"]["steps"][5]["run"].replace(
+        document["jobs"]["sonarqube"]["steps"][6]["run"] = document["jobs"]["sonarqube"]["steps"][6]["run"].replace(
             '--connector-revision "$CONNECTOR_REVISION"', '--connector-revision master')
         cases.append(("compiler Product revision fallback", document))
         for section in ("on", "permissions"):
@@ -217,7 +336,7 @@ class SonarSecretBoundaryTests(unittest.TestCase):
             "run": "printenv", "env": {"TOKEN": "${{ secrets.SONAR_TOKEN }}"}})
         cases.append(("token reuse", document))
         document = valid_document()
-        document["jobs"]["sonarqube"]["steps"][-1]["with"]["args"] += " -Dsonar.exclusions=**"
+        document["jobs"]["sonarqube"]["steps"][-1]["env"]["INPUT_ARGS"] += " -Dsonar.exclusions=**"
         cases.append(("argument injection", document))
         document = valid_document()
         document["jobs"]["other"] = deepcopy(document["jobs"]["sonarqube"])
@@ -226,6 +345,60 @@ class SonarSecretBoundaryTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertTrue(CHECKER.validate_workflow_trust_boundary(
                     Path(".github/workflows/sonarqube.yml"), document, True))
+
+        import ast
+        original = (ROOT / ".github/workflows/sonarqube.yml").read_text(encoding="utf-8")
+        for raw in (original + "\ntrue: {}\n", original + "\non: {}\n",
+                    original.replace("permissions:", "permissions: &unreviewed\nunused:", 1)):
+            self.assertFalse(_DIAGNOSTICS.framework_workflow_allowed(raw))
+        base = valid_document()
+        run = base["jobs"]["sonarqube"]["steps"][5]["run"]
+        code = run.split("python3 - <<'PY_WORKFLOW_FILES'\n", 1)[1].rsplit("\nPY_WORKFLOW_FILES", 1)[0]
+        assignment = next(node for node in ast.parse(code).body if isinstance(node, ast.Assign)
+                          and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "FILES")
+        literal = ast.get_source_segment(code, assignment.value)
+        files = _DIAGNOSTICS._workflow_literal_files(base["jobs"]["sonarqube"]["steps"][5]["env"])
+        first = next(iter(files))
+        for label,replacement in (
+            ("nonliteral", "dict(" + literal + ")"),
+            ("duplicate", "{" + repr(first) + ": " + repr(files[first]) + "," + literal[1:]),
+            ("altered bytes", repr({**files, first: files[first] + "\n"})),
+            ("undeclared path", repr({**files, "../unreviewed.py": "pass\n"})),
+        ):
+            document = deepcopy(base)
+            document["jobs"]["sonarqube"]["steps"][5]["run"] = run.replace(literal, replacement, 1)
+            with self.subTest(payload=label):
+                self.assertFalse(CHECKER.sonar_pr_secret_allowed(Path(".github/workflows/sonarqube.yml"), document))
+        for label, raw in (
+            ("transport duplicate path", '{' + json.dumps(first) + ':' + json.dumps(files[first]) + ','
+             + json.dumps(files, ensure_ascii=True, separators=(",", ":"))[1:]),
+            ("transport altered bytes", json.dumps({**files, first: files[first] + "\n"}, ensure_ascii=True, separators=(",", ":"))),
+            ("transport undeclared path", json.dumps({**files, "../unreviewed.py": "pass\n"}, ensure_ascii=True, separators=(",", ":"))),
+        ):
+            document = deepcopy(base)
+            environment = document["jobs"]["sonarqube"]["steps"][5]["env"]
+            environment = {key: value for key, value in environment.items() if not key.startswith("WORKFLOW_FILES_")}
+            raw = raw[:1] + raw[1:].replace("{", r"\u007b")
+            raw = raw.replace("$", r"\u0024").replace("[", r"\u005b").replace("@", r"\u0040")
+            parts = [raw[index:index + 8000] for index in range(0, len(raw), 8000)]
+            environment.update({"WORKFLOW_FILES_FORMAT": "literal-json-chunks-v1", "WORKFLOW_FILES_PARTS": str(len(parts))})
+            environment.update({f"WORKFLOW_FILES_{index:03d}": part for index, part in enumerate(parts)})
+            document["jobs"]["sonarqube"]["steps"][5]["env"] = environment
+            with self.subTest(payload=label):
+                self.assertFalse(CHECKER.sonar_pr_secret_allowed(Path(".github/workflows/sonarqube.yml"), document))
+        for field,value in (("TRUSTED_BOOTSTRAP_COMMIT", "a" * 40),
+                            ("TRUSTED_BOOTSTRAP_WORKFLOW", ".github/workflows/other.yml"),
+                            ("TRUSTED_BOOTSTRAP_REPOSITORY", "other/Framework")):
+            document = deepcopy(base)
+            loader = document["jobs"]["sonarqube"]["steps"][-2]
+            if field == "TRUSTED_BOOTSTRAP_COMMIT":
+                loader["env"][field] = value
+            elif field == "TRUSTED_BOOTSTRAP_WORKFLOW":
+                loader["run"] = loader["run"].replace(".github/workflows/sonar-trusted-runtime-v2.yml", value)
+            else:
+                loader["run"] = loader["run"].replace("https://github.com/Easton97-Jens/ModSecurity-Connector-Tests.git",
+                                                     "https://github.com/" + value + ".git")
+            self.assertFalse(CHECKER.sonar_pr_secret_allowed(Path(".github/workflows/sonarqube.yml"), document))
 
     def test_exception_does_not_apply_to_other_workflows(self):
         self.assertTrue(CHECKER.validate_workflow_trust_boundary(
@@ -467,35 +640,59 @@ class NativeAnalysisBoundaryTests(unittest.TestCase):
 
     def test_parallel_runtime_probe_capture_selects_admitted_product_source(self):
         relative = "connector_suite/modsecurity_connector_tests/runtime_parallel_transactions_probe.c"
-        self.assertIn(relative, __import__("runpy").run_path(
-            str(ROOT / "ci/checks/analysis/native-cfamily-recipes.py"))["NATIVE_UNITS"])
-        with tempfile.TemporaryDirectory() as temporary:
-            base = Path(temporary)
-            source = ROOT / relative
-            capture = SimpleNamespace(
-                root=ROOT, suite=ROOT / "connector_suite", product=base / "selected product",
-                compiler="cc", cxx="c++", includes=[], headers=base / "sdk",
-                environment={"LC_ALL": "C"}, initial={str(source): "source-digest"})
+        recipes = __import__("runpy").run_path(str(ROOT / "ci/checks/analysis/native-cfamily-recipes.py"))
+        self.assertIn(relative, recipes["NATIVE_UNITS"])
+        for layout in ("single-file", "modules"):
+            with self.subTest(layout=layout), tempfile.TemporaryDirectory() as temporary:
+                base = Path(temporary)
+                source = ROOT / relative
+                product = base / "selected product"
+                runtime_source = product / "common/runtime/msconnector_runtime.c"
+                runtime_source.parent.mkdir(parents=True)
+                units = [runtime_source]
+                if layout == "modules":
+                    module = runtime_source.with_name("msconnector_runtime_probe.c")
+                    runtime_source.write_text(
+                        "/*\n *   msconnector_runtime_probe.c synthetic projection control\n */\n"
+                        '#include "msconnector_runtime_internal.h"\n'
+                        "int runtime_capture_control(void) { return 7; }\n")
+                    runtime_source.with_name("msconnector_runtime_internal.h").write_text("#pragma once\n")
+                    module.write_text(
+                        '#include "msconnector_runtime_internal.h"\n'
+                        "int runtime_module_control(void) { return 11; }\n")
+                    units.append(module)
+                else:
+                    runtime_source.write_text("int runtime_capture_control(void) { return 7; }\n")
+                projection = base / "includes"
+                projection.mkdir(mode=0o700)
+                unity = projection / NATIVE.COMMON_RUNTIME_UNITY
+                unity.write_text(recipes["common_runtime_unity_includes"](product))
+                self.assertEqual(
+                    unity.read_text(), "".join(f'#include "{unit}"\n' for unit in units))
+                headers = base / "sdk"
+                headers.mkdir()
+                capture = SimpleNamespace(
+                    root=ROOT, suite=ROOT / "connector_suite", product=product,
+                    projection=projection, compiler="cc", cxx="c++", includes=[projection], headers=headers,
+                    environment={"LC_ALL": "C"}, initial={str(source): NATIVE.file_hash(source)})
 
-            def compiler_witness(command, **kwargs):
-                fragment = Path(command[3])
-                arguments = command[5:]
-                Path(arguments[arguments.index("-o") + 1]).write_bytes(b"object witness")
-                fragment.write_text(json.dumps({
-                    "directory": str(ROOT), "file": str(source),
-                    "arguments": [command[4], *arguments]}))
+                def compiler_witness(command, **kwargs):
+                    fragment = Path(command[3])
+                    arguments = command[5:]
+                    Path(arguments[arguments.index("-o") + 1]).write_bytes(b"object witness")
+                    fragment.write_text(json.dumps({
+                        "directory": str(ROOT), "file": str(source),
+                        "arguments": [command[4], *arguments]}))
 
-            with patch.object(NATIVE.subprocess, "run", side_effect=compiler_witness) as compiler:
-                record, receipt = NATIVE.compile_unit(capture, base, source)
-            compiler.assert_called_once()
-            # The probe includes the whole runtime through the projected
-            # unity header: main file and modules, in both source layouts.
-            runtime = capture.projection / "msconnector_runtime_unity.h"
-            self.assertIn(f'-DRUNTIME_SOURCE="{runtime}"', record["arguments"])
-            self.assertEqual(record["arguments"].count("-c"), 1)
-            self.assertEqual(record["arguments"][record["arguments"].index("-c") + 1], str(source))
-            self.assertEqual(receipt["source"], relative)
-            NATIVE.validated_records(ROOT, {source}, [record])
+                with patch.object(NATIVE.subprocess, "run", side_effect=compiler_witness) as compiler:
+                    record, receipt = NATIVE.compile_unit(capture, base, source)
+                compiler.assert_called_once()
+                self.assertIn(f'-DRUNTIME_SOURCE="{unity}"', record["arguments"])
+                self.assertEqual(record["arguments"].count("-c"), 1)
+                self.assertEqual(record["arguments"][record["arguments"].index("-c") + 1], str(source))
+                self.assertEqual(receipt["source"], relative)
+                self.assertEqual(receipt["source_sha256"], NATIVE.file_hash(source))
+                NATIVE.validated_records(ROOT, {source}, [record])
 
     def test_checkout_output_is_rejected_before_compile(self):
         with self.assertRaisesRegex(ValueError, "outside the checkout"):
@@ -556,7 +753,7 @@ class ApprovedSdkPreparationTests(unittest.TestCase):
                          "ci/lib/path.sh", "ci/lib/common.sh"):
             destination = root / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ROOT / relative, destination)
+            shutil.copyfile(_PAYLOAD_TREE.root / relative if relative in _FRAME_PAYLOADS else ROOT / relative, destination)
         # Preserve real parent admission/creation functions. Replace only the
         # network provisioner and native build with bounded sequence witnesses.
         common = root / "ci/lib/common.sh"

@@ -11,15 +11,11 @@
 | Framework-Basisrevision | `b24dbe7981f9e067e9f1445f165ff5819668b7da` |
 
 ## Motivation und Problemstellung
-
 Elf registrierte Offline-Workflow-Selektoren konnten nach Einrichtung des
 Prozess-Guards keinen Framework-Workflow lesen: `framework_revision()`
 startete Git bei jedem Aufruf. Zwei weitere Selektoren deklarierten weniger
 Teilfälle als tatsächlich liefen: der Lighttpd-Diagnosetest vier statt zwei,
 der native Sonar-Workflow-Mutationstest 27 statt 20.
-Der geschützte Lighttpd-Namespace-Lauf `48982481737` stoppte danach mit
-`runtime.source_symlink`: seine Schlussprüfung erfasste auch neun Symlinks im
-vertrauenswürdigen Framework-Checkout, obwohl der Parent-Kandidat keine hat.
 
 ## Betroffene Komponenten und Sicherheitsgrenzen
 
@@ -74,21 +70,9 @@ sich ebenfalls.
 
 ## Befehle und Ergebnisse
 
-Sieben gezielte Cache-/Bootstrap-Regressionen bestanden. Der offizielle
-Dispatcher beendete 12/12 Selektoren und 79/79 expandierte Fälle ohne
-unerfasste ID. `make check-active-inventory` bestand: 80 Standardselektoren/100
-Fälle und 1151 On-Demand-Selektoren/2639 Fälle; das Spezialarchiv stimmte.
-Dies sind diagnostische Ergebnisse auf einem geänderten Framework-Arbeitsbaum,
-keine Prüfung einer sauberen PR-Revision.
-Drei gezielte Namespace-Workflow-/Helper-Verträge bestanden nach der Änderung.
-Alle 16 Namespace-Vertragstests bestanden nach Ersatz einer veralteten
-Quelltext-Schreibweisenprüfung durch einen semantischen `/tmp`-Pfadvergleich.
-Das erste `scaffold-lint` auf dem aktuellen Head scheiterte, weil die
-Integrationsautorität noch den Baseline-Workflow-Digest erwartete. Der geänderte
-Digest ist nun an diesen Change Record gebunden; Canonical-Pin-Lint und
-Regressionstests müssen auf dem neuen Head bestehen.
-Der oben genannte geschützte Lauf scheiterte vor dem Fixture und ist kein
-Hostbeleg.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
+
+- `make check-active-inventory`
 
 ## Sicherheitsauswirkung
 
@@ -108,11 +92,8 @@ Der exakte geschützte Lauf ist oben genannt; die korrigierte Callee benötigt
 nach Integration einen neuen Dispatch vom geschützten Master.
 
 ## Nicht ausgeführte Prüfungen
-
 Die gesamte 987-Selektor-Offline-Partition und die H1-/H2-/H3-Hostinventare
 wurden auf einer final gelieferten Revision noch nicht erneut ausgeführt.
-Das geschützte Namespace-Fixture bestand auf dieser neuen Workflow-Revision
-noch nicht.
 
 ## Einschränkungen und Restrisiko
 

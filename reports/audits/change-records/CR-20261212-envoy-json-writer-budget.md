@@ -39,9 +39,7 @@ The Envoy audit probe, evidence validator and focused Python regressions cover t
 
 ## Commands and results
 
-The focused Python regression suite passes five checks, including rejection of evidence with the old 4096-byte budget on each replay. A native run measured a 1300-byte response-header event. Configured limits of 1301 and 1300 bytes preserved the full events, and 1299 bytes rejected the event. The separate metadata-truncation probe also passed.
-
-The exact command lines and run paths are maintained in the task's external evidence; this record does not claim an additional execution.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 

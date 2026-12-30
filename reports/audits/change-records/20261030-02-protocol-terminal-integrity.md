@@ -20,34 +20,21 @@ not a PR merge. It remains independent of Draft #144; Parent and MRTS are
 unchanged. The original no-new-tests statements below describe October30 only.
 
 Twelve new self-test methods expand into **51 explicit variants**: 47 negative
-and four positive controls. They cover primary/follow-up integer schemas,
-missing/mistyped/failed terminal metadata, HTTP-denial status coherence, strict
-known/unmapped failed exits, optional normal follow-ups and legitimate
-unknown-length success/denial. These are explicitly selected Framework
+and four positive controls. These are explicitly selected Framework
 self-tests, not additional default cases. The migrated standard inventory stays
 at100 cases; no selector, binding, archive or generated migration map changes.
 
-Actual RTK-wrapped validation with the Framework interpreter and external
-`TMPDIR`: `python -m unittest discover -s tests/protocol_client -q` passed
-**43 methods**, including the31 existing methods. Importing the unchanged
-`d503ddbe` validator into the same12 new methods produced **44 assertion
-failures, zero errors, exit1**; the fixed validator passes all51 variants.
 Three negative follow-up-schema controls were already rejected by the old
 reader. Four positive variants remain accepted. This is artifact-admission
 proof, not real H2/H3 traffic, host qualification or authenticated attestation.
 
-The four existing no-CRS artifact/correlation/revalidation/finalizer consumer
-methods also passed. `make check-documentation check-canonical-common-pins`
-passed (links,340 bilingual pairs, path references, Change Record and pins);
-syntax and whitespace checks passed. A first documentation run rejected an
+A first documentation run rejected an
 extra level-two record heading; changing it to a subsection restored the
 template contract. Independent final test/EN-DE review found no blocker.
 
 ## Motivation and problem statement
-
 The protocol artifact reader trusted a normal `PASS` without checking Curl's
-terminal outcome. A contradictory failed transfer could therefore pass the
-reader's protocol and provenance checks. Primary schema versions were unchecked;
+terminal outcome. Primary schema versions were unchecked;
 strict independent follow-up success also lacked terminal-outcome validation.
 Producer/caller source tracing established these gaps, not a new runtime run.
 
@@ -98,22 +85,7 @@ and normal-success observation factory in the same protocol evidence test file.
 
 ## Commands and results
 
-Commands use RTK, Framework-owned Python3.14.4 and external temporary/cache
-roots. `<Framework-python>` denotes the configured Framework interpreter;
-`<task-evidence>` denotes external run-scoped evidence, not a source path.
-
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| `rtk bypass make test-protocol-client PYTHON=<Framework-python>` before implementation | 0 | 31 existing tests passed | External command record |
-| Existing protocol and four no-CRS checks before positive-data maintenance | 2 / 1 | Old positive observations rejected for missing terminal facts | `<task-evidence>/protocol-client.log`, `<task-evidence>/no-crs-protocol.log` |
-| `rtk bypass <Framework-python> -m unittest` selecting four existing no-CRS protocol methods | 0 | Four existing checks passed | `<task-evidence>/no-crs-protocol-final.log` |
-| `rtk bypass <Framework-python> -m py_compile` on three changed Python files | 0 | Compilation passed | External command record |
-| `rtk bypass make test-protocol-client check-documentation PYTHON=<Framework-python>` after strict-primary repair | 0 | 31 existing tests, links, bilingual/path checks and Change Records passed | `<task-evidence>/final-local-checks.log` |
-| Four existing no-CRS protocol methods after strict-primary repair | 0 | Four passed | `<task-evidence>/no-crs-protocol-strict-final.log` |
-| `rtk bypass git diff --check` | 0 | No whitespace errors | External command record |
-
-Independent read-only source/compatibility review found no blocking issue.
-Hosted CI/Sonar and delivery results remain revision-bound in the Draft PR.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 

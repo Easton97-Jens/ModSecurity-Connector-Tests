@@ -73,7 +73,7 @@ Offline-Belegen des koordinierenden Auftrags.
 
 | Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
 | --- | --- | --- | --- |
-| `rtk bypass python -B -m unittest tests.security_regression.test_httpd_source_recovery -v` | 0 | 20 bestanden in 89.470 Sekunden; keine Fehlschläge, Fehler oder Skips | HTTPD71-Quellprüfung, 2026-11-14 |
+| `rtk bypass python -B -m unittest tests.security_regression.test_httpd_source_recovery -v` | 0 | 20 bestanden; keine Fehlschläge, Fehler oder Skips | HTTPD71-Quellprüfung, 2026-11-14 |
 | Aktuelle `ci/provisioning/httpd-checksum-cache.py`-CLI mit echtem Archiv, Prüfsumme und exaktem `--downloaded-from` | 0 | `downloaded_verified_metadata`; echter privater Cache zugelassen | Derselbe Offline-Lauf |
 | `rtk bypass patch --dry-run --batch --forward --fuzz=0 -p1 -i` mit `ci/provisioning/patches/apache/h2-joined-stream-purge.patch` | 0 | Release-`h2_mplx.c` ohne Fuzz oder Offset akzeptiert; kein Quellschreibzugriff | Derselbe Offline-Lauf |
 | `rtk bypass git diff --check` | 0 | Quell-Whitespace sauber | Derselbe Offline-Lauf |

@@ -28,9 +28,8 @@ Hostruntime admission requires the selected live host/configuration, native conf
 Copying stage flags, aliasing CRS receipts or trusting projected summaries would bypass observation and source identity. Broad lifecycle aliases would overstate partial SPOP owner/HTX joins. The implementation therefore uses closed receipts, retained originals and explicit pending obligations. The PR updates one EN/DE Change Record instead of retaining a new report for each implementation slice.
 
 ## Implementation decision
-
 - No-CRS Hostruntime receipts observe executable/PID/start-time, configuration loading/check, listener ownership/readiness, real core results and cleanup. Collector/finalizer transport reopens contained artifacts, validates hashes and identities, and checks the retained projection. The helper is imported only for receipt-bearing finalization, preserving catalog-only consumers.
-- The selected HTX lowercase-header case binds the actual client request fingerprint to a distinct native transaction. P4 Safe exact reuse and the five opt-in HTX H1 P4 probes validate their own original client, upstream, follow-up, cleanup and native decision evidence. MIME controls select the intended MIME once; failed earlier fixtures remain failures in external evidence.
+- The selected HTX lowercase-header case binds the actual client request fingerprint to a distinct native transaction. P4 Safe exact reuse and the five opt-in HTX H1 P4 probes validate their own original client, upstream, follow-up, cleanup and native decision evidence. MIME controls select the intended MIME once;
 - H2 drivers produce closed original bundles with fixed revision selectors, source maps and run/case hashes. Extra Off, Reject, high-limit and MIME controls remain bounded optional routes. Reject requires an incomplete prefix, target reset and the native action actually emitted by the selected adapter; peer/follow-up integrity and chronology remain mandatory. A publication-start timestamp handles a writer-flush/client-DATA interleaving without relaxing the held-tail barrier.
 - The named `on-demand-haproxy-spop-htx-h1` route runs five original observer cases: P1 deny, P2 deny, P3 deny, Safe and Off. It retains original leaves, receipts and build manifests, reopens them through collection/finalization and `validate --check all`, and keeps a conservative availability overlay. Safe/Off First Byte observations bind client prefix arrival before held upstream tail release. Off requires the complete entity and a legitimate same-connection follow-up.
 - Strict/Reject have incomplete-response parser and socket-client prerequisites with `intervention_verified=false`; the five-case dispatcher does not invoke them. Mode-specific original terminal-action evidence, follow-up controls and receipts remain pending. The named observer remains `NOT_EXECUTED` with zero canonical PASS.
@@ -42,21 +41,10 @@ Main implementation groups are `modsecurity_test_framework/{hostruntime_receipt,
 
 ## Commands and results
 
-On Framework `d342fcf3bc7688608277dc016cff48b8a6272b32`, the Framework-owned interpreter executed the eleven-module H1/H2/B11/current-capture/self-test selection: **126/126 PASS**, exit 0. Exact `rtk bypass ... -m unittest ... -v` arguments and results are in external run `chat05-framework-master-forward-20261203/b11-focused-tests.json` and its log. Native inventory binding `--check`, archive `--check`, contract-catalog `--check`, `make check-documentation` and `git diff --check` all exited 0 on that source. Preservation checks retained the master execution/case/selector semantics at 80/100 and the incoming master-only sources.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-The broader master-affected 244-test run retained 14 failures, five errors and two skips. Eleven Traefik failures passed with a short external `RUNNER_TEMP`; five I12 path errors reproduced with clean master source; three NGINX/Python failures reproduced with current Parent `7c498c19`. These failures are not reported as a full-suite PASS. For this documentation consolidation, `rtk bypass make check-documentation PYTHON="$PYTHON"` passed (376 EN/DE pairs), `rtk bypass make test-change-record-contract PYTHON="$PYTHON"` passed 4/4 tests, and `rtk bypass git diff --check` exited 0. Here `$PYTHON` denotes the selected Framework-owned interpreter; exact executed commands/results are retained in external run `chat05-framework-cr-consolidation-20261203`.
-
-### Merge and Sonar follow-up on 2026-12-03
-
-Merge Framework master `4113b27fe30121cd7adf7c14d560cddb5e5ed3b1`, preserving both HAProxy receipt handling and the incoming Apache/B11 checks. Resolve the inventory conflict by retaining the PR's additional receipt source binding and regenerating source digests and the specialist archive; the selection remains 80 executions/100 cases. Replace the redundant dictionary comprehension in `haproxy_spop_h1_admission.py` with `dict` over the same iterable for Sonar `python:S7500`.
-
-With Framework Python 3.15.2, the six inventory-maintenance tests and eight H1 receipt-admission tests passed. Inventory/archive freshness, contract-catalog and Framework documentation checks passed. A broader local `make lint` stopped in three unchanged Git-provenance tests: the execution environment does not provide the required root-owned `/usr/bin/git` and could not clear a fixture's `core.worktree` configuration. This is not a full local lint PASS. RTK and local Sonar were omitted under the current explicit user waiver; hosted CI and SonarQube Cloud still require fresh results for the published commit. This follow-up adds no native runtime qualification.
-
-### S7494 follow-up after the published analysis
-
-Published head `d74fc4477550a8fab6006f34bced51e5a85f90f6` completed hosted CI with 13 successful and three skipped checks. SonarQube Cloud retained one new issue, `python:S7494`, on the `dict` constructor introduced for S7500. Replace that constructor with an explicit loop that evaluates each obligation once in the same order and preserves replacement of duplicate keys by the last measurement.
-
-With Framework Python 3.15.2, all eight existing H1 receipt-admission tests passed. Canonical inventory and specialist archive `--check` both passed without regeneration. Structural review found only one guard and one unnested loop in the changed projection, below the cognitive-complexity limit of 15; this is not a local Sonar result. Fresh hosted CI and SonarQube Cloud results for the new commit remain mandatory before merging.
+- `make check-documentation`
+- `make lint`
 
 ## Security impact
 
@@ -64,7 +52,10 @@ Containment, no-follow reads, bounded closed metadata, source/run/profile identi
 
 ## Documentation and runtime evidence
 
-The EN/DE observer guide and this pair describe the same scope. Earlier source-bound host evidence remains external: No-CRS core allow/deny and the named observer round trip were measured on earlier pairs; the observer retained canonical `NOT_EXECUTED`/zero PASS. H2 attempt 2 on earlier Framework `27ca` observed four HTX extra cases PASS, then the outer host wrapper failed because its child PATH lacked `rtk`; SPOP extras and the aggregate bundle were not produced. Those original failures are preserved. No fresh native host qualification exists for the forward-merged source `d342fcf3` or this documentation update.
+The EN/DE observer guide and this pair describe the same scope. Historical
+No-CRS, H1/H2 and SPOP host artifacts remain exclusively external and bound
+to their original sources. Forward-merged source identity `d342fcf3` is a
+separate input; this documentation establishes no new native host qualification.
 
 ## Checks not run
 

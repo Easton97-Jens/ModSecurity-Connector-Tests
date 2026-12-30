@@ -25,7 +25,7 @@ REPORT_ROOT = OUTPUT_ROOT / FRAMEWORK_REPORT_DIR
 SNAPSHOT_FILENAME = "runtime-validation-snapshot.json"
 SNAPSHOT = REPORT_ROOT / SNAPSHOT_FILENAME
 SNAPSHOT_LAYOUT: "SnapshotLayout | None" = None
-for path in (FRAMEWORK_ROOT / "tests" / "runners", FRAMEWORK_ROOT / "ci" / "lib"):
+for path in (FRAMEWORK_ROOT / "tests" / "runners", FRAMEWORK_ROOT / "ci" / "lib", FRAMEWORK_ROOT / "connector_suite"):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
@@ -37,7 +37,7 @@ from response_body_status import (  # noqa: E402
     matrix_status_for_result,
     response_body_non_promotion_fields,
 )
-from report_output_paths import (  # noqa: E402
+from modsecurity_connector_ci.lib.report_output_paths import (  # noqa: E402
     report_root_for as shared_report_root_for,
     resolve_allowed_output_root as shared_resolve_allowed_output_root,
     resolve_root,
@@ -84,6 +84,7 @@ def resolve_allowed_output_root(output_root: str | Path | None) -> Path:
         output_root,
         framework_root=FRAMEWORK_ROOT,
         connector_root=CONNECTOR_ROOT,
+        require_external=True,
     )
 
 
@@ -94,6 +95,7 @@ def report_root_for(output_root: Path) -> Path:
         connector_root=CONNECTOR_ROOT,
         framework_report_dir=FRAMEWORK_REPORT_DIR,
         connector_report_dir=CONNECTOR_REPORT_DIR,
+        require_external=True,
     )
 
 
@@ -743,7 +745,10 @@ def main() -> int:
     parser.add_argument("--build-root", default=str(default_build_root()))
     parser.add_argument("--framework-root", default=str(FRAMEWORK_ROOT))
     parser.add_argument("--connector-root", default=str(Path.cwd()))
-    parser.add_argument("--output-root")
+    parser.add_argument(
+        "--output-root", required=True,
+        help="Existing private external run root with a private reports/testing directory; source checkouts are rejected.",
+    )
     parser.add_argument("--apache-exit-code", default="not_run")
     parser.add_argument("--nginx-exit-code", default="not_run")
     parser.add_argument("--haproxy-exit-code", default="not_run")

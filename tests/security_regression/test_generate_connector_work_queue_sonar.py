@@ -159,6 +159,7 @@ class ConnectorWorkQueueSonarTests(unittest.TestCase):
             output_root = root / "outside"
             connector_root.mkdir()
             output_root.mkdir()
+            output_root.chmod(0o755)
             environment = dict(os.environ)
             for name in ("VERIFIED_RUN_ROOT", "BUILD_ROOT", "MRTS_BUILD_ROOT", "MRTS_ROOT"):
                 environment.pop(name, None)
@@ -181,13 +182,15 @@ class ConnectorWorkQueueSonarTests(unittest.TestCase):
                 env=environment,
             )
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("output root must resolve exactly", result.stderr)
+            self.assertIn("0700", result.stderr)
             self.assertFalse((output_root / "reports").exists())
 
     def test_main_writes_only_under_a_valid_connector_root(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             connector_root = Path(temporary_directory) / "connector"
             connector_root.mkdir()
+            evidence_root = Path(temporary_directory) / "evidence"
+            evidence_root.mkdir(mode=0o700)
             environment = dict(os.environ)
             for name in ("VERIFIED_RUN_ROOT", "BUILD_ROOT", "MRTS_BUILD_ROOT", "MRTS_ROOT"):
                 environment.pop(name, None)
@@ -199,6 +202,8 @@ class ConnectorWorkQueueSonarTests(unittest.TestCase):
                     str(ROOT),
                     "--connector-root",
                     str(connector_root),
+                    "--output-root",
+                    str(evidence_root),
                 ],
                 cwd=ROOT,
                 text=True,
@@ -208,9 +213,15 @@ class ConnectorWorkQueueSonarTests(unittest.TestCase):
                 env=environment,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            generated_root = connector_root / "reports/testing/generated/canonical"
-            self.assertTrue((generated_root / "connector_work_queue.generated.json").is_file())
-            self.assertTrue((generated_root / "connector_work_queue.generated.md").is_file())
+            generated_root = evidence_root / "reports/testing/generated/work-queues"
+            self.assertTrue((generated_root / "connector-work-queue.generated.json").is_file())
+            self.assertTrue((generated_root / "connector-work-queue.generated.md").is_file())
+
+            self.assertFalse((connector_root / "reports").exists())
+
+            legacy_root = evidence_root / "reports/testing/generated/canonical"
+            self.assertFalse((legacy_root / "connector_work_queue.generated.json").exists())
+            self.assertFalse((legacy_root / "connector_work_queue.generated.md").exists())
 
 
 if __name__ == "__main__":

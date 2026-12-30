@@ -37,11 +37,7 @@ Use actual temporary Git commits with old/new fixed MRTS gitlinks. Pass the appr
 
 ## Commands and results
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| Both existing updater/candidate unittest modules | 0 | 79 tests passed, including seven new cases | integration run 20261103T175654Z-integration; parent-mrts-handoff/final-regressions-green.log |
-| Four focused fixture followups | 0 | Corrected contexts pass; prior assumptions proven from exact Git objects | parent-mrts-handoff/fixture-followup.log and fixture-baseline-provenance.json |
-| Native maintenance writer/checker, inventory and documentation checks | Recorded in PR receipts | Required before publication | framework-handoff-checks/commands.json |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 
@@ -57,7 +53,9 @@ Local Sonar preflight, installation and authentication repair remain suspended. 
 
 ## Limitations and residual risk
 
-The separate historical migration-map failure is unchanged and has independently reproduced on its original base. These regressions do not repair it or classify it as a pass. Final merged-pair runtime and master CI require separate evidence.
+The separate historical migration-map defect remains outside these regressions.
+This record does not reclassify it as a pass. Final merged-pair runtime and
+master CI require their own external evidence.
 
 ## Final diff and review status
 

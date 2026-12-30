@@ -47,18 +47,9 @@ Die bisherigen freien Funktions-IDs entsprechen den klassenqualifizierten Leaves
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit-Code | Ergebnis |
-| --- | --- | --- |
-| `rtk make check-active-inventory` mit explizitem Kandidaten | 0 | 100 Standard- und 2.600 On-demand-Fälle, Archivprüfung bestanden |
-| Connector-CLI mit `--keep-going --strict-skips` | 0 | Zehn ausgewählte Standard- und acht ausgewählte On-demand-Ausführungen bestanden |
-| Supplemental-Python-CLI mit dem SPOP-Modul | 0 | Fünf Leaves erreichten die Methode und bestanden, darunter zwölf einzeln beobachtete native Szenarien |
-| Supplemental-Python-CLI mit dem SPOP-Binding-Modul | 0 | Alle 26 Leaves bestanden, einschließlich zweier einzeln beobachteter ASan/UBSan-Lifetime-Szenarien |
-| Erster Connector-CLI-Lauf für beide Ubuntu-Auditselektoren | 2 | Die NGINX-Assertion bestand. Die alte Broker-Assertion scheiterte an der Delegation. |
-| Connector-CLI mit dem vorhandenen Broker-On-demand-Selektor | 0 | Delegation und Ubuntu-Runner des gepinnten Workflows bestanden. |
-| Supplemental-Python-CLI des Frameworks | 0 | Alle 57 entdeckten und gestarteten Leaves bestanden. |
-| Erweiterte NGINX-TLS-H2-Abnahme auf der isolierten Kombination | 0 | Alle zwölf Fälle bestanden. Die Basis hatte acht bestandene Fälle und vier fehlgeschlagene Reset-Nachweise. |
-| Supplemental-Vertragssuite für Protokollbelege | 0 | 20 Methoden und 138 beobachtete Subtests bestanden, einschließlich fehlender oder widersprüchlicher Reset-Frames. |
-| Apache-H2-Collector-Vertragssuite | 0 | 11 Methoden bestanden, darunter 12 Änderungen am Verbindungsnachweis oder an der Peer-Antwort. |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
+
+- `make check-active-inventory`
 
 ## Sicherheitsauswirkung
 

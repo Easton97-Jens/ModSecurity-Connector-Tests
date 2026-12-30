@@ -31,7 +31,7 @@ class AcceptanceCasesTest(unittest.TestCase):
         rules.write_text("SecRuleEngine On\n")
         self.sdk = self.root / "transaction.cc"
         self.sdk.write_text("independent SDK source fixture\n")
-        self.ledger = json.loads((source_path('reports/audits/apache-i12-20261015/case-ledger.json', root=ROOT)).read_text())
+        self.ledger = json.loads((source_path('config/testing/apache-i12-acceptance-contracts.json', root=ROOT)).read_text())
         self.catalog = []
         for row in self.ledger["rows"]:
             requirement = row["selected_requirement"]

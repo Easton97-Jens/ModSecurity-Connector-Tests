@@ -44,6 +44,10 @@ static int handoff(const msconnector_runtime *runtime, msconnector_runtime_trans
     handle[MSCONNECTOR_RUNTIME_RESPONSE_COMPANION_HANDLE_SIZE - 1U] = '\0';
     return 1;
 }
+static int handoff_callback(const msconnector_runtime_response_companion_handoff *input) {
+    return handoff(input->runtime, input->transaction, input->userdata,
+        input->response_handle, input->error);
+}
 typedef struct writer { int fd; size_t length; size_t marker; int expected_status; } writer;
 static void *client(void *opaque) {
     const writer *input = opaque;
@@ -102,7 +106,7 @@ int main(int argc, char **argv) {
     profile.connector_name="lighttpd"; profile.integration_mode="native-test";
     profile.transaction_profile=msconnector_profile_registry_find("lighttpd-stock");
     profile.map_request=msconnector_generic_map_request;
-    profile.handoff_response_companion=handoff;
+    profile.handoff_response_companion=handoff_callback;
     service.profile=&profile; service.connection_timeout_ms=15000UL;
     assert(msconnector_runtime_create("lighttpd", config_path, &service.runtime, error_text, sizeof(error_text)));
     assert(msconnector_runtime_set_transaction_profile(service.runtime,profile.transaction_profile));

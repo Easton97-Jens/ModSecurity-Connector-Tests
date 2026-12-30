@@ -463,7 +463,7 @@ def update_full_run_evidence(report_dir: Path) -> None:
 
 
 def build_analysis(connector_root: Path, framework_root: Path) -> dict[str, Any]:
-    report_dir = connector_root / REPORT_DIR
+    report_dir = runtime_report_path(connector_root, REPORT_DIR)
     connector_queue = read_json(report_path(connector_root, "connector_work_queue", "json"))
     full_runtime_matrix = read_json(report_path(connector_root, "full_runtime_matrix", "json"))
     entries = [
@@ -516,6 +516,9 @@ def build_analysis(connector_root: Path, framework_root: Path) -> dict[str, Any]
             "request_or_rule_changed": False,
         },
     }
+
+
+from modsecurity_connector_ci.lib.generated_report_utils import runtime_report_path
 
 
 def main() -> int:

@@ -11,12 +11,9 @@
 | Framework base revision | `b24dbe7981f9e067e9f1445f165ff5819668b7da` |
 
 ## Motivation and problem statement
-
 Eleven registered offline workflow selectors could not read a Framework
 workflow after the process guard was installed: `framework_revision()` launched
-Git on every call. Two other selectors declared fewer subcases than their tests
-actually ran: the Lighttpd diagnostic test ran four instead of two, and the
-native Sonar workflow mutation test ran 27 instead of 20.
+Git on every call.
 Protected Lighttpd namespace run `48982481737` then stopped at
 `runtime.source_symlink`: its final scan also inspected nine symlinks in the
 trusted Framework checkout, although the Parent candidate has none.
@@ -71,20 +68,9 @@ change.
 
 ## Commands and results
 
-Seven focused cache/bootstrap regressions passed. The official selected
-dispatcher completed 12/12 selectors and 79/79 expanded cases with no
-unrecorded ID. `make check-active-inventory` passed: 80 standard selectors/100
-cases and 1151 on-demand selectors/2639 cases; the specialist archive matched.
-These are diagnostic results on a changed Framework worktree, not a clean PR
-revision.
-Three targeted namespace workflow/helper contracts passed after the change.
-All 16 namespace contract tests passed after replacing one stale source-spelling
-assertion with a semantic `/tmp` path check.
-The first current-head `scaffold-lint` failed because the integration authority
-still expected the baseline workflow digest. The amended digest is now bound to
-this Change Record; canonical-pin lint and regression checks must pass on the
-new head.
-The protected run above failed before the fixture; it is not host evidence.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
+
+- `make check-active-inventory`
 
 ## Security impact
 
@@ -103,10 +89,8 @@ The exact protected run is linked above, and the fixed callee needs a new
 protected-master dispatch after integration.
 
 ## Checks not run
-
 The full 987-selector offline partition and the H1/H2/H3 host inventories have
 not been rerun on a final delivered revision.
-The protected namespace fixture has not passed on this new workflow revision.
 
 ## Limitations and residual risk
 

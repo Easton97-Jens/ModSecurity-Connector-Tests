@@ -5,7 +5,7 @@ remain unreviewed until a separate exact-file Root review authorizes evaluation.
 Inherited exports are read-only; current results are written to a new directory.
 """
 from __future__ import annotations
-from modsecurity_test_framework.connector_context import connector_root, test_root, load_source
+from modsecurity_test_framework.connector_context import connector_root, test_root, source_path, load_source
 
 import copy
 import json
@@ -40,15 +40,16 @@ def storage_root(root=None):
 
 
 REPOSITORY = connector_root()
-BASELINE = REPOSITORY / "reports/testing/lighttpd-i12-20261015"
+CONTRACT_FIXTURE = "config/testing/lighttpd-i12-acceptance-contracts.json"
 ROUTES = ("lighttpd-stock-sidecar", "lighttpd-patched-native", "lighttpd-stock-native-control")
 EXTERNAL_ROOT = configured_external_root()
 LEDGER = load_source(REPOSITORY / 'ci/evidence/reports/generate-pr382-i12-lifecycle-ledger.py')
 ORACLES = LEDGER.ORACLES
 SOURCES = load_source(Path(__file__).with_name('ledger.py'))
+OUTPUT_PATHS = load_source(source_path('ci/lib/report_output_paths.py', root=REPOSITORY))
 LOADED_SOURCES = {
     str(Path(module.__file__).absolute()): SOURCES.snapshot(Path(module.__file__))
-    for module in (LEDGER, ORACLES, SOURCES)
+    for module in (LEDGER, ORACLES, SOURCES, OUTPUT_PATHS)
 }
 LOADED_SOURCES[str(Path(__file__).absolute())] = SOURCES.snapshot(Path(__file__))
 
@@ -68,20 +69,51 @@ def reference(path, role=None, **metadata):
     return result
 
 
-def original_row(case_id, baseline_dir=BASELINE):
+def normative_contract_rows():
+    """Read Framework-owned Stock contracts without treating them as run evidence."""
+    source = source_path(CONTRACT_FIXTURE, root=REPOSITORY)
+    raw, ref = SOURCES.snapshot(source)
+    document = json.loads(raw)
+    if document.get("schema") != "lighttpd-i12-acceptance-contracts-v1":
+        raise ValueError("Expected the normative lighttpd acceptance-contract fixture")
+    return document["rows"], {**ref, "role": "normative_contract_source"}
+
+
+def external_baseline_directory(baseline_dir):
+    """Admit only an explicitly selected external historical input directory."""
+    if baseline_dir is None:
+        raise ValueError("Select an explicit external baseline directory for historical artifacts")
+    directory = OUTPUT_PATHS.resolve_external_output_parent(
+        baseline_dir, framework_root=test_root(), connector_root=REPOSITORY)
+    if not directory.is_relative_to(EXTERNAL_ROOT):
+        raise ValueError("Historical baseline must belong to the declared external evidence root")
+    storage_root(EXTERNAL_ROOT)
+    return directory
+
+
+def external_output_root():
+    root = storage_root(EXTERNAL_ROOT)
+    return OUTPUT_PATHS.resolve_external_output_root(
+        root, framework_root=test_root(), connector_root=REPOSITORY)
+
+
+def original_row(case_id, baseline_dir=None):
     parts = case_id.split("::")
     if len(parts) != 3 or parts[0] != "I12" or parts[1] not in ROUTES:
         raise ValueError("Expected an exact original lighttpd ID")
-    source = Path(baseline_dir) / (parts[1] + "-cases.json")
-    rows = json.loads(source.read_text())["rows"]
+    if baseline_dir is None:
+        rows, _source_ref = normative_contract_rows()
+    else:
+        source = external_baseline_directory(baseline_dir) / (parts[1] + "-cases.json")
+        rows = _read_physical(source)[0]["rows"]
     matches = [row for row in rows if row["run_scoped_case_id"] == case_id]
     if len(matches) != 1:
         raise ValueError("Original ID is absent or ambiguous")
     return matches[0]
 
 
-def packet_template(case_id, identity):
-    row = original_row(case_id)
+def packet_template(case_id, identity, baseline_dir=None):
+    row = original_row(case_id, baseline_dir=baseline_dir)
     return {
         "run_scoped_case_id": case_id,
         "leg_id": row["leg_id"],
@@ -176,12 +208,9 @@ def packet_validator(packet):
 
 def qualification_destination(output_dir):
     destination = Path(output_dir)
-    external = destination.absolute().is_relative_to(EXTERNAL_ROOT)
-    if (".." in destination.parts or not (external
-            or destination.absolute().is_relative_to(REPOSITORY / "reports/testing"))):
-        raise ValueError("Qualification output must belong to the external run or testing report root")
-    if external:
-        storage_root(EXTERNAL_ROOT)
+    external = external_output_root()
+    if ".." in destination.parts or not destination.absolute().is_relative_to(external):
+        raise ValueError("Qualification output must belong to the declared external run root")
     if destination.exists() or destination.is_symlink():
         raise ValueError("Current qualification output must be a fresh physical directory")
     for parent in destination.absolute().parents:
@@ -191,13 +220,13 @@ def qualification_destination(output_dir):
     return destination
 
 
-def qualify(packet_proposal_path, oracle_record_path, root_review_path, output_dir):
+def qualify(packet_proposal_path, oracle_record_path, root_review_path, output_dir, baseline_dir=None):
     """Require a separate Root review, then call the unchanged shared validators."""
     packet, packet_ref = _read_physical(packet_proposal_path)
     record, record_ref = _read_physical(oracle_record_path)
     review, review_ref = _read_physical(root_review_path)
     case_id = packet["run_scoped_case_id"]
-    row = original_row(case_id)
+    row = original_row(case_id, baseline_dir=baseline_dir)
     if record.get("run_scoped_case_id") != case_id:
         raise ValueError("Oracle proposal cannot transfer between original IDs")
     if (review.get("reviewed_by") != "root" or review.get("run_scoped_case_id") != case_id

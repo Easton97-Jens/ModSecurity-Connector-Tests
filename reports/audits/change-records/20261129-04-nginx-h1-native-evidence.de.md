@@ -12,8 +12,7 @@
 | Issue oder Pull Request | Folgeänderung zu [Framework-PR #197](https://github.com/Easton97-Jens/ModSecurity-test-Framework/pull/197) |
 
 ## Motivation und Problemstellung
-
-Der NGINX-H1-Lauf erreichte die HTTP-, Configtest- und First-Byte-Prüfungen. PR #197 korrigiert den privaten Ergebnisstream. Der Launcher musste außerdem den neuen Arbeitsordner für den Worker durchquerbar machen. Der erfolgreiche Producer für `valid_rules_file` belegte beide nativen Prozesse, die der kanonische Receipt-Vertrag noch nicht unterstützte.
+PR #197 korrigiert den privaten Ergebnisstream. Der Launcher musste außerdem den neuen Arbeitsordner für den Worker durchquerbar machen. Der erfolgreiche Producer für `valid_rules_file` belegte beide nativen Prozesse, die der kanonische Receipt-Vertrag noch nicht unterstützte.
 
 ## Betroffene Komponenten und Sicherheitsgrenzen
 
@@ -38,14 +37,11 @@ Die Runner- und Collector-Änderungen enthalten Regressionen für die Anlage des
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| Gezielte `unittest`-Auswahl | 0 | 83 Tests bestanden | Fortsetzung von n12-receipt-h1 |
-| Configtest- und Startup-Regression nach Aufteilung der Validatoren | 0 | 89 Tests bestanden | Fortsetzung von n12-receipt-h1 |
-| `make test-makefile-contract check-no-crs-catalog` | 0 | Makefile-Vertrag und 166 Katalogfälle bestanden | Fortsetzung von n12-receipt-h1 |
-| `make test-contract-api` | 0 | Katalog und 30 API-Tests bestanden | Fortsetzung von n12-receipt-h1 |
-| `make check-documentation` | 0 | Links, zweisprachige Doku, Referenzen und Change Records bestanden | Fortsetzung von n12-receipt-h1 |
-| Inventarbindung und Spezialarchiv | 0 | Drei Digests aktualisiert, Auswahl identisch | Fortsetzung von n12-receipt-h1 |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
+
+- `make test-makefile-contract check-no-crs-catalog`
+- `make test-contract-api`
+- `make check-documentation`
 
 ## Sicherheitsauswirkung
 
@@ -64,5 +60,4 @@ Ein neuer vollständiger nativer Lifecycle braucht einen sauberen Framework-Comm
 Die betroffenen Hosttests und der Beleg-Replay decken einen Teil der H1-Abnahme ab. Ein vollständiger verwalteter Lauf auf einem passenden Quellstand steht aus.
 
 ## Finaler Diff- und Review-Status
-
-Der geprüfte Diff umfasst Framework-NGINX, die zugehörigen Tests, Inventarbindungen und diesen zweisprachigen Nachweis. Whitespace-Prüfung und lokale Vertragsprüfungen bestanden.
+Der geprüfte Diff umfasst Framework-NGINX, die zugehörigen Tests, Inventarbindungen und diesen zweisprachigen Nachweis.

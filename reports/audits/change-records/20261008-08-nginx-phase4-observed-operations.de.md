@@ -40,7 +40,11 @@ Neuer eigenständiger Helfer, `test_nginx_phase4_operations.py` und dieses Dokum
 
 ## Befehle und Ergebnisse
 
-RTK-verpackte unittest-Erkennung mit Framework-eigenem Python schlug zunächst wegen des fehlenden Helfers fehl. Die fokussierte phase4-Erkennung bestand anschließend 17 Tests, einschließlich neun vorhandener Eingabevertragstests. Negativkontrollen prüfen Identität, Rohdatenhash, gelieferte/behaltene Bytes, EOS, native Blockgrenzen, SAFE-Modus, gewöhnliche unvollständige Antworten und alten späten Reject. Abschließende Prüfungen stehen in der Aufgabenübergabe.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
+
+Negativkontrollen prüfen Identität, Rohdatenhash, gelieferte/behaltene Bytes,
+EOS, native Blockgrenzen, SAFE-Modus, gewöhnliche unvollständige Antworten
+und alten späten Reject.
 
 ## Sicherheitsauswirkung
 

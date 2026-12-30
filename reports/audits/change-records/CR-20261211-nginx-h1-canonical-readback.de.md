@@ -12,7 +12,7 @@
 
 ## Motivation und Problemstellung
 
-Der native H1-Lauf zeichnete alle 129 ausgewählten Ausführungen auf. Die kanonische Prüfung beanstandete pauschale Dateiverweise und die fehlende gemessene Transportphase. Zwei P4-Ergebnisse hatten bei der bisherigen Alias-Normalisierung den nativen Beleg eines anderen Falls übernommen.
+Die kanonische Transportprojektion muss die tatsächlichen Ursprungsrecords verwenden und die Transportphase erhalten. Getrennt aufgerufene P4-Fälle müssen ihre eigenen fallgebundenen Originalreceipts durch die Aliasnormalisierung erhalten.
 
 ## Betroffene Komponenten und Sicherheitsgrenzen
 
@@ -36,7 +36,7 @@ Der No-CRS-Leser und der Transport-Hardening-Prüfer ändern sich gemeinsam mit 
 
 ## Befehle und Ergebnisse
 
-Zehn Projektionstests und 23 Tests des unabhängigen Transportprüfers bestanden. Drei originale r3-Transportbelege wurden mit der korrigierten Implementierung erfolgreich erneut gelesen.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 
@@ -44,7 +44,9 @@ Native Autorität, Original-Hashes, genaue Fallidentitäten und belegtes Cleanup
 
 ## Dokumentation und Runtime-Evidenz
 
-Der Entwicklungslauf r3 verwendete Parent `6dfc166e` und Framework `f4476f6f`. Er lieferte die Fehlerdiagnosen und die ursprünglichen, am Host gemessenen Belege.
+Historische Quellinputs: Parent `6dfc166e` und Framework `f4476f6f`.
+Hostdiagnosen und Originalbelege bleiben ausschließlich extern und an ihre
+jeweilige Quelle gebunden.
 
 ## Nicht ausgeführte Prüfungen
 

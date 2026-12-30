@@ -37,7 +37,7 @@ Den vorhandenen Resolver für gestagte Hosts für generische und Full-Lifecycle-
 
 ## Befehle und Ergebnisse
 
-Fokussierter Unittestlauf mit Framework-Python: 21 Tests bestanden (Exit 0). Die erweiterte Regression scheiterte gegen die alte Quelle an vier Full-Lifecycle-Prüfungen (Exit 1). Genaue Validierung und Metadaten-/Dokumentationsprüfungen stehen extern unter `t07-resume-20261202/host-version-fix/plan.md`.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

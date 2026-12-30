@@ -449,7 +449,7 @@ def native_relation(report_dir: Path) -> dict[str, Any]:
 
 
 def build_report(connector_root: Path) -> dict[str, Any]:
-    report_dir = connector_root / REPORT_DIR
+    report_dir = runtime_report_path(connector_root, REPORT_DIR)
     work_queue = read_json(report_path(connector_root, "connector_work_queue", "json"))
     entries = [entry for entry in work_queue.get("entries", []) if isinstance(entry, dict) and is_phase4_candidate(entry)]
     rows = [case_row(entry) for entry in entries]
@@ -773,16 +773,22 @@ def update_full_run_evidence(report_dir: Path, report: dict[str, Any]) -> None:
         write_text_file(md_path, text)
 
 
+from modsecurity_connector_ci.lib.generated_report_utils import runtime_report_path
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint,    resolve_output_dir
+
+
+@runtime_report_entrypoint
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--output-root", default=None, help="existing private external runtime report root; otherwise EVIDENCE_ROOT")
     parser.add_argument("--connector-root", default=".")
     parser.add_argument("--output-dir", default=None)
     args = parser.parse_args()
 
     connector_root = Path(args.connector_root).resolve()
-    output_dir = resolve_output_dir(connector_root, args.output_dir, REPORT_DIR)
-    add_safe_roots(connector_root, connector_root / REPORT_DIR)
-    add_report_roots(connector_root / REPORT_DIR)
+    output_dir = resolve_output_dir(connector_root, args.output_dir, REPORT_DIR, runtime=True)
+    add_safe_roots(connector_root, runtime_report_path(connector_root, REPORT_DIR))
+    add_report_roots(runtime_report_path(connector_root, REPORT_DIR))
     output_dir.mkdir(parents=True, exist_ok=True)
     report = build_report(connector_root)
     metadata = build_metadata(

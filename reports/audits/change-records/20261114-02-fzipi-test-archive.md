@@ -87,33 +87,12 @@ No product, generator, extraction-manifest, selector or MRTS change.
 
 ## Commands and results
 
-`$PYTHON` is the Framework-owned `$VIRTUAL_ENV/bin/python`.
-`$R` is `$CODEX_TEMP_ROOT/runs/20261114-fzipi-review/framework-archive-remediation`;
-`$F` and `$P` are the task Framework and Parent worktrees under
-`$CODEX_TEMP_ROOT/worktrees/`. External Parent revision:
-`b1017969f766209eb9401820a4aca01d71180636`.
-Native orchestration actually enters through `rtk bypass python3`, then
-`rtk bypass bash -c` sourcing `$R/context.sh`, then the RTK child commands below.
-Context supplies explicit Framework/Connector roots, exact Parent revision,
-profile `h1`, external output/build/temp/log roots, Framework PYTHONPATH and no
-`ON_DEMAND_TESTS` for native defaults. Focused modules explicitly set it to `1`.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-| Child command or observed check | Exit | Result / evidence |
-| --- | --- | --- |
-| Native inventory aggregate / archive `--check`, before repair | 2 / 1 | Stale archive reproduced |
-| Apache focused common/native adoption modules | 0 | 36 tests; external `framework-apache-contract/focused-tests.log` |
-| `rtk bypass "$PYTHON" -m unittest -v modsecurity_connector_tests.test_haproxy_adoption_rule_id modsecurity_connector_tests.test_haproxy_common_adoption` | 0 | 24 tests; external `framework-haproxy-contract/focused-final-combined.log` |
-| `rtk bypass "$PYTHON" -P connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --check` | 0 | INVENTORY_BINDINGS_VERIFIED; `$R/logs/bindings-final.log` |
-| `rtk bypass "$PYTHON" -P connector_suite/modsecurity_connector_ci/tools/update-test-archive.py`, then `--check` | 0 / 0 | Canonical generation / exact verification |
-| `rtk make check-active-inventory` from `$P` | 0 | Complete aggregate; `$R/logs/inventory-final.log` |
-| First full `rtk make quick-check` after checker alignment | 2 | Passed source checks; Apache compiler output default was outside writable roots |
-| Rerun with `APACHE_C_STANDARDS_OUT=$BUILD_ROOT/apache-c-standards` | 2 | All connector adoption/C17 steps passed; exposed split-source Common path error |
-| `rtk make check-common-security-contract` | 0 | Full native checker after source identity fix |
-| `ON_DEMAND_TESTS=1 rtk bypass "$PYTHON" -m unittest -v modsecurity_connector_tests.test_event_runtime_security_contract` | 0 | Full module: 11 tests |
-| Final `rtk make quick-check` with external Apache output | 0 | Complete ordered lint and quick-check; `$R/logs/quick-integrated.log` |
-| Remaining 13 lint targets and six tail checks, isolated preflight | 0 each | External `remaining-lint-preflight/` and `remaining-lint-tail/` |
-| `rtk make check-documentation` / `rtk bypass git diff --check` | 0 / 0 | Observed preparation checks; repeated before publication |
-| `rtk bypass /usr/local/bin/sonar-with-env analyze secrets --stdin` | 0 | Selected complete sources/records and entire 1602900-byte final archive; logs checked in bounded overlapping chunks |
+- `make check-active-inventory`
+- `make quick-check`
+- `make check-common-security-contract`
+- `make check-documentation`
 
 ## Security impact
 

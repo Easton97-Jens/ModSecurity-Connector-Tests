@@ -22,6 +22,7 @@ from modsecurity_connector_ci.lib.verified_full_matrix_receipt import AggregateR
 
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser()
+    result.add_argument("--output-root", default=None, help="existing private external runtime report root; otherwise EVIDENCE_ROOT")
     commands = result.add_subparsers(dest="command", required=True)
 
     stage = commands.add_parser("stage", help="create one fresh private evidence snapshot")
@@ -50,6 +51,10 @@ def evidence_summary(evidence: StagedEvidence) -> str:
     )
 
 
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint, runtime_output_root
+
+
+@runtime_report_entrypoint
 def main() -> int:
     args = parser().parse_args()
     connector_root = Path(args.connector_root)
@@ -60,12 +65,14 @@ def main() -> int:
                 connector_root=connector_root,
                 build_root=build_root,
                 stage_root=Path(args.stage_root),
+                report_root=runtime_output_root(),
             )
         else:
             evidence = verify_staged_full_matrix_evidence(
                 connector_root=connector_root,
                 build_root=build_root,
                 stage_root=Path(args.stage_root),
+                report_root=runtime_output_root(),
             )
     except AggregateReceiptError as exc:
         print(f"stage-verified-full-matrix-evidence: FAIL: {exc}", file=sys.stderr)

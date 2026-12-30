@@ -13,12 +13,7 @@
 
 ## Motivation und Problemstellung
 
-Die echten R11-Soft-Budget-Invocations für Phase 1 und Phase 4 erzeugten
-gemessene Engine-Rückkehr-Telemetrie, bevor der Aufrufer seine terminale
-Host-Aktion festlegte. Das Framework verlangte fälschlich bereits in dieser
-frühen Telemetrie die späteren terminalen Commitment-, Status- und
-Verbindungsabbruchfelder. Beide Invocations scheiterten deshalb an der
-Validierung, obwohl ihre unterschiedlichen echten Events erhalten waren.
+Frühe Engine-Rückgabetelemetrie und die spätere terminale Hostaktion haben unterschiedliche Emissionspunkte. Der Validator muss beide gegen die jeweils dafür verfügbaren Felder prüfen.
 
 ## Betroffene Komponenten und Sicherheitsgrenzen
 
@@ -64,58 +59,27 @@ und erforderliche terminale Felder unabhängig voneinander in beiden Phasen.
 
 ## Befehle und Ergebnisse
 
-Der fokussierte Befehl war:
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
+
+Vorhandene Befehlsbeispiele ohne aufgezeichnete Resultate:
 
 ```text
-rtk proxy env PYTHONDONTWRITEBYTECODE=1 "${FRAMEWORK_PYTHON}" -m unittest tests.no_crs.test_nginx_engine_budget_sequence -v
+env PYTHONDONTWRITEBYTECODE=1 "${FRAMEWORK_PYTHON}" -m unittest tests.no_crs.test_nginx_engine_budget_sequence -v
 ```
-
-Vor der Implementierung endete er mit Exit 1, 6 Tests und 2 Fehlern. Nach der
-Implementierung endete er mit Exit 0 und allen 9 bestandenen Tests.
-
-Der benachbarte Vertragsbefehl war:
 
 ```text
-rtk proxy env PYTHONDONTWRITEBYTECODE=1 "${FRAMEWORK_PYTHON}" -m unittest tests.no_crs.test_nginx_engine_budget_sequence tests.no_crs.test_nginx_native_operation_projection tests.no_crs.test_nginx_native_operation_bundle tests.no_crs.test_nginx_lifecycle_sequence -q
+env PYTHONDONTWRITEBYTECODE=1 "${FRAMEWORK_PYTHON}" -m unittest tests.no_crs.test_nginx_engine_budget_sequence tests.no_crs.test_nginx_native_operation_projection tests.no_crs.test_nginx_native_operation_bundle tests.no_crs.test_nginx_lifecycle_sequence -q
 ```
-
-Er endete mit Exit 0 und 61 bestandenen Tests in 4,851 Sekunden. `rtk proxy
-git diff --check` endete mit Exit 0. `FRAMEWORK_PYTHON` bezeichnet den
-geprüften Framework-eigenen Interpreter; hostspezifische Pfade verbleiben im
-externen Task-Handoff.
-
-`rtk make check-documentation PYTHON="${FRAMEWORK_PYTHON}"` endete mit
-Exit 0: Links, zweisprachige Variablen, Repository-Pfadreferenzen und
-Change Records bestanden.
-
-Der vollständige Framework-Lint-Befehl war:
 
 ```text
-rtk make lint PYTHON="${FRAMEWORK_PYTHON}" FRAMEWORK_ROOT="${FRAMEWORK_WORKTREE}" CONNECTOR_ROOT="${FRAMEWORK_WORKTREE}" OUTPUT_ROOT="${FRAMEWORK_WORKTREE}" BUILD_ROOT="${TASK_ROOT}/build" TMP_ROOT="${TASK_ROOT}/tmp" LOG_ROOT="${TASK_ROOT}/logs" MRTS_BUILD_ROOT="${TASK_ROOT}/mrts" SOURCE_ROOT="${TASK_ROOT}/source" EVIDENCE_ROOT="${TASK_ROOT}/evidence" CI_ROOT="${FRAMEWORK_WORKTREE}/ci"
+make lint PYTHON="${FRAMEWORK_PYTHON}" FRAMEWORK_ROOT="${FRAMEWORK_WORKTREE}" CONNECTOR_ROOT="${FRAMEWORK_WORKTREE}" OUTPUT_ROOT="${FRAMEWORK_WORKTREE}" BUILD_ROOT="${TASK_ROOT}/build" TMP_ROOT="${TASK_ROOT}/tmp" LOG_ROOT="${TASK_ROOT}/logs" MRTS_BUILD_ROOT="${TASK_ROOT}/mrts" SOURCE_ROOT="${TASK_ROOT}/source" EVIDENCE_ROOT="${TASK_ROOT}/evidence" CI_ROOT="${FRAMEWORK_WORKTREE}/ci"
 ```
-
-Er endete auf dem zusammengesetzten R11-Follow-up-Worktree mit Exit 0. Der
-aufbewahrte Log enthält keine FAIL-, ERROR- oder SKIP-Marker und hat den
-SHA-256 `08672fd886ab8aebb02af89b77114a08c344f3e54a9c4b935bf55ba4f755ff17`.
-Die finalen Dokumentationsprüfungen umfassten 300 zweisprachige Paare und
-915 Dateien. `FRAMEWORK_WORKTREE` bezeichnet den geprüften Framework-Checkout
-und `TASK_ROOT` dessen externen Task-Datenroot; die exakten Host-Bindungen
-verbleiben im Task-Handoff.
-
-Die Vertragssuite des zusammengesetzten Worktrees verwendete:
 
 ```text
-rtk make test-no-crs-contract PYTHON="${FRAMEWORK_PYTHON}" FRAMEWORK_ROOT="${FRAMEWORK_WORKTREE}" CONNECTOR_ROOT="${FRAMEWORK_WORKTREE}" OUTPUT_ROOT="${FRAMEWORK_WORKTREE}" BUILD_ROOT="${TASK_ROOT}/build" TMP_ROOT="${TASK_ROOT}/tmp" LOG_ROOT="${TASK_ROOT}/logs" MRTS_BUILD_ROOT="${TASK_ROOT}/mrts" SOURCE_ROOT="${TASK_ROOT}/source" EVIDENCE_ROOT="${TASK_ROOT}/evidence" CI_ROOT="${FRAMEWORK_WORKTREE}/ci"
+make test-no-crs-contract PYTHON="${FRAMEWORK_PYTHON}" FRAMEWORK_ROOT="${FRAMEWORK_WORKTREE}" CONNECTOR_ROOT="${FRAMEWORK_WORKTREE}" OUTPUT_ROOT="${FRAMEWORK_WORKTREE}" BUILD_ROOT="${TASK_ROOT}/build" TMP_ROOT="${TASK_ROOT}/tmp" LOG_ROOT="${TASK_ROOT}/logs" MRTS_BUILD_ROOT="${TASK_ROOT}/mrts" SOURCE_ROOT="${TASK_ROOT}/source" EVIDENCE_ROOT="${TASK_ROOT}/evidence" CI_ROOT="${FRAMEWORK_WORKTREE}/ci"
 ```
 
-Sie endete mit Exit 0 und 410 bestandenen Tests in 165,181 Sekunden. Der
-aufbewahrte Log enthält keine Fail-, Error- oder Skip-Marker und hat den
-SHA-256 `076340b756dc78ea0c2b4a88c6174a1227ef2f1b0f409555f0b1a14980787739`.
-
-Eine lesende Helper-Nachprüfung akzeptierte beide unveränderten originalen
-R11-Timeout-Beobachtungen. Dies ist eine diagnostische Validierung erhaltener
-Evidence, kein neues versiegeltes oder Canonical-Replay: Die originale
-Source-Authority bleibt an ihre ursprüngliche Framework-Revision gebunden.
+- `make check-documentation PYTHON="${FRAMEWORK_PYTHON}"`
 
 ## Sicherheitsauswirkung
 
@@ -144,8 +108,4 @@ dieser Änderung. Die fokussierten Tests belegen keinen Gesamt-E2E-PASS.
 
 ## Finaler Diff- und Review-Status
 
-Fokussiertes RED/GREEN, benachbarte Tests, die Vertragssuite mit 410 Tests, vollständiger Framework-Lint,
-Dokumentationsprüfungen und Diff-Whitespace-Validierung sind abgeschlossen.
-Delivery steht aus.
-Keine Secrets, Zugangsdaten, Request-Bodys oder sensiblen Raw-Payloads sind
-enthalten. Kein Merge, History-Rewrite oder MRTS-Änderung wird durchgeführt.
+Die technischen Ereignisgrenzen und ursprünglichen Negativkontrollen bleiben erhalten. Tatsächliche RED/GREEN-, Vertrags-, Lint-, Dokumentations- und Whitespace-Ergebnisse werden extern geführt. Kein Merge, History-Rewrite oder MRTS-Eingriff folgt aus dieser Dokumentation; Secrets, Requestbodys und sensible Rohpayloads gehören nicht hierher.

@@ -57,20 +57,9 @@ changing its validator or the checker implementation.
 - `connector_suite/modsecurity_connector_tests/test_nginx_common_adoption.py`
 - This EN/DE Change Record pair.
 
-Five selected unittest methods passed on each source set, including nine
-v1.0.5 mutation subtests, the legacy direct path, Location traversal
-variants and the precommit streaming guard.
-
 ## Commands and results
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| Original and modified adoption checker | 0 / 1 | Original accepts old Parent, rejects new Parent with nine structural mismatches; modified accepts both | Local exact-source synthetic fixtures |
-| Selected unittest methods (both Parent fixtures) | 0 | Five tests passed per fixture | Local synthetic fixtures |
-| Python compilation (changed Python files) | 0 | Passed | Local |
-| Local Change Record validator and focused unittest | 0 | Corrected pair and four contract tests passed | Local (isolated record pair) |
-| Hosted scaffold-lint at initial PR head | 2 (make) | Change Record heading test failed; records corrected | [49433644081](https://github.com/Easton97-Jens/ModSecurity-test-Framework/actions/runs/49433644081) |
-| Hosted SonarCloud at initial PR head | success | Quality Gate passed; zero new issues and hotspots | [PR #303](https://github.com/Easton97-Jens/ModSecurity-test-Framework/pull/303/checks) |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 
@@ -86,9 +75,8 @@ Git repositories. No native runtime or lifecycle evidence was collected.
 
 ## Checks not run
 
-No native host, protocol matrix, full Framework CI locally, RTK, or local
-Sonar scan is claimed. Workstation-specific RTK/Sonar/goal-execution tools
-are unavailable here; hosted checks remain in force.
+Native host, protocol matrix and complete Framework CI require their own
+source-bound evidence; hosted checks remain in force.
 
 ## Limitations and residual risk
 

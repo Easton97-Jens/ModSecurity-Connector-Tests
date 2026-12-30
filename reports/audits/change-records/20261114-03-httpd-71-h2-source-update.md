@@ -70,7 +70,7 @@ and qualified receipts remain in the coordinating task's offline evidence.
 
 | Command | Exit code | Concise result | Run ID or approved evidence path |
 | --- | --- | --- | --- |
-| `rtk bypass python -B -m unittest tests.security_regression.test_httpd_source_recovery -v` | 0 | 20 passed in 89.470 seconds; zero failures, errors or skips | HTTPD71 source validation, 2026-11-14 |
+| `rtk bypass python -B -m unittest tests.security_regression.test_httpd_source_recovery -v` | 0 | 20 passed; zero failures, errors or skips | HTTPD71 source validation, 2026-11-14 |
 | Current `ci/provisioning/httpd-checksum-cache.py` CLI with the genuine archive, checksum and exact `--downloaded-from` | 0 | `downloaded_verified_metadata`; real private cache admitted | Same offline run |
 | `rtk bypass patch --dry-run --batch --forward --fuzz=0 -p1 -i` with `ci/provisioning/patches/apache/h2-joined-stream-purge.patch` | 0 | Released `h2_mplx.c` accepted without fuzz or offset; no source write | Same offline run |
 | `rtk bypass git diff --check` | 0 | Source whitespace clean | Same offline run |

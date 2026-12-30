@@ -46,20 +46,14 @@ Eine Wiederverwendung von `CI_SECURITY_TOOL_*` hätte Platzhalter-Asset-Felder o
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder freigegebener Evidence-Pfad |
-| --- | --- | --- | --- |
-| `check-common-versions.py --validate-canonical` nach Ergänzung nur der `common.sh`-Gruppen | 1 | `incomplete go tool group …; missing: MODULE, MODULE_SUM, PACKAGE` (Felder noch nicht erkannt) | Lokale Framework-Validierung |
-| `make check-canonical-common-pins` | 0 | `canonical common.sh pins: PASS` | `fwgo-20261121T093506Z` |
-| `make test-canonical-pin-sync` | 0 | Python- und Workflow-Pin-Ansichten unverändert | `fwgo-20261121T093506Z` |
-| `python -m unittest tests.ci_security.test_common_canonical_pins` | 0 | 13 Tests, davon 8 neu | `fwgo-20261121T093506Z` |
-| `python -m unittest tests.ci_security.test_canonical_maintenance` | 0 | bestanden | `fwgo-20261121T093506Z` |
-| `make test-ci-security-contract` | 0 | 421 Tests in etwa 300 s bestanden | `fwgo-20261121T093506Z` |
-| `check-common-versions.py --check`, vor und nach der Änderung | 2 / 2 | identische Upstream-Review-Statuszeilen; kein neuer Befund | `fwgo-20261121T093506Z` |
-| Gehostetes `scaffold-lint` am ersten PR-Head, lokal mit `update-inventory-bindings.py --check` reproduziert | 1 | `SOURCE_DIGEST_DRIFT …/ci/lib/common.sh`, `INVENTORY_BINDINGS_DRIFT`; Archivprüfung ebenfalls veraltet | PR #182 Lauf `44915812649` |
-| `update-inventory-bindings.py --apply`, `update-test-archive.py`, danach beide mit `--check` | 0 | `INVENTORY_BINDINGS_VERIFIED`; Archiv passt zu Inventar und Quellen | `fwgo-20261121T093506Z` |
-| Parent `make security-tools` mit denselben Pins (Helper aus Parent-PR #456) | 0 | `staticcheck 2026.2.2 (0.8.2)` und `govulncheck v1.10.0` mit Go 1.27.4 gebaut; Modulsumme und Build-Informationen geprüft | Parent-Lauf `pyenv-20261119T191308Z` |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-Die Prüfungen nutzten die Framework-eigene virtuelle Umgebung mit Python `3.15.2`.
+- `make check-canonical-common-pins`
+- `make test-canonical-pin-sync`
+- `python -m unittest tests.ci_security.test_common_canonical_pins`
+- `python -m unittest tests.ci_security.test_canonical_maintenance`
+- `make test-ci-security-contract`
+- `make security-tools`
 
 ## Sicherheitsauswirkung
 

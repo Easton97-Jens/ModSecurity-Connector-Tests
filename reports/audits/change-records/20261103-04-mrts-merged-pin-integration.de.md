@@ -37,15 +37,7 @@ Den tatsächlichen MRTS-Main-Merge abrufen, sauberen Checkout der offiziellen Qu
 
 ## Befehle und Ergebnisse
 
-RTK und die bestehende Framework-eigene reguläre CPython-3.15.2-Umgebung mit expliziten Quellen und privaten Ausgaben. Exakte argv und Logs im Integrationslauf `20261103T175654Z-integration`, Artefakt `framework-precommit/commands.json`; der PR nennt die zulässige Evidenzwurzel.
-
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| `ci/tools/sync-maintenance-test-views.py --root <Framework> --write`, danach `--check` | 0 / 0 | Native Synchronisation/Prüfung; Inventar und Archiv bytegleich zur Basis | framework-precommit/metadata-*.log |
-| `-m modsecurity_connector_ci.lib.active_test_inventory --check` | 0 | 100 Standardfälle, 80 Zeilen; Offline-Ausnahmen unverändert | framework-precommit/inventory.log |
-| `checks/common/check-origin-governance.py` | 0 | Nur bestehender Scaffoldumfang | framework-precommit/origin-governance.log |
-| Explizite Updater-/Definitions-/Import-/Paket-Unittestauswahl | 0 | 26 Tests ohne Skips | framework-precommit/regressions.log |
-| Tatsächlicher Vererbungsquell-/Katalogvergleich | 0 | 27 kanonische Quellen, 21 Framework- und 12 MRTS-Einträge stimmen | framework-precommit/actual-inheritance-readback.json |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

@@ -206,6 +206,8 @@ def write_gitmodules_checkout(path, case):
     if case == "worktree-mismatch":
         content = b"tampered"
     gitmodules.write_bytes(content)
+    # Model the approved index mode independently of the caller's umask.
+    gitmodules.chmod(0o644)
     if case == "wrong-mode":
         gitmodules.chmod(0o755)
     if case == "worktree-wrong-mode":
@@ -475,9 +477,13 @@ class FetchCrsProvenanceTests(unittest.TestCase):
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 timeout=15,
+                **({"umask": 0o077} if os.name == "posix" else {}),
             )
             after_fetch_result = None
             if after_fetch is not None:
+                self.assertEqual(
+                    result.returncode, 0, result.stdout + result.stderr
+                )
                 after_fetch_result = after_fetch(
                     source_dir,
                     Path(environment["CRS_RUNTIME_DIR"]),

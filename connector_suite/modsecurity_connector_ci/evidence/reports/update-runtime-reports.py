@@ -1258,6 +1258,10 @@ def update_report_md(path: Path, components: dict[str, Any], diagnostics: dict[s
     write_text_file(path, portable_markdown_text(text))
 
 
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint, runtime_output_root
+
+
+@runtime_report_entrypoint
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--connector-root", required=True)
@@ -1270,7 +1274,7 @@ def main() -> int:
     args = parser.parse_args()
 
     connector_root = Path(args.connector_root).resolve()
-    output_root = Path(args.output_root).resolve() if args.output_root else connector_root
+    output_root = runtime_output_root()
     report_dir = output_root / GENERATED_ROOT
     cache_root = local_cache_root(args.cache_root)
     build_root = Path(args.build_root).resolve() if args.build_root else None

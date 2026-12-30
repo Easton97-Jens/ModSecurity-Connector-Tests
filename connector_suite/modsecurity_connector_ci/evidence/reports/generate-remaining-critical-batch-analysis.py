@@ -845,8 +845,8 @@ def critical_decisions(context: dict[str, Any], matrix_status: dict[str, Any]) -
 
 
 def build_payload(connector_root: Path) -> tuple[dict[str, Any], list[Path]]:
-    manifest_dir = connector_root / MANIFEST_REPORT_DIRECTORY
-    canonical_dir = connector_root / "reports/testing/generated/canonical"
+    manifest_dir = runtime_report_path(connector_root, MANIFEST_REPORT_DIRECTORY)
+    canonical_dir = runtime_report_path(connector_root, "reports/testing/generated/canonical")
     mismatch_path = manifest_dir / "verified-runtime-mismatch-analysis.generated.json"
     readiness_path = manifest_dir / "merge-readiness-dashboard.generated.json"
     completeness_path = manifest_dir / "full-matrix-job-completeness.generated.json"
@@ -1022,17 +1022,23 @@ def render_markdown(payload: dict[str, Any]) -> str:
     )
 
 
+from modsecurity_connector_ci.lib.generated_report_utils import runtime_report_path
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint,    resolve_output_dir
+
+
+@runtime_report_entrypoint
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--output-root", default=None, help="existing private external runtime report root; otherwise EVIDENCE_ROOT")
     parser.add_argument("--connector-root", default=".")
     parser.add_argument("--framework-root", default=None)
-    parser.add_argument("--output-dir", default=MANIFEST_REPORT_DIRECTORY)
+    parser.add_argument("--output-dir", default=None)
     args = parser.parse_args()
 
     connector_root = Path(args.connector_root).resolve()
     framework_root = Path(args.framework_root).resolve() if args.framework_root else None
-    output_dir = resolve_output_dir(connector_root, args.output_dir, MANIFEST_REPORT_DIRECTORY)
-    add_safe_roots(connector_root, connector_root / "reports/testing/generated")
+    output_dir = resolve_output_dir(connector_root, args.output_dir, MANIFEST_REPORT_DIRECTORY, runtime=True)
+    add_safe_roots(connector_root, runtime_report_path(connector_root, "reports/testing/generated"))
 
     payload, inputs = build_payload(connector_root)
     metadata = build_metadata(

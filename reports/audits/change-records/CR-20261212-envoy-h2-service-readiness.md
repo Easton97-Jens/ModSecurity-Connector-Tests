@@ -11,12 +11,11 @@
 | Framework base revision | `b24dbe7981f9e067e9f1445f165ff5819668b7da` |
 
 ## Motivation and problem statement
-
 The real Envoy ext_proc H2 adapter started the service and Envoy together, then
 waited only for Envoy's downstream listener. An exact-source host attempt
 negotiated TLS 1.3 and ALPN h2 but received HTTP 500 for its first peer request:
 Envoy could not connect to the service. The generated cluster and service
-configuration selected the same loopback port. Cleanup succeeded.
+configuration selected the same loopback port.
 
 ## Affected components and security boundaries
 
@@ -51,13 +50,7 @@ Framework-owned specialist archive was regenerated from the test definitions.
 
 ## Commands and results
 
-Focused regression: 2/2 passed. The full Envoy H2 contract module: 19/19
-passed. A diagnostic host run on the changed worktree produced 10/10 case
-PASS results across Safe, additional P2 Allow, Off, and Strict modes; all four
-runs reported cleanup PASS. Those diagnostic receipts record the Framework
-worktree as dirty and do not qualify a final revision pair. A subsequent clean
-commit candidate also passed the same 10 cases with cleanup PASS; final PR-head
-verification remains separate after the archive update.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 

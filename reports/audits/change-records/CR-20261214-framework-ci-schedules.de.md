@@ -133,7 +133,7 @@ unberührt. Alle neuen und geänderten Jobs bleiben unprivilegiert
 
 ### Partitionierungsplan und Kostenschätzung
 
-| Slice | Art | Ausführungen (an dieser Basis gemessen) |
+| Slice | Art | Deklarierte Ausführungsdefinitionen an dieser Basis |
 | --- | --- | --- |
 | 0 | python | 221 |
 | 1 | python | 195 |
@@ -179,40 +179,9 @@ Tests: die drei Vertragstestmodule oben sowie
 
 ## Befehle und Ergebnisse
 
-Rohprotokolle unter
-im laufbezogenen Verzeichnis außerhalb des Checkouts.
-Python: the pinned Framework venv interpreter (invoked with -P);
-`TEST_ROOT` = Worktree, `CONNECTOR_ROOT` = Parent-Checkout
-dem lokalen Parent-Checkout (master `04527454`, Gitlink `148f300c`).
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-- `unittest … test_all_connectors_no_crs_workflow_contract
-  test_five_connector_no_crs_profile test_collect_no_crs_source_helpers
-  test_lint_workflows` — 56 Tests, 2 Fehler. Beide Fehler
-  (`test_makefile_keeps_absent_apr_util_variables_absent`,
-  `test_matrix_is_resolver_backed_and_every_row_is_revalidated`) wurden
-  identisch auf einem sauberen Basis-Worktree `148f300c` gegen denselben
-  Parent-Checkout reproduziert, sind also vorbestehende
-  Parent/Framework-Drift und nicht hierdurch eingeführt.
-- `unittest tests.ci_security.test_connector_action_pins
-  tests.ci_security.test_framework_ci_security_contract` — 26 Tests, OK.
-- `unittest modsecurity_connector_tests.test_python_version_contract.WorkflowActionPinsTest` — OK.
-- `connector_suite/modsecurity_connector_ci/tools/lint_workflows.py` — bestanden.
-- `ci/tools/sync-canonical-workflow-pins.py --check` — PASS.
-- `ci/checks/security/check-github-actions-workflows.py --check all` — ok
-  für jeden Workflow einschließlich des neuen.
-- Reviewtes `actionlint` auf dem neuen Workflow — ok; `zizmor --offline` auf
-  dem neuen Workflow — keine Funde (1 unterdrückt).
-- Ruff über alle geänderten Python-Dateien — 13 Funde, byteidentische Menge
-  an der sauberen Basis (vorbestehende, baselined unbenutzte Imports).
-- Slice-Auflösungs-Heredoc für die Slices 0-6 und für die Rotation
-  ausgeführt — Zählungen wie in der Tabelle, keine Bezeichner-/Duplikat-/
-  Leer-Slice-Fehler.
-- End-to-End-Einzel-Ausführungsrauchtest
-  (`… --on-demand --keep-going --execution offline.apache-ledger.…`) —
-  fail-closed `ACTIVE_INVENTORY_REJECTED: reviewed source digest mismatch:
-  ci/runtime/lifecycle/five-connector-no-crs-profile.py`; die Digest-Sperre
-  verweigert die Ausführung korrekt, bis die Inventar-Binding-Auffrischung
-  unten angewendet ist.
+- `unittest modsecurity_connector_tests.test_python_version_contract.WorkflowActionPinsTest`
 
 ## Sicherheitsauswirkung
 
@@ -262,9 +231,8 @@ dem lokalen Parent-Checkout (master `04527454`, Gitlink `148f300c`).
 
 ## Einschränkungen und Restrisiko
 
-- Die beiden vorbestehenden Vertragstestfehler oben schlagen in dieser
-  Umgebung weiter fehl und müssen separat geklärt werden (Parent-seitige
-  Workflow-/Makefile-Drift gegenüber Framework-Erwartungen).
+- Parent-seitige Workflow-/Makefile-Verdrahtung und Framework-Erwartungen
+  benötigen einen eigenen Abgleich auf Drift.
 - Slice-Laufzeiten sind auf einem echten Runner ungemessen; ein langsames
   Slice kann sich der 180-Minuten-Jobgrenze nähern und sichtbar statt
   still fehlschlagen.

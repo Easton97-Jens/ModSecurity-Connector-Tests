@@ -93,7 +93,8 @@ def render_connector_work_queue_markdown(
 ) -> None:
     """Regenerate the fixed connector-work-queue Markdown report."""
 
-    connector_root = report_dir.parents[2]
+    sources = runtime_report_sources()
+    connector_root = sources[0] if sources is not None else report_dir.parents[2]
     module = import_script(
         framework_root / "ci/reporting/generate-connector-work-queue.py",
         "connector_work_queue_generator",
@@ -203,6 +204,11 @@ def write_generated_report_pair(
     return md_path
 
 
+from modsecurity_connector_ci.lib.generated_report_utils import runtime_report_path, relative_report_path as relative_report_path, runtime_report_root as runtime_report_root, runtime_report_sources
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint, runtime_output_root as runtime_output_root, runtime_output_path as runtime_output_path, runtime_input_roots as runtime_input_roots, resolve_output_dir
+
+
+@runtime_report_entrypoint
 def run_report_generator(
     *,
     report_name: str,
@@ -219,6 +225,7 @@ def run_report_generator(
         ("--connector-root", "."),
         ("--framework-root", None),
         ("--output-dir", None),
+        ("--output-root", None),
     ):
         parser.add_argument(option, default=default)
     args = parser.parse_args()
@@ -226,8 +233,8 @@ def run_report_generator(
     connector_root = Path(args.connector_root).resolve()
     configured_framework_root = args.framework_root
     framework_root = Path(configured_framework_root).resolve() if configured_framework_root else connector_root / "modules/ModSecurity-test-Framework"
-    report_dir = resolve_output_dir(connector_root, args.output_dir, GENERATED_ROOT)
-    generated_root = connector_root / GENERATED_ROOT
+    report_dir = resolve_output_dir(connector_root, args.output_dir, GENERATED_ROOT, runtime=True)
+    generated_root = runtime_report_path(connector_root, GENERATED_ROOT)
     add_safe_roots(connector_root, framework_root, generated_root)
     add_report_roots(generated_root)
     report_dir.mkdir(parents=True, exist_ok=True)

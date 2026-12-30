@@ -19,6 +19,7 @@ Namen.
 | [`TMP_ROOT`](#build_root-source_root-tmp_root-und-log_root) | Runtime | Nein | unter `BUILD_ROOT` | absoluter, beschreibbarer Pfad | temporäre Runtime-Dateien |
 | [`LOG_ROOT`](#build_root-source_root-tmp_root-und-log_root) | Logging | Nein | unter `BUILD_ROOT` | absoluter, beschreibbarer Pfad | Build- und Runtime-Logs |
 | [`EVIDENCE_ROOT`](#evidence_root) | Evidence | Nein | unter `BUILD_ROOT` | absoluter, beschreibbarer Pfad | No-CRS-Evidence-Läufe |
+| [`RUNTIME_REPORT_OUTPUT_ROOT`](#runtime_report_output_root) | Berichte | Für Runtime-Berichte | keiner | vorhandenes privates absolutes Verzeichnis | Generierte Runtime-Berichte und ihre Validatoren |
 | [`NO_CRS_RUN_ID`](#no_crs_run_id) | No-CRS | kanonische Läufe | `local` | dateisystemsicheres Token | Kennung eines Evidence-Laufs |
 | [`CONNECTOR`](#connector-capabilities_file-evidence_stage-und-no_crs_artifact_profile) | No-CRS | Connector-Ziele | keiner | Connector-Schlüssel | Auswahl des Capability-Manifests |
 | [`PYTHON`](#werkzeuge-statuswerte-und-sensible-daten) | Werkzeuge | Nein | `.venv/bin/python` oder `python3` | Pfad zu ausführbarem Programm | Interpreter für Make |
@@ -128,6 +129,23 @@ führen kein MRTS aus und begründen keinen Connector-Runtime-PASS.
 | Beispiel | `<temporary-work-root>/evidence` |
 | Auswirkung | Enthält `<connector>/<run-id>/`-Artefakte. |
 | Sicherheit | Keine Secrets, Benutzernamen oder Tickettexte im Pfad verwenden. |
+
+### `RUNTIME_REPORT_OUTPUT_ROOT`
+
+| Eigenschaft | Bedeutung |
+|---|---|
+| Zweck | Wurzel für generierte Runtime-Berichte und die Reportvalidierung des gewählten Laufs. |
+| Format | Vorhandenes absolutes Verzeichnis im Eigentum des aktuellen Benutzers, Modus `0700`. |
+| Pflicht | Runtime-Reportziele verlangen eine ausdrückliche Wurzel. |
+| Standard | Keiner. |
+| Gesetzt durch | Aufrufer oder Workflow; dieselbe Wurzel an Erzeuger und Validatoren übergeben. |
+| Gültigkeit | Ein gewählter Lauf außerhalb beider Connector- und Framework-Quellcheckouts. |
+| Beispiel | `<private-run-root>/reports` |
+| Auswirkung | Enthält generierte Berichte unter `reports/testing/generated/`. |
+| Sicherheit | Kanonische Pfade und Eigentümer werden vor dem Zugriff geprüft; Quellpfade und Aliase werden abgelehnt. |
+
+`EVIDENCE_ROOT` behält seine Bedeutung für rohe No-CRS-Nachweise. Die Erzeugung
+des Quellinventars bleibt an den Quellcheckout gebunden und enthält keine gemessenen Laufresultate.
 
 ### `NO_CRS_RUN_ID`
 
@@ -539,11 +557,18 @@ benötigen weiterhin eine Herkunftsprüfung.
 | `CONNECTOR_REVISION` | Exakter Git-HEAD des explizit ausgewählten Produktcheckouts; Aufrufer dürfen keine andere Revision übergeben. |
 | `TEST_ROOT` | Expliziter Framework-Checkout für den öffentlichen Connector-Testeinstieg; muss zum ausgeführten Framework-Paket gehören. |
 | `CONNECTOR_TEST_OUTPUT_ROOT` | Vorhandenes vertrauenswürdiges Ausgabeverzeichnis außerhalb beider Quellcheckouts; Vorfahren mit Symlinks ablehnen. |
+| `CONNECTOR_TEST_SOURCE_PROFILE` | Geschlossener Quellvertrag: `default` (unverändertes Verhalten) oder explizit `native-cpp`. `--source-profile` hat Vorrang; keine Ableitung aus fehlenden Dateien. |
+| `CONNECTOR_TEST_SOURCE_INVENTORY` | Intern weitergereichter externer nativer Projektionspfad; normalerweise ungesetzt lassen. Wiederverwendung verlangt exakte kanonische Ableitung und bestehende Eingabeautoritätsprüfungen. |
 | `EXTERNAL_OUTPUT` | Vom Aufrufer gewählter Alias dieses externen Ausgabeverzeichnisses in Dokumentationsbeispielen; kein impliziter Standard. |
 | `FRAMEWORK_PYTHON` | Expliziter kompatibler Python-Interpreter für den ausgewählten Framework-Quellcheckout. |
 | `ON_DEMAND_TESTS` | Nur für einen explizit ausgewählten Spezialistenaufruf auf `1` setzen; dies autorisiert nicht jeden archivierten Fall. |
 | `PYTHONPATH` | Für Connector-Quellcheckout-Tests nur ausgewählte Framework-Root und ihr Verzeichnis `connector_suite/`; Produkt- und fremde Verzeichnisse ausschließen. |
 | `PYTHONSAFEPATH` | Auf `1` setzen und Python mit `-P` aufrufen, um das implizite unsichere Arbeits-/Skriptverzeichnis von der Modulsuche auszuschließen. |
+
+Die Quellprofilauswahl ist von `CONNECTOR_TEST_PROFILE` getrennt, das den
+logischen Testkontext bezeichnet. Der [Guide zum nativen C/C++-Quellprofil](../testing/native-cpp-source-profile.de.md)
+erklärt private Ausgabeautoritäten, unveränderte Fallauswahl, Weitergabe an
+Kinder und die Grenzen von `--check`.
 
 ### Feste NGINX-Release-Provenance
 

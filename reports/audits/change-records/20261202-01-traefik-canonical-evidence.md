@@ -70,14 +70,10 @@ The public contract catalog and specialist archive were regenerated from their s
 
 ## Commands and results
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| `make check-documentation PYTHON=<Framework interpreter>` | 0 | Links, bilingual/variable references, 2,295 repository paths and Change Record contract passed | Framework candidate, 2026-12-02 |
-| `make check-no-crs-catalog check-framework-contract-catalog` | 0 | 169 catalog cases and generated public catalog matched | Framework candidate, 2026-12-02 |
-| `update-test-archive.py --check` | 0 | Specialist archive matched retained source definitions | Framework candidate, 2026-12-02 |
-| Focused Framework unittest modules | 0 | 148 tests passed, three expected skips; two integrated Traefik collector tests passed | Framework candidate, 2026-12-02 |
-| `cc -std=c17 -Wall -Wextra -Werror -fsyntax-only` | 0 | Native H2 observer syntax passed with Parent include paths | Framework candidate, 2026-12-02 |
-| Hostruntime preflight unit module | 0 | 33 tests passed, including version and static-ELF negative cases | Framework follow-up candidate, 2026-12-02 |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
+
+- `make check-documentation PYTHON=<Framework interpreter>`
+- `make check-no-crs-catalog check-framework-contract-catalog`
 
 ## Security impact
 
@@ -94,10 +90,9 @@ plus paired record indexes. No fresh real-host acceptance evidence was collected
 by the documentation task. Prior receipts retain their original revision binding.
 
 ## Checks not run
-
 Fresh Native/MRC1 canonical hosts, Native/Composite H2 host controls and current
 candidate CI/SonarCloud gates remain pending during implementation. Local Sonar
-checks are omitted under the user's suspension. Generated outputs and scoped diff checks passed; fresh host and final
+checks are omitted under the user's suspension. fresh host and final
 whole-diff delivery checks remain pending.
 
 ## Limitations and residual risk
@@ -110,7 +105,5 @@ certify full P4 CRS coverage. Current master Cloud results do not analyze these
 uncommitted Framework changes.
 
 ## Final diff and review status
-
-The Framework candidate is uncommitted. Focused source, generator and documentation
-validation passed; fresh host and exact-head delivery checks remain pending. No commit,
+The Framework candidate is uncommitted. fresh host and exact-head delivery checks remain pending. No commit,
 push, PR or merge was performed at this record update.

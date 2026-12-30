@@ -12,10 +12,7 @@
 | Issue or pull request | Follow-up to Actions run 41453911536, job 125307348645; no new PR assigned at documentation handoff |
 
 ## Motivation and problem statement
-
-The maintenance candidate applied all 43 canonical updates successfully, then
-failed two of its 64 test methods because four assertions still contained old
-Action commit literals. The previous maintenance repair was already merged at
+The previous maintenance repair was already merged at
 this baseline. This follow-up corrects the test contract for legitimate reviewed
 canonical pin updates.
 
@@ -65,55 +62,17 @@ caller-bound artifact names, paths, and downstream controls are retained.
 
 ## Commands and results
 
-Commands ran through RTK in the Framework task worktree, or in its isolated
-replay candidate as stated. Portable variables stand for the existing Framework
-Python 3.15.2 interpreter (`FRAMEWORK_PYTHON`), existing Ruff 0.17.3 binary
-(`RUFF`), Framework checkout (`FRAMEWORK_ROOT`), and external task temporary and
-bytecode-cache directories (`EXTERNAL_TMP`, `EXTERNAL_CACHE`). No tool was
-installed. Host-specific paths are retained only in local task evidence.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-Focused command (five methods, including the 19 regression subcases):
+Existing command examples without recorded outcomes:
 
 ```sh
-rtk bypass env ON_DEMAND_TESTS=1 FRAMEWORK_ROOT="$FRAMEWORK_ROOT" TEST_ROOT="$FRAMEWORK_ROOT" PYTHONPATH="$FRAMEWORK_ROOT:$FRAMEWORK_ROOT/connector_suite" PYTHONPYCACHEPREFIX="$EXTERNAL_CACHE" TMPDIR="$EXTERNAL_TMP" "$FRAMEWORK_PYTHON" -m unittest tests.ci_security.test_unified_common_maintenance_workflow.CanonicalActionPinAssertionTests tests.ci_security.test_unified_common_maintenance_workflow.UnifiedCommonMaintenanceWorkflowTests.test_caller_bound_plan_artifact_is_uploaded_once_and_consumed_by_downstream_jobs tests.ci_security.test_five_connector_with_crs_no_mrts_contract.FiveConnectorWorkflowSecurityContractTest.test_workflow_is_a_read_only_portable_contract_gate -v
+env ON_DEMAND_TESTS=1 FRAMEWORK_ROOT="$FRAMEWORK_ROOT" TEST_ROOT="$FRAMEWORK_ROOT" PYTHONPATH="$FRAMEWORK_ROOT:$FRAMEWORK_ROOT/connector_suite" PYTHONPYCACHEPREFIX="$EXTERNAL_CACHE" TMPDIR="$EXTERNAL_TMP" "$FRAMEWORK_PYTHON" -m unittest tests.ci_security.test_unified_common_maintenance_workflow.CanonicalActionPinAssertionTests tests.ci_security.test_unified_common_maintenance_workflow.UnifiedCommonMaintenanceWorkflowTests.test_caller_bound_plan_artifact_is_uploaded_once_and_consumed_by_downstream_jobs tests.ci_security.test_five_connector_with_crs_no_mrts_contract.FiveConnectorWorkflowSecurityContractTest.test_workflow_is_a_read_only_portable_contract_gate -v
 ```
-
-Exact original four-module selection, executed from the replay candidate with
-its external temporary/cache paths and candidate import roots configured:
 
 ```sh
-rtk bypass "$FRAMEWORK_PYTHON" -m unittest -v tests.ci_security.test_unified_common_maintenance_workflow tests.security_regression.test_common_version_descriptor_series tests.security_regression.test_runtime_component_lock tests.ci_security.test_five_connector_with_crs_no_mrts_contract
+"$FRAMEWORK_PYTHON" -m unittest -v tests.ci_security.test_unified_common_maintenance_workflow tests.security_regression.test_common_version_descriptor_series tests.security_regression.test_runtime_component_lock tests.ci_security.test_five_connector_with_crs_no_mrts_contract
 ```
-
-| Command or recorded procedure | Exit code | Concise result | Evidence reference |
-| --- | --- | --- | --- |
-| Focused command above | 0 | Five methods passed in 0.516s | Local task evidence |
-| `rtk bypass "$RUFF" check tests/ci_security` | 0 | CI security test directory passed lint | Local task evidence |
-| `rtk bypass "$RUFF" format --check tests/ci_security` | 0 | 28 files already formatted | Local task evidence |
-| `rtk bypass env ON_DEMAND_TESTS=1 PYTHONPYCACHEPREFIX="$EXTERNAL_CACHE" TMPDIR="$EXTERNAL_TMP" "$FRAMEWORK_PYTHON" ci/tools/sync-maintenance-test-views.py --write --root "$FRAMEWORK_ROOT"` | 0 | Native generated archive refreshed | Local task evidence |
-| Same native generator command with `--check` replacing `--write` | 0 | Generated views synchronized | Local task evidence |
-| `rtk bypass env PYTHONPATH="$FRAMEWORK_ROOT" PYTHONPYCACHEPREFIX="$EXTERNAL_CACHE" TMPDIR="$EXTERNAL_TMP" "$FRAMEWORK_PYTHON" ci/checks/security/check-ci-security-contract.py` | 0 | CI security contract passed | Local task evidence |
-| `rtk bypass env FRAMEWORK_ROOT="$FRAMEWORK_ROOT" PYTHONPATH="$FRAMEWORK_ROOT" PYTHONPYCACHEPREFIX="$EXTERNAL_CACHE" TMPDIR="$EXTERNAL_TMP" make PYTHON="$FRAMEWORK_PYTHON" check-canonical-common-pins check-canonical-python-pins check-canonical-workflow-pins` | 0 | All three canonical checks passed | Local task evidence |
-| `rtk bypass env FRAMEWORK_ROOT="$FRAMEWORK_ROOT" PYTHONPATH="$FRAMEWORK_ROOT" PYTHONPYCACHEPREFIX="$EXTERNAL_CACHE" TMPDIR="$EXTERNAL_TMP" make PYTHON="$FRAMEWORK_PYTHON" check-documentation` | 0 | Links passed; bilingual variables: 372 pairs; paths: 2187, old paths: 0; Change Records passed | Local task evidence |
-| `rtk bypass git diff --check` | 0 | Whitespace check passed | Local task evidence |
-| Offline native `apply_safe_updates` using immutable baseline and original plan; network sockets blocked inside applying interpreter | 0 | 43 updates applied across 24 allowed paths; native generated views reconciled | Run 41453911536 replay |
-| Original two failing methods before test-file overlay | 1 | Both stale-pin failures reproduced | Run 41453911536 replay |
-| Four-module selection after overlay and cache correction, command above | 0 | 67 methods passed in 44.098s; three new methods explain increase from 64 | Run 41453911536 replay |
-
-Replay used the original artifact SHA-256
-`1660dda9911d20b979ace329a49608cb91b3473250438d6f0088b03ef97b665d`
-and internal plan SHA-256
-`e82bd610298c4cb22d7c1d2f18930cfbdd6f705cc5f9bf96e40788705da74448`.
-Only the three test/helper files were overlaid onto the applied candidate;
-per-file before/source/after hashes were retained. The plan and applied updates
-were not edited.
-
-An initial full replay retained 66 passes and one unchanged FIFO startup failure.
-Inherited `PYTHONDONTWRITEBYTECODE` had prevented cache warming (zero actual
-bytecode files). Removing that variable for the warm process created 209
-external bytecode files. The unchanged FIFO test then passed in 1.145s, followed
-by the passing full 67-method rerun above. Initial failures remain in evidence;
-no timeout, assertion, or FIFO source was changed to obtain the pass.
 
 ## Security impact
 
@@ -147,11 +106,9 @@ Canonical pin review remains an independent prerequisite. No validation or
 security control was relaxed.
 
 ## Final diff and review status
-
 An independent read-only review of the three code files found no findings.
 The generated archive diff was reviewed against its source inventory; only the
-expected hashes, new IDs, and count changed. Final code/archive/documentation
-review and `git diff --check` passed.
+expected hashes, new IDs, and count changed.
 No secrets, raw sensitive logs, credentials, or complete environment values
 are included. No new commit, push, PR, merge, or hosted success is asserted
 by this record.

@@ -42,11 +42,11 @@ Extract the unchanged supplied-transaction legacy candidate predicate from the p
 | RTK/Python offline first-byte-quality/regression.py | 1 | Two structural tests RED | nginx-full97-followup-20261010T084822Z/first-byte-quality |
 | RTK/Python offline regression.py --proposed, initial harness | 1 | Structural GREEN; harness used nonexistent catalog API, corrected externally | Same analysis directory |
 | RTK/Python offline regression.py --proposed, corrected | 0 | Two structural tests GREEN;32 complete record/error differential vectors identical, including genuine paired positives | Same analysis directory |
-| RTK/Python native two structural tests, tests-only | 1 | Two tests/two failures, 0.006s | first-byte-quality/versioned-red.log |
-| RTK/Python native SeparatedNginxFirstByteTest, integrated source | 0 | Eight tests, no skips, 7.312s | first-byte-quality/versioned-green.log |
+| RTK/Python native two structural tests, tests-only | 1 | Two tests/two failures | first-byte-quality/versioned-red.log |
+| RTK/Python native SeparatedNginxFirstByteTest, integrated source | 0 | Eight tests, no skips | first-byte-quality/versioned-green.log |
 | RTK/Python regression.py --installed against preserved873 source | 0 | Two structural tests;32 full-output differentials identical, genuine positives PASS | first-byte-quality/versioned-differential.log |
-| RTK/make test-no-crs-contract | 0 | 423 tests, no skips, 181.211s | first-byte-quality/versioned-suite.log |
-| RTK/make check-documentation test-change-record-contract | 0 | Documentation and four CR tests, 0.087s | first-byte-quality/versioned-docs.log |
+| RTK/make test-no-crs-contract | 0 | 423 tests, no skips | first-byte-quality/versioned-suite.log |
+| RTK/make check-documentation test-change-record-contract | 0 | Documentation and four CR tests | first-byte-quality/versioned-docs.log |
 | RTK/Python AST parse; RTK/git diff --check | 0 | Both changed Python files valid; whitespace valid | Observed tool receipts |
 
 ## Security impact

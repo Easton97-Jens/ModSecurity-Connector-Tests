@@ -9,8 +9,8 @@
 | Change ID | 20261204-01-test-health-on-demand-storage-lint |
 | UTC date | 2026-12-04 |
 | Framework base revision | `f5358b833045565d464bd222222f5225d0895f10` |
-| Issue or pull request | This record captures local preparation before PR delivery; current PR/CI status is recorded in GitHub and the completion handoff |
-| Delivery state | Local preparation validation before PR delivery; current PR/CI status is recorded in GitHub and the completion handoff |
+| Issue or pull request | This record captures local preparation before PR delivery;
+| Delivery state | Local preparation validation before PR delivery;
 
 ## Motivation and problem statement
 
@@ -25,11 +25,9 @@ that had already broken. F3, F6 and the rest of F7 are listed as follow-ups.
     Framework.
   - The Lighttpd fault-capture anchor no longer matched after a C initializer
     changed.
-- **F2:** Tests and specialist tools hard-coded one host scratch path. Some
-  derived paths from `HOME`, so they failed under `HOME=/root`.
+- **F2:** Tests and specialist tools hard-coded one host scratch path.
 - **F4:** `TEST-COVERAGE-SUMMARY.md` and its German companion looked current
   but had been generated from older case trees.
-- **F5:** Ruff `F821` and `F401` ran only on a curated file list.
 
 ## Affected components and security boundaries
 
@@ -100,7 +98,6 @@ tests and add no I12 test, campaign or evidence.
   where the reason is documented below.
 
 ## Alternatives considered
-
 - **Running on-demand modules in every pull request.** Rejected because it
   would break the 100-case default-suite budget. The nightly run follows the
   daily schedule already used by the Parent `fuzz-common.yml`.
@@ -108,8 +105,7 @@ tests and add no I12 test, campaign or evidence.
   Rejected because it would hide stale tests behind environment noise, so
   those cases are classified as `environment_missing`.
 - **Deleting stale modules wholesale.** Rejected. The modules named in F1, the
-  Lighttpd anchor and seven more path joins are repaired. The remaining stale
-  modules are reported by the nightly run, and each one needs its own decision.
+  Lighttpd anchor and seven more path joins are repaired.
 - **Removing every unused import now.** Tried and withdrawn.
   - `ruff --fix` removed about 1,600 imports.
   - The per-test comparison then showed broken tests. Modules are loaded by
@@ -198,7 +194,8 @@ revisions.
 - It fails on findings missing from the baseline and on baseline entries that
   no longer occur. `--update` only removes entries. Untrusted Ruff output, a
   path outside the repository or a malformed baseline fails closed.
-- The baseline records 1,592 findings, nine fewer than the base. The
+- The source-defined baseline contains 1,592 entries; this is a definition count,
+  not a scanner execution result. The
   repaired path joins now use `source_path` and `test_root`, which their
   modules had imported without using them.
 - Eight test modules whose `os` import became unused through the storage
@@ -249,42 +246,13 @@ the repository generators.
 
 ## Commands and results
 
-The checks ran in the Framework task worktree with run-private `TMPDIR`,
-`RUNNER_TEMP`, Python cache and virtual environment under the Codex run root.
-The Parent revision was `017ba7ff`. The triage comparisons ran on Framework
-base `6cdc21b2`. Before the push the branch was rebased onto `f5358b83`, which
-adds only #236 and #237 (connector configuration reference). The generated
-archive was regenerated, and one recorded unused import that #237 now uses
-left the baseline. The second comparison found one real regression; the
-commit that fixes it lets the triage children share the storage root. The
-unit tests, Ruff, the ratchet, the inventory, archive and documentation checks
-and the affected modules ran again after that commit. Master was then merged
-into the branch twice: `add6253a` (#238) and `02db2e5f` (#240). The conflicts
-were in the generated archive and, the second time, in the single-line
-inventory, whose two sides changed disjoint source bindings. The archive was
-regenerated and the inventory rebound on the merged tree; the inventory equals
-the union of both sides, and the checks passed again.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| Pinned Ruff 0.17.4: `ruff check --select F821,F823 .` | 0 | No finding in any Python file | `runs/fw-test-health-20261204` |
-| `RUFF=<pinned ruff> python3 -P ci/checks/analysis/check-unused-imports.py` | 0 | 1,592 recorded, none new | Same run |
-| `python3 -m unittest test_test_health_tools` (in `tests/ci_security`) | 0 | 24 tests OK | Same run |
-| `python3 -m unittest discover -s tests/ci_security`, before the last workflow and ratchet edits | 1 | 453 of 454 tests OK; `test_pathological_platform_is_rejected_in_linear_time` took 1.4 s instead of under 1.0 s at load 20. It fails the same way on the unchanged base. | `logs/ci-security-2.log`, `logs/ci-security-base.log` |
-| `python3 -m unittest` on the eight modules that read the changed workflows, the ratchet and the timing test, after the last edits | 0 | 205 tests OK | `logs/ci-security-targeted.log` |
-| `python3 -m unittest discover -s tests/ci_security` on the fix commit, and again after the SonarCloud fixes | 0 | 456, then 458 tests OK, including the timing test | `logs/ci-security-3.log`, `logs/ci-security-5.log` |
-| `check-ci-security-contract.py`, `check-ci-security-evidence-contract.py`, `check-github-actions-workflows.py`, `check-workflow-action-pins.py`, `sync-canonical-workflow-pins.py --check` | 0 | All pass | Same run |
-| `update-inventory-bindings.py --check`, `update-test-archive.py --check` | 0 | Bindings and archive current | Same run |
-| `make check-documentation` | 0 | Links, bilingual variables, path references, Change Records and coverage freshness pass | `logs/check-documentation-6.log` |
-| `HOME=/root make test-crs-provenance-contract` | 0 | 23 tests OK | `logs/crs-provenance-homeroot.log` |
-| `make test-makefile-contract` | 0 | 3 tests OK | `logs/makefile-contract.log` |
-| `git diff --check` | 0 | No whitespace errors | Same run |
-| gitleaks 8.30.1 on the staged diff, the worktree and every branch commit | 0 | No leaks | `gitleaks-*.json` in the run root |
-| First per-test triage comparison, base `6cdc21b2` against `861cb154` | — | 251 tests passed on the base but not after. Causes: removed re-exports, the one-sided Sonar pin, the widened I12 roots, an outdated inventory binding, and the Parent gitlink not matching the tested Framework. All were fixed or withdrawn. | `triage-canon-base`, `triage-canon-after` |
-| Second per-test triage comparison in the same canonical layout, base `6cdc21b2` against `08b6e438`, with the Parent gitlink set to the tested Framework commit | 1 | Exit 1 is expected while stale or failed tests remain. Base: 5,601 passed, 319 environment missing, 100 stale, 254 failed. After: 5,630 passed, 318 environment missing, 70 stale, 278 failed; 69 tests newly pass. 40 tests passed on the base but not after. 38 came from the simulated Parent, which kept the base version lock and workflow pins; with both set to the tested commit, as a submodule update does, none of them fails. 1 native transport assertion passed on rerun. 1 was real: the per-child storage root made the Traefik engine socket path too long. It is fixed. Seven tests moved from stale to failed because the repaired paths now reach older defects. | `triage-v2-cb`, `triage-v2-ca` |
-| Rerun of the affected modules on the fix commit, Parent lock set to it (`triage-v3-ca`) and also its workflow pins (`triage-v4-ca`) | 1 | No test that passed on the base fails; every remaining failure also fails on the base | `triage-v3-ca`, `triage-v4-ca` |
-| SonarCloud on PR head `e2ac3b60` | 1 | Quality Gate failed on the new-code security rating with 8 issues: 3 taint findings for a path or the Ruff executable taken from the command line, 2 literal public temporary directories in the storage root, 1 repeated literal and 2 dictionary comprehensions. The following commit removes these command-line inputs, rejects world-writable roots instead of naming them, adds a constant and uses `dict.fromkeys`. | GitHub run `47419595524` |
-| SonarCloud on PR head `b17967df`, after the fixes and the merge of `master` | 0 | Quality Gate passed with 0 issues and 0 security hotspots | GitHub run `47503524044` |
+- `python3 -m unittest test_test_health_tools`
+- `python3 -m unittest discover -s tests/ci_security`
+- `python3 -m unittest`
+- `make check-documentation`
+- `make test-makefile-contract`
 
 ## Security impact
 
@@ -346,9 +314,6 @@ These items are follow-ups:
   structural or behavioural checks is a separate change.
 
 ## Final diff and review status
-
-The branch `claude/test-health-f1-f7-20261204` was reviewed before each
-commit: staged and unstaged diffs, `git diff --check`, and gitleaks on the
-staged diff, the worktree and the branch range, all without findings. The
-Parent Framework gitlink is unchanged; MRTS remains read-only. The current PR
-and CI status is recorded in GitHub.
+The branch `claude/test-health-f1-f7-20261204` requires staged/unstaged diff,
+whitespace and secret review before delivery. Actual review and scanner results
+remain external. The Parent Framework gitlink is unchanged; MRTS remains read-only.

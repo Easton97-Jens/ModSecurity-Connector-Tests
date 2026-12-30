@@ -37,7 +37,7 @@ tests/runners/nginx_event_boundary_operations.py, tests/no_crs/test_nginx_event_
 
 ## Befehle und Ergebnisse
 
-Framework-Python über RTK: Event-Helfer5 und gemischte Event-/MIME-/Pointer16-Tests bestanden, Exit0. Absichtliche Akzeptanz einer ungültigen Truncatedfalse-Unit-Fixture erzeugte erwarteten Assertion-RED Exit1; korrekte Negativ-Suite GREEN. Synthetische Unit-Kontrollen, keine Runtime-Beobachtungen. Repository-/Dokumentationsresultate stehen im externen Handoff.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

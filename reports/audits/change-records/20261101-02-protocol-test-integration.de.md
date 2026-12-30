@@ -64,31 +64,9 @@ Keine Standardfälle hinzufügen oder in Sammlern verbergen.
 
 ## Befehle und Ergebnisse
 
-RTK, Framework-Python und explizite Quell-/Ausgabewurzeln; externe Produkteingabe
-`b43faa78d403afd492c007e8f4a740ad21da1ac9` plus reine Dokumentationsänderungen.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| Alte Apache-/NGINX-Adoptionstargets | Je2 | Veraltete exakte Erwartungen reproduziert | Externer Befehlsnachweis |
-| Dieselben Targets mit Integrationsprüfern | 0 | Ausgehandeltes Protokoll/const/Authority bestehen | Externer Befehlsnachweis |
-| Native Bindungs-/Archiv-/Map-Generierung und Prüfungen | 0 |100/80 Standard,2551/1133 optional und1993 Basis-IDs erhalten | Externer Befehlsnachweis |
-| Öffentliche Inventarannahme `--check` | 0 | Vollständige100-Fall-Grenze akzeptiert; keine Ausführung | Externer Befehlsnachweis |
-| Erste12 Python-Methoden | 1 | Neun Mutationsfehler deckten geerbten echten Parent-Kontext auf | Externer Befehlsnachweis |
-| Fünf fokussierte Methoden nach Fixture-Korrektur | 0 | Positive Kontrollen und echte Mutationsablehnung bestehen | Externer Befehlsnachweis |
-| Dieselben12 Python-Methoden nach Fixture-Korrektur | 0 | Alle12 samt zuvor übersehenen Mutationen bestehen | Externer Befehlsnachweis |
-| Integrierte Protokollclient-Suite und vier QUIC-Helfermethoden | 0 |43 Methoden plus vier Helfermethoden bestehen | Externer Befehlsnachweis |
-| Explizite Framework-Dokumentations-/Pinprüfungen | 0 | Links,344 EN/DE-Paarprüfungen, Pfadreferenzen, Records und Pins bestehen | Externer Befehlsnachweis |
-| `make check-common-helpers-c17 ON_DEMAND_TESTS=1` | 0 | Common-Protokoll-/Spätinterventionsassertionen; Warnings-as-errors | `pr348-test-migration-20261101.GnuEMR/common-build` |
-| Zugelassenes Envoy-Go-Overlay `-race -json` | 0 | Acht Pakete;392 erfolgreiche Abschlüsse,0 Fehler/Skips | `pr348-test-migration-20261101.GnuEMR/go/validation.md` |
-| Zugelassenes Traefik-Native-Go-Overlay `-race -json` | 0 |173 erfolgreiche Abschlüsse; ein expliziter Echtdienst-abhängiger Skip | Derselbe Go-Validierungsrecord |
-| `go mod verify`, Modul-Diff und `gofmt -l` | 0 | Gepinnte Module verifiziert; Deklarationen/Formatierung unverändert | Derselbe Go-Validierungsrecord |
-
-Offline-Abhängigkeitslücken und überlange AF_UNIX-Pfade bleiben dokumentierte
-Setup-Fehler. Bestehende gelockte Module wurden materialisiert/verifiziert;
-kurze aufgabeneigene Temporärpfade erfüllten die Socket-Voraussetzung. Ein
-Dokumentationsaufruf erbte CONNECTOR_ROOT des Haupt-Parents und traf einen
-fremden lokalen Policy-Link; der korrigierte Befehl wählt explizit dieses
-Framework und besteht. Neue Hosted-Checks stehen noch aus.
+- `make check-common-helpers-c17 ON_DEMAND_TESTS=1`
 
 ## Sicherheitsauswirkung
 
@@ -120,40 +98,4 @@ getrennte Auslieferungsschritte; breitere ursprüngliche Qualifikation bleibt of
 
 ## Finaler Diff- und Review-Status
 
-Nur aufgabeneigene Framework-Vorbereitung. Unabhängiger begrenzter Fixture-
-Security-Review ohne Blocker und ohne Umgebungs-/Secret-Dump. Begrenzte Diff-/
-Whitespace-Prüfungen und unabhängiger EN-DE-Review bestanden. Aktuelle CI/Sonar
-und Exact-Head-Merge bleiben nötig. Keine Secrets/rohen sensiblen Payloads/vollständigen Umgebungen
-oder tatsächlicher PR-Merge in diesem Vorbereitungsrecord behauptet.
-
-### Abgleich mit aktuellem Master vor dem Merge
-
-Der erste veröffentlichte Head `0fdf1e6f` bestand16 Hosted-Checks bei drei
-vorgesehenen Skips; seine exakte Sonar-Analyse hatte Gate OK, alle fünf gelieferten
-Bedingungen OK und keine OPEN/CONFIRMED-PR-Issues. Vor dem Merge setzte die
-unabhängige #146 Master auf `c3f3aa4747315bdbfc7f6443edb47cef54a4e804`.
-Der Exact-Head-Preflight stoppte bei Konflikten; kein PR wurde gemergt.
-Ein normaler Master-Merge erhält alle Quellen und regeneriert nur vier
-konfliktbehaftete Katalogausgaben mit den neuen Master-Tools.100 Standardfälle/
-80 Ausführungen bleiben erhalten;2586 optionale Fälle/1140 Ausführungen,
-526 feste Framework-Bindungen und alle1993 historischen Basis-IDs werden
-bewahrt. Vier neue Post-Migrationsquellen bleiben explizit.
-
-Die Sprachumschaltung im geerbten deutschen Informational-Response-Leitfaden
-steht gemäß bestehendem Parent-Zweisprachigkeitsvertrag in English/Deutsch-
-Reihenfolge. Kein fremder Produktfix, Selektor, Assertion, Regel oder Gate wird
-verändert. Native Generierung/Prüfungen und öffentliche Annahme bestehen;
-dieselben12 Python-Methoden,43 Protokollmethoden und vier Helfermethoden
-bestehen erneut. Explizite Dokumentationsprüfungen bestehen mit348 EN/DE-
-Paarprüfungen. Erste Wiederholungsbefehle nutzten unvollständige Modulnamensräume
-und scheiterten am Import; korrigierte vollqualifizierte Befehle bestehen.
-
-Frische zugelassene Traefik-Overlay-/Race-Ausführung wählt exakt16 erhaltene
-Paritätstests:18 erfolgreiche Test-/Subtest-Abschlüsse,0 Fehler/Skips, leeres
-stderr. Die neuen31 Informational-Response-Leaves kompilieren, werden aber
-NICHT AUSGEFÜHRT; sie benötigen den unabhängig zuständigen Produktfix, der im
-ausgewählten Parent `b43faa78` fehlt. Kein vollständiger Traefik-Suite-Pass nach
-#146. Frühere volle Go-Ergebnisse vor #146 bleiben historisch. Evidenz: externer
-Lauf `pr348-test-migration-20261101.GnuEMR/go/post-master146/validation.md`.
-Frische Hosted-CI/Sonar des abgeglichenen Nachfolgers, autorisierter Exact-Head-
-Framework-Merge, Master-Prüfung und abhängiger Parent-Pin bleiben erforderlich.
+Die Sprachumschaltung des geerbten deutschen Informational-Response-Guides folgt English/Deutsch. Die 31 neuen Informational-Response-Leafdefinitionen behalten ihre getrennte Produktabhängigkeit; Quellverfügbarkeit oder Kompilierung bedeutet keine Ausführung oder vollständige Traefik-Qualifikation. Fremde Produktfixes, Selektoren, Assertions, Regeln und Gates bleiben unverändert. Native Generierung, Admission, Dokumentation, Hosted-CI/Sonar, Framework-Lieferung und abhängiger Parent-Pin benötigen jeweils passende Nachweise. Tatsächliche frühere Ausführungsresultate und Laufzahlen werden ausschließlich extern geführt.

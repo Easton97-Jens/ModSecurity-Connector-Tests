@@ -527,7 +527,7 @@ def nginx_cluster_fix_plan() -> list[dict[str, Any]]:
 
 def build_payload(connector_root: Path, build_root: Path, verified_run_id: str) -> dict[str, Any]:
     global INPUTS
-    INPUTS = EvidenceInputs((connector_root, build_root))
+    INPUTS = (EvidenceInputs.for_runtime_reports if runtime_report_root() is not None else EvidenceInputs)((connector_root, build_root))
     verified_run_id = validate_verified_run_id(verified_run_id)
     paths = nginx_cluster_paths(connector_root, build_root, verified_run_id)
     job = read_json(paths["job_json"])
@@ -675,8 +675,14 @@ def render_markdown(payload: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+from modsecurity_connector_ci.lib.generated_report_utils import   runtime_report_root
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint,    resolve_output_dir
+
+
+@runtime_report_entrypoint
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--output-root", default=None, help="existing private external runtime report root; otherwise EVIDENCE_ROOT")
     parser.add_argument("--connector-root", default=os.getcwd())
     parser.add_argument("--framework-root", default=None)
     parser.add_argument("--build-root", default=os.environ.get("BUILD_ROOT"))
@@ -694,7 +700,7 @@ def main() -> int:
         )
     except VerifiedRunIdError as exc:
         parser.error(str(exc))
-    output_dir = Path(args.output_dir).resolve() if args.output_dir else connector_root / GENERATED_ROOT
+    output_dir = resolve_output_dir(connector_root, args.output_dir, GENERATED_ROOT, runtime=True)
     report_root = output_dir.parent if output_dir.name == "manifest" else output_dir
     add_safe_roots(report_root, output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)

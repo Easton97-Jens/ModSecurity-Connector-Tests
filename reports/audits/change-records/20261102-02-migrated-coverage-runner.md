@@ -8,7 +8,7 @@
 | --- | --- |
 | Change ID | 20261102-02-migrated-coverage-runner |
 | UTC date | 2026-11-02 |
-| Framework base revision | `91145b7ba721bdec4e89af754cf40bf496fd2a08`; measured with uncommitted task changes |
+| Framework base revision | `91145b7ba721bdec4e89af754cf40bf496fd2a08`; source context included uncommitted task changes |
 | Issue or pull request | Task reconciliation; no PR created at record authoring |
 
 ## Motivation and problem statement
@@ -36,11 +36,9 @@ other specialist/native catalogs. Preserve safe Python invocation and evidence
 input defenses. Keep the default selection of 100 cases unchanged.
 
 ## Alternatives considered
-
 Copying tests back into Parent would violate ownership. Broad discovery would
 change the selected assessment. Counting Framework files as Parent sources
-would misstate coverage. The chosen changes preserve existing admissions and
-separate measured scope from unexecuted or failed stages.
+would misstate coverage.
 
 ## Implementation decision
 
@@ -74,69 +72,33 @@ inherited digests after content review; it does not change these runtime contrac
 
 ## Commands and results
 
-Task evidence root, relative to the approved external storage root: `runs/master-reconcile-20261102/coverage`.
-`run_measure.py` records the exact interpreter, source roots, environment additions
-and command construction; it invokes the following runner command for each
-language with the task coverage interpreter. Commands use RTK at their shell
-entry point. `publish_focused.py` retains the selected raw branch data and
-publishes it through the existing report function.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-| Command or recorded procedure | Exit code | Concise result | Evidence |
-| --- | --- | --- | --- |
-| `run-sonar-coverage.py --language go --on-demand --output-root <coverage>/after --temp-root "$TMP_ROOT"` through `run_measure.py go` | 0 | Four selected Go groups measured with real admitted tests | `go.log`, `after/go/manifest.json` |
-| Same launcher and options with `--language native` | 0 | Native helper measurement and real branch observations | `native.log`, `after/native/manifest.json` |
-| Same launcher and options with `--language python` | 1 | Named stage: 116 tests passed; full offline stage failed after 56 passed executions at execution 57; timing partition not reached | `python.log`, `summary.json` |
-| `publish_focused.py`, calling `publish_python_report` on retained named-stage data | 0 | Selected Parent Python XML published; excludes failed offline assessment | `focused/python/selected-scope.json`, `focused/python/python.xml` |
-
-The focused coverage/evidence-security regression run passed 42 tests. The coordinator observed `Ran 42 tests in 9.933s` / `OK`, exit 0
-(tool session 20942), with this command (configured roots and interpreter shown as portable variables;
-expanded invocation retained in the task handoff):
+Existing command examples without recorded outcomes:
 
 ```sh
-rtk bypass env ON_DEMAND_TESTS=1 CONNECTOR_ROOT="$CONNECTOR_ROOT" CONNECTOR_REVISION=430d3194fa04ca4aafcdaef6aeb256d21dc18f0c TEST_ROOT="$TEST_ROOT" FRAMEWORK_ROOT="$TEST_ROOT" PYTHONPATH="$TEST_ROOT:$TEST_ROOT/connector_suite" TMPDIR="$TMP_ROOT" "$PYTHON" -m unittest -v modsecurity_connector_tests.test_sonar_coverage modsecurity_connector_tests.test_evidence_input_security
+env ON_DEMAND_TESTS=1 CONNECTOR_ROOT="$CONNECTOR_ROOT" CONNECTOR_REVISION=430d3194fa04ca4aafcdaef6aeb256d21dc18f0c TEST_ROOT="$TEST_ROOT" FRAMEWORK_ROOT="$TEST_ROOT" PYTHONPATH="$TEST_ROOT:$TEST_ROOT/connector_suite" TMPDIR="$TMP_ROOT" "$PYTHON" -m unittest -v modsecurity_connector_tests.test_sonar_coverage modsecurity_connector_tests.test_evidence_input_security
 ```
 
-The 116 named measured tests are a separate observed stage, not evidence of a
-complete Python runner pass.
-
-Observed measurements: Go statement coverage Envoy 1104/3971, Traefik native
-586/959, composite 383/563 and observer 300/752. Native union: 2869/4290 lines
-and 1903/3977 branches. Selected Parent Python: 59/6552 lines and 16/2240
-branches across 33 files. Native union uses source/line/gcov-branch identity;
-it excludes generated harnesses and Framework test helpers. Go reports statements,
-not branch coverage. `summary.json` and `provenance.json` bind the measurements
-to Framework source hashes and external Parent base
-`430d3194fa04ca4aafcdaef6aeb256d21dc18f0c`; these are not final merged-pair measurements.
+Native union uses source/line/gcov-branch identity and excludes generated
+harnesses and Framework test helpers. Go reports statements, not branch coverage.
+`summary.json` and `provenance.json` must bind external measurements to
+Framework source hashes and the selected Parent input.
 
 The focused historical caller repair uses exact bytes from Parent commit
 `f5523da040bd6325b369269ada074be6ba069c4f`, path
 `.github/workflows/run-protected-nginx-root-broker.yml`: fixture SHA-256
 `d34b01b67d9f88552353186a3c78605b6d99d827541479207efe174bc994b341`.
 It retains the selected immutable broker `8ae707d72f1a8acb25d239e55e28a73cbc7522b1`
-and Framework `99a7985c1be92a2297b1b59208f64df6768f2cbf` tuple. The original
-permission test failed three subcases before repair and passes with unchanged
-permission assertions against that valid inline input. All 22 caller-boundary
-tests pass, including explicit rejection of the current delegated caller.
-The complete broker module reports 45/46 passing: the unchanged current broker
-workflow assertion still fails because its delegated wrapper has no `runs-on`.
-Evidence: `broker-fixture-validation.json` and `broker-final.log` under the task
-coverage root. This test-only repair does not restore protected runtime admission.
-The new incompatibility case is explicit on-demand; the default 100 cases remain unchanged.
+and Framework `99a7985c1be92a2297b1b59208f64df6768f2cbf` tuple.
+Unchanged permission assertions and explicit rejection of the current delegated
+caller remain test requirements. This test-only repair does not restore protected
+runtime admission; the incompatibility case is explicit on-demand and the default
+100 cases remain unchanged.
 
-Hosted SonarCloud feedback on PR159 at624de56a reported python:S3776 for
-`child_file_has_witness` (cognitive complexity16, maximum15). Extract only the
-existing physical/logical inventory filename matching into `is_inventory_source`;
-regular-file, branch and witness guards and evaluation order are preserved.
-The same42 coverage/evidence regressions passed before and after this follow-up.
-Evidence: task `framework/sonar-S3776-before.log` and
-`framework/sonar-S3776-after.log`. Hosted analysis of the new commit is a
-separate check; these local tests do not claim closure of the hosted finding.
-
-Parent440 CI also confirmed that Framework156 updated `ci/lib/common.sh` from
-Python3.14.8 to3.14.10 without updating its reviewed source binding. Exactly one
-of528 bindings drifts at91145. The existing reviewed-binding generator in this
-PR includes that correction; source admission remains enforced. Parent must
-consume the actual Framework merge commit only after authorized integration.
+The historical external Parent source base for this coverage contract is
+`430d3194fa04ca4aafcdaef6aeb256d21dc18f0c`. This input identity is not a
+measurement result and does not qualify a later merged pair.
 
 ## Security impact
 
@@ -177,8 +139,6 @@ inventory changes require rechecking applicability. No Sonar exception was remov
 no required CI checks were weakened and no connector promotion follows.
 
 ## Final diff and review status
-
 Runner and fixture diffs, source provenance and this language pair were reviewed.
 No credential values, raw sensitive bodies or environment dumps are recorded.
-No commit, push or merge is performed by this documentation task. Native
-Framework documentation and whitespace checks are recorded in the task handoff.
+No commit, push or merge is performed by this documentation task.

@@ -12,14 +12,11 @@
 | Issue oder Pull Request | Framework-Pull-Request für Branch `fix/test-assert-ndebug-hygiene-20261119`; zugehörige Parent-Änderung `CR-20261119-verified-cppcheck-findings-connector-hardening` |
 
 ## Motivation und Problemstellung
-
 Native C-Tests nutzten `assert()` um Arbeit, die der Test zwingend ausführen muss:
 Schreiben von Fixture-Dateien, `fclose()`, Pfadformatierung, Thread- und Socket-Aufbau sowie
 die getestete Operation selbst. Mit `-DNDEBUG` expandiert `assert()` zu nichts. Ein solcher
 Build übersprang diese Arbeit, konnte uninitialisierte Fixture-Pfade lesen, ließ
-`FILE`-Handles offen und konnte `PASS` ausgeben, ohne den Code auszuführen. Reproduktion auf
-der Basisrevision: `test_nginx_engine_call_budget.c`, mit `-DNDEBUG` und zwei absichtlich
-falschen Erwartungen kompiliert, endete mit Exit 0; mit `-Werror` kompilierte er nicht
+`FILE`-Handles offen und konnte `PASS` ausgeben, ohne den Code auszuführen. mit `-Werror` kompilierte er nicht
 einmal, weil der gesamte Testkörper wegfiel. Cppcheck meldete diese Stellen als
 `assertWithSideEffect` und `resourceLeak`.
 
@@ -54,11 +51,7 @@ Record ändert weder Produktcode noch Connector-Laufzeitverhalten.
   kleine Definition pro Datei.
 
 ## Implementierungsentscheidung
-
-- 28 nicht-I12-Quellen/-Header erhielten einen `#undef NDEBUG`-Schutz vor dem ersten
-  Präprozessor-Include, geschrieben als `#ifdef NDEBUG` / `#undef NDEBUG` / `#endif`, damit er
-  nur bei gesetztem `NDEBUG` wirkt (der erste Pull-Request-Head scheiterte am Sonar Quality
-  Gate mit 28 `c:S959`-Befunden für ein unbedingtes `#undef`). Die 16 Quellen/Header mit Seiteneffekt-Assertions erhielten eine
+Die 16 Quellen/Header mit Seiteneffekt-Assertions erhielten eine
   geschützte `TEST_REQUIRE()`-Definition (`fprintf` nach `stderr` und `abort()` bei Fehler).
 - 419 Assertion-Stellen wurden auf `TEST_REQUIRE()` umgestellt: die Stellen aus dem
   ursprünglichen Scan des gesamten Checkouts plus die, die ein realistischer Scan mit echten
@@ -85,28 +78,12 @@ Record ändert weder Produktcode noch Connector-Laufzeitverhalten.
 
 ## Befehle und Ergebnisse
 
-Alle Befehle liefen über RTK mit dem Parent-Task-Worktree auf
-`b79c3d93efbb8330f121caf8fb7c1a7874195e57` als Connector-Root und Ausgaben im task-eigenen
-externen Run-Root `cppcheck-audit-20261119T095825Z`.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-| Befehl | Exit-Code | Kurzes Ergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| `cc -DNDEBUG` auf Basis-`test_nginx_engine_call_budget.c` mit falschen Erwartungen | 0 | Defekt reproduziert: leeres Bestehen | `cppcheck-audit-20261119T095825Z` |
-| dasselbe mit dieser Änderung | 134 | `requirement failed`; unveränderte Kontrolle endet mit 0 | `cppcheck-audit-20261119T095825Z` |
-| `ON_DEMAND_TESTS=1 python3 -m unittest ...test_native_assert_ndebug_contract` (einfaches `cc` und ASan/UBSan-`CC`) | 0 | 2 Tests OK | `cppcheck-audit-20261119T095825Z` |
-| Cppcheck auf den 26 geänderten C-Quellen, Basis gegen Änderung, gleiche Optionen | 0 | `assertWithSideEffect` 432 auf 0, `resourceLeak` 15 auf 0 | `cppcheck-audit-20261119T095825Z` |
-| `prepare-sonar-cfamily.py` gegen den sauberen Basis-Parent | 1 | stoppt an vorbestehender Drift in `haproxy_i10_host_caller_test.c`; 11 geänderte Units davor kompiliert | `cppcheck-audit-20261119T095825Z` |
-| Rezept-Compile-Flags (`-Werror`) für die 14 übrigen geänderten Units | 0 | 14 von 14 kompilieren | `cppcheck-audit-20261119T095825Z` |
-| `ON_DEMAND_TESTS=1`-Runner für alle geänderten Quellen | 1 | alle nicht bestandenen Fälle sind vorbestehend und auf der Basisrevision identisch (Strict-Modus-, Traefik-Dispatcher-/Mutations- und HAProxy-I10-Materializer-Drift, Apache-Rules-Set-IndexError, NGINX-Vertragsdrift) | `cppcheck-audit-20261119T095825Z` |
-| SPOP-`rule_id`-Regressionstest: Basis-Parent gegen gefixten Parent | 1 / 0 | `'0' != ''`, `'4294967289' != ''` auf der Basis; OK mit Fix | `cppcheck-audit-20261119T095825Z` |
-| `update-test-archive.py`, danach `--check` | 0 | Archiv stimmt mit Inventar und Quellen überein | `cppcheck-audit-20261119T095825Z` |
-| Parent `rtk make check-active-inventory` | 0 | `active_case_count` 100, `hard_limit` 100 | `cppcheck-audit-20261119T095825Z` |
-| Rezept-Compile-Flags für die 25 geänderten Units, mit und ohne `-DNDEBUG`, nach dem `#ifdef`-Schutz | 0 | 25 von 25 in beiden Varianten | `cppcheck-audit-20261119T095825Z` |
+- `make check-active-inventory`
 
 ## Sicherheitsauswirkung
-
-Stellt die Aussagekraft nativer Security- und Lifecycle-Tests für Builds mit `NDEBUG` wieder
-her, sodass eine Regression nicht mehr durch ein leeres Bestehen verdeckt werden kann. Keine
+Keine
 Sicherheitskontrolle, kein Gate, keine Suppression und kein Schwellenwert wurde abgeschwächt.
 
 ## Dokumentation und Runtime-Evidenz

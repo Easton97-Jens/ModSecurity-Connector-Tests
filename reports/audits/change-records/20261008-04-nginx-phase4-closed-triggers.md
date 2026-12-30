@@ -36,7 +36,9 @@ New helper, `tests/runners/test_nginx_phase4_contracts.py`, eight fixtures under
 
 ## Commands and results
 
-RTK-wrapped Framework Python unittest discovery: initial missing-helper regression failed; implementation runs nine tests, exit 0. A subsequent MIME-scope negative failed before removing same-load `SecResponseBodyMimeTypesClear`, which the pinned Engine's merge path clears together with newly added types. Inputs retain existing defaults and explicit `text/plain`. YAML input fixtures parse. `make check-documentation` and whitespace checks pass. Full native lint remains integration work.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
+
+- `make check-documentation`
 
 ## Security impact
 
@@ -44,7 +46,7 @@ No selection reduction, validator weakening, payload events, synthetic native ob
 
 ## Documentation and runtime evidence
 
-Input fixtures are not evidence. Native chunk delivery, rule/EOS observations, actual Engine inspection length/action, Root/nobody, client result, cleanup, and strict canonical mapping remain required. External development focus `stream-c-r1` actually invoked all eight identities with existing baseline artifacts before the final safe migration decision: split/EOS returned HTTP 200 with native rule/EOS; Engine Reject and the then-selected off-after-commit operation produced client exit 18 and native failure/abort observations. Those two results are not contract PASS and off data cannot prove the newly selected safe operation. A fresh safe invocation remains required. In particular the Reject fixture remains future until the actual native operation contract is validated; it invents no HTTP success expectation. These changes do not establish final Exact-Head coverage or Protected acceptance.
+Input fixtures are not evidence. Native chunk delivery, rule/EOS observation, actual Engine inspection length/action, root/nobody, client outcome, cleanup and strict canonical mapping remain required. An Off invocation does not establish the separately selected Safe operation. Reject remains future under its source declaration until the real native operation contract is validated; no successful HTTP expectation is invented. Source changes establish neither final Exact-Head coverage nor Protected acceptance. Actual operation outcomes are retained externally.
 
 ## Checks not run
 

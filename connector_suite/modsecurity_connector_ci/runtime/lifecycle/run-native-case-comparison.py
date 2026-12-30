@@ -1156,32 +1156,15 @@ def canonical_roots(connector_root: str, framework_root: str | None) -> tuple[Pa
 
 
 def report_output_dir(connector_root: Path, verified_run_root: Path, value: str) -> Path:
-    """Constrain reports to the generated manifest tree or a verified runtime root."""
-
-    if os.path.isabs(value):
-        return ensure_safe_runtime_directory(
-            runtime_artifact_path(verified_run_root, value, "report output directory")
-        )
-
-    components = tuple(value.split("/"))
-    if (
-        components[: len(GENERATED_MANIFEST_COMPONENTS)] != GENERATED_MANIFEST_COMPONENTS
-        or not all(SAFE_REPORT_COMPONENT.fullmatch(component) for component in components)
-    ):
-        raise ValueError(
-            "relative report output directory must be below reports/testing/generated/manifest"
-        )
-    candidate = connector_root.joinpath(*components)
-    generated_root = connector_root.joinpath(*GENERATED_MANIFEST_COMPONENTS)
-    candidate.relative_to(generated_root)
-    if candidate.exists() and candidate.is_symlink():
-        raise ValueError(f"report output directory must not be a symlink: {candidate}")
-    candidate.mkdir(parents=True, exist_ok=True)
-    return candidate
+    """Use only the selected external report leaf; raw run roots remain separate."""
+    return resolve_output_dir(
+        connector_root, value, Path("reports/testing/generated/manifest"), runtime=True
+    )
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run connector-free native libmodsecurity comparison for framework cases.")
+    parser.add_argument("--output-root", default=None, help="existing private external runtime report root; otherwise EVIDENCE_ROOT")
     parser.add_argument("--case", action="append", dest="cases")
     parser.add_argument("--connector-root", default=".")
     parser.add_argument("--framework-root", default=None)
@@ -1222,6 +1205,10 @@ def run_requested_cases(
     return reports, result
 
 
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint,    resolve_output_dir
+
+
+@runtime_report_entrypoint
 def main() -> int:
     args = parse_args()
     try:

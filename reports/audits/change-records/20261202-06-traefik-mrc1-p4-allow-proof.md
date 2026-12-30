@@ -54,9 +54,7 @@ The same missing/stale/duplicate/tampered proof mutations cover both adapters.
 
 ## Commands and results
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| Focused MRC1 producer, diagnostic, provenance, collector and stager unittest modules | 0 | 36 tests passed against Parent5f7af932 | External task run t07-resume-20261202 |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 
@@ -83,7 +81,5 @@ deny, full specialist matrices or P4 CRS coverage. Producer PASS remains
 subject to canonical collector acceptance and independently observed hosts.
 
 ## Final diff and review status
-
-Scoped implementation and focused tests reviewed; final documentation,
-generator and whitespace checks are recorded in the external execution plan.
+Scoped implementation and focused tests reviewed;
 No push, PR or master merge by this worker.

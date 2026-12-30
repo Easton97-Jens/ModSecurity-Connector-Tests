@@ -380,8 +380,13 @@ def missing_manifest_markdown(manifest: Path, generated_at: str, status: str, re
     ) + "\n"
 
 
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint,    resolve_output_dir
+
+
+@runtime_report_entrypoint
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--output-root", default=None, help="existing private external runtime report root; otherwise EVIDENCE_ROOT")
     parser.add_argument("--connector-root", default=".")
     parser.add_argument("--framework-root", default=None)
     parser.add_argument("--build-root", default=os.environ.get("BUILD_ROOT", str(DEFAULT_BUILD_ROOT)))
@@ -393,7 +398,7 @@ def main() -> int:
     connector_root = Path(args.connector_root).resolve()
     build_root = Path(args.build_root).resolve()
     log_root = Path(args.log_root).resolve() if args.log_root else build_root / "logs"
-    output_dir = Path(args.output_dir).resolve() if args.output_dir else connector_root / GENERATED_ROOT
+    output_dir = resolve_output_dir(connector_root, args.output_dir, GENERATED_ROOT, runtime=True)
     manifest = Path(args.manifest).resolve() if args.manifest else build_root / "results/full-matrix/full-runtime-matrix-runs.jsonl"
 
     if not manifest.is_file() or manifest.stat().st_size == 0:

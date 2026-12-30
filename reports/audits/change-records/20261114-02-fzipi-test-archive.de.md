@@ -69,7 +69,6 @@ Sicherheitsprädikate. Logische Common-IDs begleiten die ausgewählten physische
 Pfade; die Host-API-Include-Ausnahme gilt weiterhin nur für `common/runtime`. Vier
 Regressionen für getrennte Eigentümer weisen verbotene Includes/Aufrufe in beiden
 Bereichen ab und reproduzieren den ursprünglichen ValueError mit altem Operanden.
-Das vollständige Modul mit 11 Tests und das echte native Sicherheitsziel bestehen.
 Keine Datei wird wegen Framework-Eigentums übersprungen.
 
 Nach Einfrieren aller Quellen den vorhandenen Archivgenerator ohne `--check`
@@ -94,33 +93,12 @@ Keine Produkt-, Generator-, Extraktionsmanifest-, Selektor- oder MRTS-Änderung.
 
 ## Befehle und Ergebnisse
 
-`$PYTHON` ist das Framework-eigene `$VIRTUAL_ENV/bin/python`.
-`$R` ist `$CODEX_TEMP_ROOT/runs/20261114-fzipi-review/framework-archive-remediation`;
-`$F` und `$P` sind die Framework-/Parent-Arbeitsverzeichnisse unter
-`$CODEX_TEMP_ROOT/worktrees/`. Externe Parent-Revision:
-`b1017969f766209eb9401820a4aca01d71180636`.
-Der tatsächliche Orchestrierungseinstieg ist `rtk bypass python3`, danach
-`rtk bypass bash -c` mit `$R/context.sh`, danach die folgenden RTK-Kindbefehle.
-Der Kontext setzt explizite Framework-/Connector-Pfade, exakte Parent-Revision,
-Profil `h1`, externe Ausgabe-/Build-/Temp-/Logpfade und Framework-PYTHONPATH;
-`ON_DEMAND_TESTS` ist für native Standardprüfungen ungesetzt, für gezielte Module `1`.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-| Kindbefehl oder beobachtete Prüfung | Exit | Ergebnis / Nachweis |
-| --- | --- | --- |
-| Natives Inventaraggregat / Archiv `--check`, vor Korrektur | 2 / 1 | Veraltetes Archiv reproduziert |
-| Gezielte Apache-Common-/Native-Adoptionsmodule | 0 | 36 Tests; extern `framework-apache-contract/focused-tests.log` |
-| `rtk bypass "$PYTHON" -m unittest -v modsecurity_connector_tests.test_haproxy_adoption_rule_id modsecurity_connector_tests.test_haproxy_common_adoption` | 0 | 24 Tests; extern `framework-haproxy-contract/focused-final-combined.log` |
-| `rtk bypass "$PYTHON" -P connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --check` | 0 | INVENTORY_BINDINGS_VERIFIED; `$R/logs/bindings-final.log` |
-| `rtk bypass "$PYTHON" -P connector_suite/modsecurity_connector_ci/tools/update-test-archive.py`, danach `--check` | 0 / 0 | Kanonische Erzeugung / exakte Prüfung |
-| `rtk make check-active-inventory` aus `$P` | 0 | Vollständiges Aggregat; `$R/logs/inventory-final.log` |
-| Erster vollständiger `rtk make quick-check` nach Prüferkorrektur | 2 | Quellprüfungen bestanden; Apache-Compilerausgabe lag außerhalb beschreibbarer Wurzeln |
-| Wiederholung mit `APACHE_C_STANDARDS_OUT=$BUILD_ROOT/apache-c-standards` | 2 | Connector-Adoptions-/C17-Schritte bestanden; Common-Pfadfehler aufgedeckt |
-| `rtk make check-common-security-contract` | 0 | Vollständiger nativer Prüfer nach Identitätskorrektur |
-| `ON_DEMAND_TESTS=1 rtk bypass "$PYTHON" -m unittest -v modsecurity_connector_tests.test_event_runtime_security_contract` | 0 | Vollständiges Modul: 11 Tests |
-| Abschließender `rtk make quick-check` mit externer Apache-Ausgabe | 0 | Vollständiger geordneter Lint-/Quick-check-Pfad; `$R/logs/quick-integrated.log` |
-| Übrige 13 Lint-Ziele und sechs Abschlussprüfungen, isolierte Vorprüfung | Je 0 | Extern `remaining-lint-preflight/` und `remaining-lint-tail/` |
-| `rtk make check-documentation` / `rtk bypass git diff --check` | 0 / 0 | Beobachtete Vorbereitungsprüfungen; vor Veröffentlichung wiederholt |
-| `rtk bypass /usr/local/bin/sonar-with-env analyze secrets --stdin` | 0 | Vollständige gewählte Quellen/Nachweise und gesamtes finales Archiv mit 1602900 Bytes; Logs in begrenzten überlappenden Abschnitten geprüft |
+- `make check-active-inventory`
+- `make quick-check`
+- `make check-common-security-contract`
+- `make check-documentation`
 
 ## Sicherheitsauswirkung
 
@@ -154,8 +132,5 @@ lokale Lauf verwendete den eingefrorenen Framework-Arbeitsstand auf Basis
 bleiben eigenständige Prüfungen.
 
 ## Finaler Diff- und Review-Status
-
-Apache-/HAProxy-Diffs und Common-Identitätskorrektur unabhängig geprüft. Gezielte positive
-und negative Tests bestanden: 71 gezielte Tests in den betroffenen Modulen und
-vollständiger nativer Quick-check. PR-Auslieferung und Parent-Integration bleiben
+Apache-/HAProxy-Diffs und Common-Identitätskorrektur unabhängig geprüft. PR-Auslieferung und Parent-Integration bleiben
 separate Schritte und werden hier nicht behauptet.

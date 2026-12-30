@@ -1,16 +1,6 @@
 # GENERATED FILE: values are sourced from ci/lib/common.sh; do not edit pin fields manually.
 schema_version: 1
 actions:
-  SonarSource/sonarqube-scan-action:
-    name: SonarSource/sonarqube-scan-action
-    version: v8.4.1
-    immutable_commit: e805d875275f728fac1885b413934be6d7c63f65
-    upstream_release: https://github.com/SonarSource/sonarqube-scan-action/releases/tag/v8.4.1
-    release_resolution: latest-release
-    license: LGPL-3.0
-    purpose: Analyze maintained Framework languages and wait for the terminal SonarQube Cloud Quality Gate.
-    platform: GitHub Actions
-    update_procedure: Verify upstream tag-to-commit identity and LGPL-3.0 license; update canonical common.sh pins, regenerate views, and review the exact scanner-step credential boundary and focused tests together.
   actions/checkout:
     name: actions/checkout
     version: v7.0.1
@@ -257,8 +247,3 @@ tools:
     purpose: Run a deterministic basic type-analysis scope without a Node package install.
     platform: linux-x86_64 GitHub-hosted runner with Node.js
     update_procedure: Verify the release tag-to-commit identity, release asset SHA-256, package tree root, entrypoint, and MIT license before updating this record and its validation evidence.
-diagnostic_actions:
-  sonar-private:
-    repository: Easton97-Jens/ModSecurity-test-Framework
-    action_path: .github/actions/sonar-private
-    immutable_commit: 4113b27fe30121cd7adf7c14d560cddb5e5ed3b1

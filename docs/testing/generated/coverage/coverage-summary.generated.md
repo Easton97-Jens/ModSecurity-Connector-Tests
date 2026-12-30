@@ -1,95 +1,64 @@
 > Generated file - do not edit manually.
 >
-> Generated at: `2026-12-14T11:26:07Z`
-> Verified run id: `148f300c359b`
-> Data source policy: `verified-inputs-only`
+> Generated at: `2026-12-28T13:57:25Z`
+> Source scope: `case-definitions`
+> Data source policy: `source-definitions-only`
 > Generator: `framework:ci/reporting/generate-case-matrix.py`
 > Make target: `generate-test-matrix`
-> Owner: `runtime`
+> Owner: `source`
 > Severity: `informational`
-> Connector SHA: `148f300c359b4de2200983257bbd879a965b1703`
-> Framework SHA: `148f300c359b4de2200983257bbd879a965b1703`
+> Connector SHA: `bf51a9313282fcaf8c14ac84224a9f5e476c7178`
+> Framework SHA: `6b0c4799a9e879434b6ecedcdfcd2a7a2b9688e9`
 > Input status: `complete`
+
+> Source definitions and declared metadata; no recorded runtime measurements.
 
 # Generated Coverage Summary
 
 **Language:** English | [Deutsch](coverage-summary.generated.de.md)
 
-- Total cases: 554
-- RESPONSE_BODY cases: 45
-- Verified runtime cases: 0
-- Non-verified runtime cases: 554
+- Total cases: 171
+- RESPONSE_BODY cases: 37
+- Source declarations with runtime_verified=true: 0
+- Source declarations without runtime_verified=true: 171
 
 ## By scope
-- common: 535
+- common: 152
 - apache: 2
 - nginx: 17
 - unknown: 0
 
 ## By source
 - ModSecurity-apache PR: 4
-- mrts: 383
 - owasp-modsecurity/ModSecurity-apache#78: 3
 - unknown: 164
-
-## MRTS Source Summary
-- Total MRTS imported cases: **383**
-- Active MRTS cases: **0**
-- Pending MRTS cases: **383**
-- Unclassified MRTS cases: **383**
-- Phase 4 / RESPONSE_BODY MRTS cases: **110**
-- Runtime-executable MRTS cases: **0**
-- MRTS overlay classifications: **unclassified(383)**
-- Apache observed classifications: **-**
-- NGINX observed classifications: **-**
-- HAProxy observed classifications: **-**
-
-| Corpus | Category | Definitions | Golden tests | Golden rules | Framework cases | Active | Pending | Unclassified | Phase 4 / RESPONSE_BODY | Runtime-executable |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| upstream-config-tests | runnable | 16 | 157 | 15 | 383 | 0 | 383 | 383 | 110 | 0 |
-| feature-demo | optional/demo | 9 | 13 | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
-| upstream-generated | golden-only | - | 157 | 15 | 0 | 0 | 0 | 0 | 0 | 0 |
-| framework-curated | legacy/reference | 16 | - | - | 0 | 0 | 0 | 0 | 0 | 0 |
-
-### MRTS Golden Drift
-| Reference | Generated | Golden | Matched | Mismatch | Missing generated | Extra generated |
-|---|---:|---:|---:|---:|---:|---:|
-| upstream_tests | 157 | 157 | 157 | 0 | 0 | 0 |
-| upstream_rules | 15 | 15 | 15 | 0 | 0 | 0 |
-| feature_demo_tests | 0 | 13 | 0 | 0 | 0 | 0 |
-| feature_demo_rules | 0 | 8 | 0 | 0 | 0 | 0 |
-
-- Duplicate MRTS rule IDs across imported runnable/demo corpora: **0**
-- Golden-only references under `tools/MRTS/generated/**` and `tools/MRTS/feature_demo/generated/**` are drift inputs only.
-- Feature-demo cases are report-visible as optional/demo and pending unless `MODSECURITY_MRTS_INCLUDE_FEATURE_DEMO=1` passes collision checks.
 
 ## By status
 - active: 8
 - connector-gap: 15
 - future: 1
 - imported: 136
-- pending: 394
+- pending: 11
 
 ## By variable/collection
-- `REQUEST_COOKIES_NAMES`: 64
-- `ARGS_NAMES`: 62
-- `ARGS`: 60
-- `REQUEST_COOKIES`: 60
-- `RESPONSE_BODY`: 36
+- `RESPONSE_BODY`: 28
 - `ARGS:q`: 18
 - `REQUEST_BODY`: 10
 - `REQUEST_URI`: 7
+- `ARGS_NAMES`: 6
 - `ARGS:test`: 6
 - `REQUEST_HEADERS_NAMES`: 5
-- `XML`: 5
 - `ARGS:a`: 4
+- `REQUEST_COOKIES_NAMES`: 4
 - `ARGS:param1`: 4
 - `MULTIPART_FILENAME`: 4
+- `ARGS`: 4
 - `RESPONSE_HEADERS:Set-Cookie`: 4
 - `ARGS:probe`: 4
 - `ARGS:payload`: 3
 - `ARGS:chain_a`: 3
 - `ARGS:chain_b`: 3
+- `XML`: 2
 - `FILES_NAMES`: 2
 - `REQUEST_HEADERS:Content-Type`: 2
 - `XML:/*`: 2
@@ -120,10 +89,10 @@
 - `RESPONSE_HEADERS:Server`: 1
 
 ## By phase
-- phase 1: 107
-- phase 2: 179
-- phase 3: 114
-- phase 4: 134
+- phase 1: 38
+- phase 2: 77
+- phase 3: 12
+- phase 4: 28
 
 ## Verification note
 - Generated summaries are reporting only and do not replace full runtime evidence from `make smoke-all`.
@@ -134,12 +103,10 @@
 
 | Value | Source | Source Hash | Verified Run ID | Status |
 |---|---|---|---|---|
-| Declared input | `connector_suite/config/testing/import-status.json` | `5eea82df1ded18c34bbc8cf6fc5992572edaa6723a33b6dd4a0b49ee00ab5a4f` | `148f300c359b` | present |
-| Declared input | `docs/testing/runtime-validation-snapshot.json` | `f5594b18041c8146c6ca3adc51414b56777df742eb35ae883f3e1956e7161cbe` | `148f300c359b` | present |
+| Declared input | `connector_suite/config/testing/import-status.json` | `a1e93de8010a9f2a0da3e312ed88dd1c5bc7d9acf6164ef09323f09363dab04b` | `not-applicable` | present |
 
 ## Data Availability / Missing Information
 
 | Input | Status | Notes |
 |---|---|---|
 | `connector_suite/config/testing/import-status.json` | present | input file available |
-| `docs/testing/runtime-validation-snapshot.json` | present | input file available |

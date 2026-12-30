@@ -38,7 +38,7 @@ Sequenzclient, Hosttreiber, Validator für versiegelte Sequenzen, Hardening-Prü
 
 ## Befehle und Ergebnisse
 
-45 gezielte Client- und Treibertests sowie 29 Tests des Sequenzvalidators bestanden. Der unabhängige Leser öffnete die 17 bestehenden Sequenzbelege aus dem privaten H1-Lauf erneut. Für die Strict-Wire-Belege ist ein neuer Hostlauf erforderlich.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

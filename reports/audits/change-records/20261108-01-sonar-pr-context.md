@@ -61,32 +61,7 @@ the coordinating task after registration.
 
 ## Commands and results
 
-Explicit file-before-read and post-change Secrets checks passed. Focused test
-results and the exact selected roots are retained in the external task report.
-A first invocation lacked `CONNECTOR_REVISION`; a second lacked `TEST_ROOT`.
-Both failed during import and do not count as executed tests. With both explicit
-bindings, the legacy class ran 48 tests with 26 failures and two errors in
-existing broader workflow contracts; those failures remain visible separately.
-The six focused Sonar methods passed (1.612 seconds), including the new eight
-negative mutations. An in-memory baseline using the original Framework module
-and original Parent Sonar workflow ran 47 tests with the same 26 failures and
-two errors. Every failing/error method body is unchanged. A separate untrusted
-PR method repeats its existing native-workflow digest failure. Logs are under
-`$RUN_ROOT/contract-fix/`, where `RUN_ROOT` denotes the external task run
-`20261108-sonar-free-zero` recorded in the private execution report.
-The qualified Framework Python
-3.15.2 environment is reused under the existing compatibility/lock contract.
-
-With explicit Parent/Framework roots and revisions, `TEST_ROOT`, profile and
-existing private output root, run the native `run-active-tests.py --on-demand
---execution offline.sonar-merged-contract.sonar-standard-matrix-rejects-context-overrides
---strict-skips --output-root <external-output-root>` through RTK. The final
-native run exited 0: one method, eight observed subcases, zero skips and zero
-expected failures. Its receipt is `contract-fix/native-context-direct.stdout`
-under `RUN_ROOT`. Preserve earlier failures: missing output directory,
-then composite expansion attempting Git after the offline guard was installed.
-The direct YAML read removes that unrelated expansion from this new test; no
-guard or provenance admission is relaxed.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 
@@ -113,7 +88,6 @@ stored an issue decision. Existing master-branch findings remain separate from
 the corrected PR contexts until independently reconciled.
 
 ## Final diff and review status
-
 The canonical candidate-verifier Git fixture now commits the real diagnostic
 companion together with the trusted parser and poisons candidate parser,
 companion and package initializer sources. Additional real-Git variants cover
@@ -121,13 +95,9 @@ an explicitly minimal companion-free loader fixture, missing or invalid companio
 blobs, wrong export types, unreviewed imports and unchanged ambient import state.
 Separate local checks loaded the genuine historical `62b411` and `31531f` parsers
 from immutable Git and expanded their actual workflow data without a companion;
-CI fixtures do not depend on those historical objects. The initial correction
-passed all 40 canonical verifier methods without failures, errors or skips, and
-the original Parent Python 3.14 candidate check from `15f2e2` to `476ada7` returned
-exit 0. Follow-up source snapshots retain separate rerun evidence. The Parent
+CI fixtures do not depend on those historical objects. Follow-up source snapshots retain separate rerun evidence. The Parent
 verifier owns the closed-loader correction; the protected publisher and frozen
-diagnostic executable are unchanged. Native generation and its subsequent
-freshness check both returned exit 0. All 8319 existing archived definitions
+diagnostic executable are unchanged. All 8319 existing archived definitions
 were retained; four authored methods increased the count to 8323. The 100
 default cases and 80 default selectors are unchanged. Final committed-pair
 validation and hosted analysis remain pending; no runtime result is claimed.
@@ -146,12 +116,7 @@ external Framework layout. Product source labels remain unchanged; the four
 mapped test-result helpers retain their native submodule labels. Two real-Git/CLI
 layout methods check clean nested and external layouts, reject forbidden
 ModSecurity includes individually in all four helpers and in Common outside its
-runtime directory, and retain the permitted runtime include. All 40 architecture
-methods and 9 migration provenance methods passed without failures, errors or
-skips. The external-layout checker returned exit 0. After native archive
-generation, the complete native Parent lint returned exit 0 in 616.296 seconds.
-Native generation and freshness checks returned exit 0, preserving all 8323
-earlier definitions in order and adding the two methods for a total of 8325.
+runtime directory, and retain the permitted runtime include.
 The 100 default cases and 80 default selectors remain unchanged. These are local
 source results; final committed-pair validation and hosted analysis remain
 pending, and no host runtime result is claimed.

@@ -28,6 +28,7 @@ from urllib.parse import urlsplit
 
 from modsecurity_connector_ci.lib.generated_report_utils import GENERATED_ROOT, build_metadata, generated_json_text, generated_markdown_text, report_path_from_root
 from modsecurity_connector_ci.provisioning.components.nginx_exact_head_diagnostics import DiagnosticInputError, bounded_fixed_log_tail
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint
 from modsecurity_connector_ci.lib.runtime_path_utils import is_system_write_path
 
 
@@ -11655,6 +11656,7 @@ def runtime_component_exit_code(
     return 0
 
 
+@runtime_report_entrypoint
 def main() -> int:
     args = parse_runtime_component_args()
     selected = validate_checkout()

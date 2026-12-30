@@ -58,10 +58,7 @@ Test-/Variablendokumentation und generiertes Spezialisten-Testarchiv.
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exitcode | Kurzes Ergebnis | Run-ID oder freigegebener Evidenzpfad |
-| --- | --- | --- | --- |
-| Fokussierte Framework-Proof-/Stager-/Native-/CLI-/Common-Unittestmodule | 0 | 83 Tests am eingefrorenen Parent 5f7af932df89d434904c1c812d1901a165b9db01 bestanden | Externer Tasklauf t07-resume-20261202 |
-| `git diff --check` | 0 | Abgegrenzter Diff ohne Whitespacefehler | Framework-Native-Proof-Kandidat |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

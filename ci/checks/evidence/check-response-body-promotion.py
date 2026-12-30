@@ -14,8 +14,9 @@ import yaml
 LIB_DIR = Path(__file__).resolve().parents[3] / "ci" / "lib"
 if str(LIB_DIR) not in sys.path:
     sys.path.insert(0, str(LIB_DIR))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "connector_suite"))
 
-from report_output_paths import (  # noqa: E402
+from modsecurity_connector_ci.lib.report_output_paths import (  # noqa: E402
     report_root_for as shared_report_root_for,
     resolve_root,
 )
@@ -41,6 +42,7 @@ def report_root_for(framework_root: Path, connector_root: Path, output_root: Pat
         connector_root=connector_root,
         framework_report_dir=FRAMEWORK_REPORT_DIR,
         connector_report_dir=CONNECTOR_REPORT_DIR,
+        allow_external=True,
     )
 
 

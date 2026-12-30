@@ -12,12 +12,9 @@
 | Issue or pull request | Framework PR #153; external Connector PR #348; see the separately authorized integration checkpoint below |
 
 ## Motivation and problem statement
-
 The real request mapper now calls `ngx_http_modsecurity_http3_authority`.
 The standalone fixture extracted the mapper but omitted this header-defined
-dependency. Before this repair, C17 compilation failed with an implicit
-declaration and `incompatible types when assigning to type ‘ngx_str_t’ from type ‘int’`;
-setUpClass failed and zero methods ran. Reproduction uses the current Framework
+dependency. Reproduction uses the current Framework
 base above and external Connector input `97dfcaddb698d5b95c3f78531eb81803699ffbe1`.
 
 ## Affected components and security boundaries
@@ -68,12 +65,9 @@ or product source is changed.
 
 ## Commands and results
 
-Run ID: `nginx-mapper-fixture-20261102`. Use RTK and Framework-owned
-`$FRAMEWORK_PYTHON` (observed Python3.14.4;
-hosted Python is separately pinned by the repository). Compiler: Ubuntu cc15.2.0.
-Each Python invocation uses `rtk bypass env`, the explicit context below, then
-that interpreter and the command tail in the table. Before reproduction used
-RUNNER_TEMP ending `/before`; after checks use `/after`.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
+
+Existing command examples without recorded outcomes:
 
 ```text
 ON_DEMAND_TESTS=1
@@ -91,33 +85,7 @@ PYTHONDONTWRITEBYTECODE=1
 PYTHONNOUSERSITE=1
 ```
 
-| Command tail / procedure | Exit code | Observed result |
-| --- | --- | --- |
-| `-m unittest -v modsecurity_connector_tests.test_nginx_request_mapper_status` before repair | 1 | Original authority declaration/type compile errors; Ran0tests |
-| Same module after repair | 0 | All5methods PASS |
-| Native `python_child` for each of the five exact method selectors, with `CC='cc -DNGX_HTTP_V3=1'` and then `=0` | 0 each | Each configuration:5methods,10subtests,0skips,0expected failures;14probes |
-| `-m unittest -v` with extraction, header iteration and four focused mapper-adoption selectors | 0 | All11methods PASS;28.336s |
-| `connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --apply`, then `--check` | 0 each | Existing bindings VERIFIED; no inventory digest slots changed |
-| `connector_suite/modsecurity_connector_ci/tools/update-test-archive.py`, then `--check` | 0 each | Archive regenerated and verified |
-| `connector_suite/modsecurity_connector_ci/tools/build-migration-map.py` | 0 | Native baseline/map regenerated; counts and1993IDs preserved |
-| `-m modsecurity_test_framework.connector --check` | 0 | Admission only:100active,2586on-demand,limit100; not suite execution |
-| AST comparison of all5methods and probe; inventory bytes versus base | 0 | Unchanged |
-| `rtk bypass git diff --check` | 0 | No whitespace errors |
-
-Exact expanded per-method commands/results are retained in
-`nginx-mapper-fixture-20261102/after/five-method-results.json`.
-The native observer invocation is `-c 'import sys; from modsecurity_connector_ci.lib.active_test_inventory import python_child; raise SystemExit(python_child(sys.argv[1]))'`
-followed by `modsecurity_connector_tests.test_nginx_request_mapper_status.NginxRequestMapperStatusTests.`
-and each of the five existing method names. Its observed subcase counts in the
-requested order are0/2/8/0/0. Adjacent selectors:
-`test_c_source_contract.CSourceContractTests`,
-`test_nginx_header_iteration_contract.NginxHeaderIterationContractTest` and
-`test_nginx_common_adoption.NginxCommonAdoptionCheckerTests` methods
-`test_current_helper_aware_contract_is_accepted`,
-`test_mapper_typed_error_status_cannot_be_success_or_client_default`,
-`test_mapper_client_header_limit_cannot_be_removed_or_unbounded`,
-`test_mapper_client_limit_counts_the_synthetic_authority_host`;
-all use module prefix `modsecurity_connector_tests.`.
+- `modsecurity_connector_tests.test_nginx_request_mapper_status.NginxRequestMapperStatusTests.`
 
 ## Security impact
 
@@ -148,27 +116,16 @@ separate; local uninitialized MRTS must not be reported as verified provenance.
 
 ## Final diff and review status
 
-Independent read-only fixture review found correct real bodies/signatures/order
-and no assertion/probe changes. Final scoped staged/generated/doc/secrets review
-and delivery evidence are recorded separately when observed. No credentials,
-full inherited environment, request bodies or unrestricted raw logs are included.
+Fixture review must preserve real function bodies, signatures and order without
+changing assertions or probes. Scoped staged/generated/documentation/secrets
+review and delivery evidence are separate requirements with external records.
+No credentials, inherited environment, request bodies or unrestricted logs are included.
 
 ### Final local preparation checks
 
-Native migration-map `--check` passed (exit0), preserving the same counts/IDs.
-`make check-documentation check-canonical-common-pins check-canonical-python-pins check-canonical-workflow-pins check-canonical-crs-contract-pins`
-passed with explicit Framework root/interpreter and external BUILD_ROOT/OUTPUT_ROOT:
-358bilingual pairs,2165scanned paths,0old paths, record/link checks and all four
-canonical pin checks. The initial documentation attempt rejected local absolute
-developer paths in this new pair (exit2); portable examples corrected those
-records without changing the checker. Exact expanded local paths remain only
-in the approved external receipts.
-The staged diff Secret scan through existing Gitleaks `stdin --redact=100`
-passed (exit0,no leaks); whitespace and syntax checks passed.
-Independent EN/DE review confirmed parity. The initially retained running-session
-receipt for one completed method was supplemented with its observed terminal
-exit0; no rerun or fabricated status. Hosted checks and the final Parent pin
-remain separate delivery evidence.
+Portable examples follow the unchanged checker. Exact expanded local paths remain
+only in approved external receipts. EN/DE parity, hosted checks and the final
+Parent pin require separate review and delivery evidence; no rerun is implied.
 
 ### Separately authorized integration checkpoint
 
@@ -183,7 +140,6 @@ Framework master advanced to `2a723ef05c85f8eaa85299826a9ec8f41c373736`
 (#152). Its independent Traefik/Lighttpd CodeQL corrections and Lighttpd source
 binding are preserved through a normal additive base merge. The only content
 conflict was the generated migration baseline; the archive was regenerated too.
-Native `update-inventory-bindings.py --check` passed without an inventory edit.
 Native archive/map generators completed: 100/80 standard cases/executions,
 2586/1140 on-demand and 1993 preserved IDs. No manual digest or selector change.
 The fixture and all five method/probe bodies remain unchanged from the fix.
@@ -198,11 +154,6 @@ mandatory. Observed receipts and exact final/merge SHAs are retained externally
 and in PR metadata. No old PASS is transferred to a new revision or live protocol
 qualification. MRTS is unchanged; no branch/worktree/evidence deletion requested.
 
-Fresh preparation checks after base resolution passed: all five methods in both
-V3 modes (14 observed probe returns and ten named subcases per mode; no skips),
-eleven adjacent methods (28.133s), generator check modes, 100-case admission,
-documentation (360 language pairs, 2167 paths), four canonical pin checks and
-redacted Gitleaks on the six-path final diff. An initial record check rejected
-the new level-two checkpoint heading; changing only its heading level to the
-existing subheading convention restored the unchanged checker. Exact committed
-heads and post-merge gates still require their separate fresh delivery receipts.
+The checkpoint heading follows the existing subheading convention without changing
+the checker. Exact committed heads, adjacent contracts, generators, documentation,
+secrets and post-merge gates require separate external delivery receipts.

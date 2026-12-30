@@ -93,12 +93,11 @@ Task-Handoff statt in versionierter Repository-Dokumentation.
 `rtk make test-no-crs-contract` mit dem Framework-Interpreter und allen
 Framework-/Build-/Tmp-/Output-Roots, die ausdrücklich an diesen Worktree und
 `<external-task-root>/r11-mime-fix` gebunden waren,
-endete mit Exit 0: 407 Tests bestanden in 161,838 Sekunden. `rtk make
+endete mit Exit 0: 407 Tests bestanden. `rtk make
 check-documentation` mit denselben Roots endete mit Exit 0.
 
 Nach Zusammenführung aller drei unabhängigen R11-Framework-Follow-ups endete
-dasselbe Ziel `test-no-crs-contract` mit Exit 0: 410 Tests bestanden in
-165,181 Sekunden ohne Failure-, Error- oder Skip-Marker. Der Log-SHA-256 ist
+dasselbe Ziel `test-no-crs-contract` mit Exit 0: 410 Tests bestanden ohne Failure-, Error- oder Skip-Marker. Der Log-SHA-256 ist
 `076340b756dc78ea0c2b4a88c6174a1227ef2f1b0f409555f0b1a14980787739`.
 
 Der vollständige Framework-Lint endete auf dem zusammengesetzten aktuellen

@@ -90,6 +90,13 @@ GENERATED_DOC = (
 )
 
 
+def _workflow_contract():
+    from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
+    return trusted_workflow_contract(
+        "sonarqube.yml", "contracts/private-diagnostics.py",
+        "abe9d169e8e0f22ea0a646440cb7fec0d1cd76da4db5c9df3a8bbead8e411c92", job_id="sonarqube", step_id="support-payload")
+
+
 class PinError(RuntimeError):
     pass
 
@@ -201,9 +208,6 @@ def canonical_names(source: str | None = None) -> list[str]:
         action_suffixes = _discover_groups(source, "CI_ACTION", ACTION_FIELDS)
         tool_suffixes = _discover_groups(source, "CI_SECURITY_TOOL", TOOL_FIELDS)
     names = [
-        "CI_SONAR_DIAGNOSTIC_REPOSITORY",
-        "CI_SONAR_DIAGNOSTIC_ACTION_PATH",
-        "CI_SONAR_DIAGNOSTIC_COMMIT",
         "CI_CANONICAL_PYTHON_VERSION",
         "CI_CANONICAL_PYYAML_VERSION",
         "CI_CANONICAL_PYYAML_SHA256",
@@ -479,23 +483,8 @@ def _validate_diagnostic_lock_shape(text: str) -> None:
         raise PinError("diagnostic lock YAML is invalid") from exc
     if not isinstance(document, yaml.nodes.MappingNode):
         raise PinError("diagnostic lock document must be a mapping")
-    sections = [
-        value for key, value in document.value if key.value == DIAGNOSTIC_LOCK_SECTION
-    ]
-    if not sections:
-        return
-    if len(sections) != 1:
-        raise PinError("diagnostic lock contains duplicate sections")
-    roles = _diagnostic_mapping(sections[0], {DIAGNOSTIC_LOCK_ROLE})
-    fields = _diagnostic_mapping(
-        roles[DIAGNOSTIC_LOCK_ROLE], {"repository", "action_path", "immutable_commit"}
-    )
-    if any(
-        not isinstance(value, yaml.nodes.ScalarNode)
-        or value.tag != "tag:yaml.org,2002:str"
-        for value in fields.values()
-    ):
-        raise PinError("diagnostic lock fields must be plain string scalars")
+    if any(key.value == DIAGNOSTIC_LOCK_SECTION for key,_value in document.value):
+        raise PinError("retired diagnostic Action lock section is forbidden")
 
 
 def lock_values(root: Path, values: dict[str, str]) -> bytes:
@@ -570,44 +559,10 @@ def lock_values(root: Path, values: dict[str, str]) -> bytes:
     return diagnostic_lock_text(text, parsed, values).encode("utf-8")
 
 
-def diagnostic_lock_text(
-    text: str, parsed: dict[str, Any], values: dict[str, str]
-) -> str:
-    """Validate or append the separately reviewed diagnostic role after tool pins."""
-    from modsecurity_test_framework.sonar_diagnostics_contract import canonical_role
-
-    canonical_role(values)
-    diagnostic = {
-        "repository": values["CI_SONAR_DIAGNOSTIC_REPOSITORY"],
-        "action_path": values["CI_SONAR_DIAGNOSTIC_ACTION_PATH"],
-        "immutable_commit": values["CI_SONAR_DIAGNOSTIC_COMMIT"],
-    }
-    existing_role = parsed.get(DIAGNOSTIC_LOCK_SECTION)
-    if existing_role is not None:
-        previous = {**diagnostic, "immutable_commit": PREVIOUS_DIAGNOSTIC_COMMIT}
-        if existing_role not in (
-            {DIAGNOSTIC_LOCK_ROLE: diagnostic},
-            {DIAGNOSTIC_LOCK_ROLE: previous},
-        ):
-            raise PinError(
-                "diagnostic action lock differs from the fixed reviewed role"
-            )
-        text = replace_record_field(
-            text,
-            DIAGNOSTIC_LOCK_SECTION,
-            DIAGNOSTIC_LOCK_ROLE,
-            "immutable_commit",
-            diagnostic["immutable_commit"],
-        )
-    else:
-        text = (
-            text.rstrip()
-            + "\n"
-            + yaml.safe_dump(
-                {DIAGNOSTIC_LOCK_SECTION: {DIAGNOSTIC_LOCK_ROLE: diagnostic}},
-                sort_keys=False,
-            )
-        )
+def diagnostic_lock_text(text: str, parsed: dict[str, Any], values: dict[str, str]) -> str:
+    """Retired diagnostic Action declarations must never be regenerated."""
+    if DIAGNOSTIC_LOCK_SECTION in parsed:
+        raise PinError("diagnostic runtime pins belong only to the reviewed workflow payload")
     return text
 
 
@@ -661,15 +616,7 @@ def _rewrite_remote_action_line(
         return line, None
     ref = match.group("ref")
     action, at, _ = ref.rpartition("@")
-    from modsecurity_test_framework.sonar_diagnostics_contract import canonical_role
-
-    if action.startswith("Easton97-Jens/ModSecurity-test-Framework/"):
-        expected = canonical_role(values)
-        previous = expected.rsplit("@", 1)[0] + "@" + PREVIOUS_DIAGNOSTIC_COMMIT
-        if ref == previous:
-            return line[: match.start("ref")] + expected + line[match.end("ref") :], None
-        if ref != expected:
-            return line, "unknown or changed private diagnostic Action"
+    if action == "SonarSource/sonarqube-scan-action" and _workflow_contract().immutable_action_reference(ref):
         return line, None
     action_suffix = action_suffix_for_reference(action, values)
     if not at or action_suffix is None:
@@ -713,7 +660,10 @@ def _validate_workflow_actions(
     root: Path, path: Path, text: str, values: dict[str, str]
 ) -> list[str]:
     errors: list[str] = []
+    literal_lines = _workflow_scalar_lines(text)
     for line_number, line in enumerate(text.splitlines(), 1):
+        if line_number - 1 in literal_lines:
+            continue
         match = REMOTE_USE.search(line)
         if match is None:
             continue
@@ -728,6 +678,24 @@ def _validate_workflow_actions(
                 f"{path.relative_to(root)}:{line_number}: Action pin/comment drift"
             )
     return errors
+
+
+def _workflow_scalar_lines(text):
+    result, seen = set(), set()
+    def visit(node):
+        if id(node) in seen:
+            return
+        seen.add(id(node))
+        if isinstance(node, yaml.nodes.ScalarNode) and node.style in ("|", ">"):
+            result.update(range(node.start_mark.line + 1, node.end_mark.line))
+        elif isinstance(node, yaml.nodes.MappingNode):
+            for key,value in node.value:
+                visit(key); visit(value)
+        elif isinstance(node, yaml.nodes.SequenceNode):
+            for value in node.value:
+                visit(value)
+    visit(yaml.compose(text, Loader=yaml.BaseLoader))
+    return result
 
 
 def workflow_values(
@@ -751,9 +719,51 @@ def workflow_values(
                 integration["validate_source"](root, str(path.relative_to(root)), text)
             )
             continue
+        relative = path.relative_to(root).as_posix()
+        if relative in {".github/workflows/sonar-trusted-runtime.yml",
+                        ".github/workflows/sonar-trusted-runtime-v2.yml"}:
+            try:
+                policy = _workflow_contract()
+                policy.validate_frozen_metadata(
+                    root, relative,
+                    lambda selected_root, selected: (selected_root / selected).read_text(encoding="utf-8"),
+                )
+            except (OSError, ValueError, TypeError, UnicodeError):
+                errors.append(f"{path.relative_to(root)}: immutable runtime data source changed")
+            continue
+        if path.name == "sonarqube.yml":
+            canonical = {role: values["CI_ACTION_" + role + "_REPOSITORY"] + "@" + values["CI_ACTION_" + role + "_COMMIT"]
+                         for role in ("CHECKOUT", "SETUP_PYTHON")}
+            parsed = yaml.load(text, Loader=yaml.BaseLoader)
+            steps = parsed.get("jobs", {}).get("sonarqube", {}).get("steps", []) if isinstance(parsed, dict) else []
+            observed = {}
+            for role in ("CHECKOUT", "SETUP_PYTHON"):
+                repository = values["CI_ACTION_" + role + "_REPOSITORY"]
+                matches = [step["uses"] for step in steps if isinstance(step, dict)
+                           and isinstance(step.get("uses"), str) and step["uses"].startswith(repository + "@")]
+                if len(matches) == 1:
+                    observed[role] = matches[0]
+            # Rewriting a known ordinary Action pin is already this producer's job.
+            # Every other field is checked before and after the canonical rewrite.
+            if not _workflow_contract().framework_workflow_allowed(text, canonical_actions=observed):
+                errors.append(f"{path.relative_to(root)}: complete reviewed runtime workflow changed")
+                continue
+        literal_lines = _workflow_scalar_lines(text)
+        if path.name == "sonarqube.yml":
+            document = yaml.compose(text, Loader=yaml.BaseLoader)
+            def field(node, name):
+                return next(value for key,value in node.value if key.value == name)
+            steps = field(field(field(document, "jobs"), "sonarqube"), "steps").value
+            for index,step in enumerate(steps):
+                if any(key.value == "id" and value.value == "trusted-wrapper" for key,value in step.value):
+                    for frozen in steps[index-1:index+2]:
+                        literal_lines.update(range(frozen.start_mark.line, frozen.end_mark.line))
         changed_lines: list[str] = []
         osv_fields_seen: set[str] = set()
         for line_number, line in enumerate(text.splitlines(keepends=True), 1):
+            if line_number - 1 in literal_lines:
+                changed_lines.append(line)
+                continue
             changed_line, error = _rewrite_workflow_line(
                 path, line, values, osv_fields_seen
             )
@@ -761,6 +771,8 @@ def workflow_values(
             if error:
                 errors.append(f"{path.relative_to(root)}:{line_number}: {error}")
         changed = "".join(changed_lines)
+        if path.name == "sonarqube.yml" and not _workflow_contract().framework_workflow_allowed(changed, canonical_actions=canonical):
+            errors.append(f"{path.relative_to(root)}: rewritten scanner/runtime workflow differs")
         if changed != text:
             outputs.append((path, changed.encode("utf-8")))
         errors.extend(_validate_workflow_actions(root, path, changed, values))

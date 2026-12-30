@@ -12,10 +12,11 @@
 | Issue or pull request | [Framework #222](https://github.com/Easton97-Jens/ModSecurity-test-Framework/pull/222) |
 
 ## Motivation and problem statement
+The host-artifact contract must distinguish genuine MRC1 H1 observations from
+generic synthetic fallback data. Source checks alone cannot admit a real-host
+claim or establish canonical acceptance.
 
-Two final-head retakes exposed remaining evidence-production boundaries. Classic MRC1 H1 run `chat07-mrc1-h1-20261202h` on Parent `5f7af932df89d434904c1c812d1901a165b9db01` / Framework `23ff4cfc9ed124fefda80bc98ccf52cfcaa0c4f9` reached eight actual host diagnostic requests. Its selected source profile passed all six cases, but the canonical result remained FAIL because no real-host first-byte artifact was produced. The generic synthetic fallback correctly could not promote this host claim. Source PASS therefore did not establish canonical acceptance.
-
-The separate H1 CRS-c attempt exited 2 before host execution because its effective rule wrapper was outside the prepared roots. Its 32-file CRS closure and preamble had passed; those preparation results did not establish a CRS host case. Exact retained attempts and receipts are under the external `t07-resume-20261202` run root.
+those preparation results did not establish a CRS host case. Exact retained attempts and receipts are under the external `t07-resume-20261202` run root.
 
 ## Affected components and security boundaries
 
@@ -43,19 +44,21 @@ Follow-up `6bb12898` records the first upstream prefix size rather than the clie
 
 ## Commands and results
 
-Observed before these fixes: MRC1-h source PASS for six selected cases from eight actual diagnostic host requests, canonical FAIL and `full_matrix_ready=false`; receipts remain under external `t07-resume-20261202/canonical-mrc1-final-head/`. CRS-c: Exit 2 before host; 32-file CRS closure/preamble passed.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-The isolated fix validation reported 83/83 focused CRS runtime tests and 49/49 focused MRC1 tests passed. These are separate contract-test runs, not host acceptance. This documentation task passed native `make check-documentation test-change-record-contract`: links, 390 bilingual pairs, 2333 path references and Change Record checks passed, as did all four Change Record contract tests. `git diff --check` passed. Terminal results remain in the external Record15 documentation plan. The native generator refresh and its checks are owned by Root integration.
+- `make check-documentation test-change-record-contract`
 
 ## Security impact
 
 The fixes supply evidence through the existing trusted boundaries. They preserve real-host identity, first-byte causality, prepared-root confinement, private-path checks and canonical gates. A passing source stage or successful CRS preparation continues to prove only that layer. The MRC1 producer requires a real barrier and completed native sentinel; no generic fallback is relabeled as real-host evidence. The CRS change moves the producer's output inside the allowed boundary rather than expanding that boundary.
 
 ## Documentation and runtime evidence
+See external `t07-resume-20261202/h2-batch-final-head/summary.json`, `h2-batch-final-head/independent-cleanup.json`, `msc2-final-head/verified-summary.json` and `msc2-final-head/build-receipt.json`. Those receipts retain their source revision and do not validate later source commits.
 
-Exact Parent5f7/Framework23ff Native TLS-H2 receipts remain PASS for 22/22 cases in 11 invocations; MSC2/Traefik forwardAuth Composite TLS-H2 remains PASS for 8/8 cases with a fresh 182-source build. See external `t07-resume-20261202/h2-batch-final-head/summary.json`, `h2-batch-final-head/independent-cleanup.json`, `msc2-final-head/verified-summary.json` and `msc2-final-head/build-receipt.json`. Those receipts retain their source revision and do not validate later source commits.
-
-Native-H1 run h on that pair reached canonical PASS with seven real request cases and four derived result criteria; its separate hostruntime record remains BLOCKED with `missing_evidence_object`. Native canonical PASS therefore is not complete hostruntime attestation. No post-fix canonical MRC1-H1 or H1-CRS PASS is claimed.
+Canonical case acceptance and complete hostruntime attestation are separate.
+A missing hostruntime evidence object must remain ineligible; a generic synthetic
+fallback must not promote a real-host first-byte claim. MRC1-H1 and H1-CRS
+acceptance require their own original artifacts and validators.
 
 ## Checks not run
 
@@ -63,7 +66,7 @@ Fresh MRC1-H1/CRS retakes on the integrated fix head and hosted Framework PR-hea
 
 ## Limitations and residual risk
 
-Canonical MRC1 first-byte and H1 CRS host chains remain incomplete until the retakes and validators pass. Native-h hostruntime attestation remains separate and BLOCKED. Full matrix coverage, H1 CRS attestation, direct terminal RELEASE/FINISH-ACK and production readiness remain separate evidence requirements. The selected forwardAuth-H2 profile is MSC2 Composite; no classic MRC1-H2 capability is inferred. Native progressive streaming still needs an actually supported holdback path for P4 denial before commit; these fixes introduce no whole-response buffering.
+Canonical MRC1 first-byte and H1 CRS host chains remain incomplete until the retakes and validators pass. Hostruntime attestation remains a separate evidence requirement. Full matrix coverage, H1 CRS attestation, direct terminal RELEASE/FINISH-ACK and production readiness remain separate evidence requirements. The selected forwardAuth-H2 profile is MSC2 Composite; no classic MRC1-H2 capability is inferred. Native progressive streaming still needs an actually supported holdback path for P4 denial before commit; these fixes introduce no whole-response buffering.
 
 ## Final diff and review status
 

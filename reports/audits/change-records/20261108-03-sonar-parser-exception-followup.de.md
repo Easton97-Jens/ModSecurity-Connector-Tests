@@ -14,7 +14,9 @@ Umfang: lokale Quellvorbereitung für [Draft-PR #169](https://github.com/Easton9
 
 ## Motivation und Problemstellung
 
-Die gehostete Analyse der Basisrevision meldete zwei OPEN-Befunde. Ihr bestandenes Gate belegte keine vollständige Parserabdeckung: Die Common-Shellwarnung rückte zu einem zweiten oktalen Ausdruck vor. Diese Quellfolgekorrekturen betreffen die Darstellung der Rechteprüfung und die Isolierung des erwarteten Ausnahmeaufrufs.
+Die Quellfolgekorrekturen betreffen die Darstellung der Common-Shell-Rechteprüfung
+und die Isolierung des erwarteten Ausnahmeaufrufs. Ein Gate-Status belegt keine
+vollständige Parserabdeckung; Analyzer-Ergebnisse benötigen externe Nachweise.
 
 ## Betroffene Komponenten und Sicherheitsgrenzen
 
@@ -32,8 +34,7 @@ Rechteprüfungen zu entfernen, akzeptierte Modi zu erweitern, Regeln zu unterdr�
 
 Validierte Oktalziffermuster ersetzen beide Rechtemasken, mit expliziten No-op-Defaultzweigen. Die Maske 022 verwirft Schreibbits der Gruppen-/Anderenziffern; 077 verwirft jeglichen Gruppen-/Anderenzugriff. Mutationseingaben werden vor der Assertion berechnet. Im erwarteten `WorkflowSourceError`-Block bleibt allein `expand_workflow_source`, nach einer getrennten gültigen Expansion.
 
-
-Der erste native Quick-Check mit Python 3.15.2 scheiterte in zwei Methoden, die dieselbe Writerless-FIFO-Kontrolle ausführen. Der gemessene Spawn-/Importstart dauerte 2,49–2,62 Sekunden und überschritt die vor dem Bootstrap gestartete Zwei-Sekunden-Bereitschaftsuhr. Der Reader selbst verwarf das FIFO nichtblockierend. Eine strikte erste Meldung `bootstrap-ready` trennt jetzt den auf zehn Sekunden begrenzten Start von unveränderten zwei Sekunden Bereitschaft, einer Sekunde Ergebnis und einer Sekunde Join. Read-only-/Nonblocking-Flags, Ablehnung nicht regulärer Dateien, natürlicher Child-Exit null für PASS und Cleanup bleiben vorgeschrieben. Fehlender, falscher oder gescheiterter Bootstrap ist FAIL.
+Die FIFO-Abweisungsfixture verlangt nichtblockierendes Lesen. Eine strikte erste Meldung `bootstrap-ready` trennt jetzt den auf zehn Sekunden begrenzten Start von unveränderten zwei Sekunden Bereitschaft, einer Sekunde Ergebnis und einer Sekunde Join. Read-only-/Nonblocking-Flags, Ablehnung nicht regulärer Dateien, natürlicher Child-Exit null für PASS und Cleanup bleiben vorgeschrieben. Fehlender, falscher oder gescheiterter Bootstrap ist FAIL.
 
 ## Geänderte Dateien und Tests
 
@@ -41,13 +42,9 @@ Die geprüften Quell-SHA256 lauten `404d38eed61418f8d5c096ed4539c9a80c35af2cf84e
 
 ## Befehle und Ergebnisse
 
-Unabhängige RTK-Prüfungen bestanden 18.760 Erwartungen: zwei Masken × Dash/Bash × 4.680 gültige und zehn ungültige Modi gegen eine Python-Bitmaskenreferenz. Acht native Prüfausführungen erfassten tatsächliche Quellsyntax und die exakten Host-Git-/Privatverzeichnisfunktionen, einschließlich Ablehnung vorhandener Verzeichnisse, regulärer Dateien und Symlinks.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-Die Framework-eigene Python-Umgebung bestand `modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_all_remote_actions_are_immutable_sha_pins` einschließlich gültiger und manipulierter SHA-Kontrollen. Die AST-Prüfung bestätigte eine Anweisung und einen Aufruf im relevanten Ausnahmeblock. Die gesamte Workflow-Klasse bestand in der isolierten Framework-Umgebung mit Python 3.15.2: 48 Methoden und 222 Subtest-Ausführungen in 14 Methoden, ohne Failures, Errors oder Skips. Parent-Arbeitsprojektionen wurden vom nativen Publisher für die tatsächlich veröffentlichte Framework-Basis erzeugt. Frühere Aufrufe mit veralteter Revisionsvariable beziehungsweise älteren Projektionen bleiben als ungültige Kontextdiagnosen erhalten; dadurch werden weder Tests geändert noch ein endgültiges eingechecktes Paar zertifiziert.
-
-Der native CRS-Vertragsblock mit 29 Methoden bestand unter Python 3.15.2. Drei echte Kaltstartkontrollen bestanden mit natürlichem Child-Exit null; alle sechs Fehlerkontrollen verwarfen blockierendes Read-only, Read-write, falschen/fehlenden Bootstrap, Bootstrap-Ausnahme und Bootstrap-Timeout mit Bereinigung der Kinder/FIFOs. Der frühere vollständige Quick-Check-Fehler und die korrigierte Nonzero-Exit-Erwartung des privaten Harness bleiben dokumentiert; der später bestandene fokussierte Lauf überschreibt sie nicht.
-
-Der native Inventarerzeuger änderte genau zwei vorhandene Quellbindungs-Hashes. Der Archiverzeuger änderte nur seinen Inventarhash und zwei Quellhashes. Alle weiteren Felder und Identitäten bleiben gleich: 80 Selektoren, 100 Standardfälle, 8.245 On-demand-Definitionen und 69 erhaltene native Funktionen. Erzeugung und anschließende Prüfungen endeten mit null.
+- `modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_all_remote_actions_are_immutable_sha_pins`
 
 ## Sicherheitsauswirkung
 
@@ -58,15 +55,13 @@ Ungültige Modi, nicht vertrauenswürdige Eigentümer und unsichere bestehende P
 Private Reviewartefakte liegen unter `$RUN_ROOT/followup-review/`; Belege unter `$EVIDENCE_ROOT/followup-review/`: `validation.json`, `workflow-control.log`, `report.de.md` und `secrets-selection-incident.json`. Beim aufgelösten Auswahlvorfall mit fehlender Datei erfolgte zwischen Fehler und erfolgreicher Wiederherstellung kein Inhaltszugriff. Weitere quellgebundene Belege sind `$EVIDENCE_ROOT/followup-source/full48-python3152.json`, `native-generator-exact-diff.json` und `$EVIDENCE_ROOT/quick-check/fifo-bootstrap-closure/fifo-bootstrap-local-closeout.json`. Kein Dienst und keine Runtime-Abnahmekampagne wurden gestartet.
 
 ## Nicht ausgeführte Prüfungen
-
-Der vollständige native Quick-Check unter Python 3.15.2 und PyYAML 6.0.3 bestand anschließend bei Framework `6cda017b77f2588cfac4a67009b27d174982b4a7` mit Exit 0 nach 1438,323 Sekunden und unveränderten Quellen-, Index-, HEAD- und Parent-Projektionsprüfungen. Auch die gehostete Analyse dieses Commits bestand. Frische gehostete Ruff- und Sonar-Prüfungen der unten beschriebenen Formatkorrektur stehen noch aus. Die endgültige Prüfung des veröffentlichten Paars und die vollständige Abnahmekampagne bleiben **NOT_RUN**.
+Frische gehostete Ruff- und Sonar-Prüfungen der unten beschriebenen Formatkorrektur stehen noch aus. Die endgültige Prüfung des veröffentlichten Paars und die vollständige Abnahmekampagne bleiben **NOT_RUN**.
 
 ## Einschränkungen und Restrisiko
 
 Native Äquivalenz belegt keinen gehosteten Parser- oder Befundabschluss. FIFO-/JSON-Analyselücken und weitere unabhängig berichtete Analyzergrenzen bleiben bis zur gesonderten Prüfung offen. Ein bestandenes Basis-Gate zertifiziert diese geänderten Quellen nicht.
 
 ## Finaler Diff- und Review-Status
-
-Der unabhängige lokale semantische Review bestand für die gebundenen Quellen. Dieser Datensatz beschreibt geprüfte lokale Vorbereitung und erklärt keine Gesamtbereitschaft. Der Koordinator verantwortet Abschlussprüfungen, native Metadatenerzeugung, EN/DE-Integration, reguläre Git-Auslieferung und gehosteten Readback am exakten Head. Bestehende Datensätze bleiben historisch.
+Dieser Datensatz beschreibt geprüfte lokale Vorbereitung und erklärt keine Gesamtbereitschaft. Der Koordinator verantwortet Abschlussprüfungen, native Metadatenerzeugung, EN/DE-Integration, reguläre Git-Auslieferung und gehosteten Readback am exakten Head. Bestehende Datensätze bleiben historisch.
 
 Ruff 0.17.3 akzeptierte anschließend Lint, verlangte jedoch vier Zeilenumbruchkorrekturen im FIFO-Test. Diese Layouts erhalten den vollständigen Python-AST der Datei, jeden Ausdruck, alle kritischen Zeitbudgets und sämtliche Methodenidentitäten. Das native Inventar bleibt byteidentisch; die native Archivregeneration ändert ausschließlich den Quellhash dieser Testdatei. Der abgeschlossene native Lauf oben bleibt seinem tatsächlichen Commit zugeordnet; ein zusätzlicher vollständiger Runtime-Lauf wird für diese AST-identische Formatkorrektur nicht behauptet. Gehostetes Ruff am aktuellen Head bleibt der erforderliche Formatierungsnachweis.

@@ -37,14 +37,7 @@ Changed `.github/actions/sonar-private/main.cjs`, `modsecurity_test_framework/so
 
 ## Commands and results
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| `rtk bypass env SONAR_DIAGNOSTIC_TEST_ROOT=<external-runtime> node --test tests/security_regression/sonar-private-diagnostics.test.cjs` | 0 | 44 tests passed | lighttpd-delivery-20261129/bootstrap |
-| `rtk bypass <Framework Python> ci/checks/security/check-github-actions-workflows.py --check all` | 0 | 23 workflows passed | lighttpd-delivery-20261129/bootstrap |
-| `rtk bypass <Framework Python> -m unittest discover -s tests/security_regression -p test_workflow_security_contract.py -v` | 0 | Passed | lighttpd-delivery-20261129/bootstrap |
-| `rtk bypass <Framework Python> -m unittest discover -s tests/security_regression -p test_sonar_analysis_contract.py -v` | 0 | Passed | lighttpd-delivery-20261129/bootstrap |
-| `rtk bypass make check-documentation` | 0 | Passed | lighttpd-delivery-20261129/bootstrap |
-| `rtk bypass git diff --cached --check` | 0 | Passed | lighttpd-delivery-20261129/bootstrap |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 
@@ -55,13 +48,13 @@ This change selects a single immutable external input for a future action revisi
 This paired record documents the Framework trust transition. No connector host, lifecycle or canonical qualification was run for this bootstrap. Product candidate delivery and its runtime limitations remain separately owned.
 
 ## Checks not run
-
-Local Sonar and its hook are suspended by the user. Current-head GitHub CI and SonarCloud PR readback follow publication and are required before merge. Initial Node invocations without the required diagnostic temporary-root variable stopped before test execution; the corrected invocation passed.
+Current-head GitHub CI and SonarCloud PR readback follow publication and remain
+required before merge. The Node unit harness requires its explicit diagnostic
+temporary-root variable; bootstrap preparation establishes no host qualification.
 
 ## Limitations and residual risk
 
 The changed action source cannot be selected by the current workflow until an independent subsequent pin update uses its reviewed merged immutable revision and the matching Product fixture. This bootstrap does not establish canonical Lighttpd acceptance.
 
 ## Final diff and review status
-
-The coordinator reviewed the minimal source diff. The staged diff, whitespace and paired documentation checks passed before commit. No secret, raw scanner log or runtime payload is recorded. No Parent or MRTS source is changed.
+The coordinator reviewed the minimal source diff. No secret, raw scanner log or runtime payload is recorded. No Parent or MRTS source is changed.

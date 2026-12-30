@@ -37,7 +37,7 @@ Nur das Companion-Warten vor Hoststart entfernen; Eager-Provenienzprüfung/Recei
 
 ## Befehle und Ergebnisse
 
-Fokussierter Unittest-Lauf mit Framework-Python: 29 Tests bestanden (Exit 0). Neue Regression schlug mit altem Quellcode fehl (Exit 1). Der erste Gesamtlauf mit zu langem externem TMPDIR traf zwei AF_UNIX-Pfadgrenzen; die Wiederholung mit kurzem externem TMPDIR bestand. Exakte Befehle und anschließende Dokumentations-/Inventar-/Diffprüfungen stehen extern in `t07-resume-20261202/mrc1-start-order/plan.md`.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

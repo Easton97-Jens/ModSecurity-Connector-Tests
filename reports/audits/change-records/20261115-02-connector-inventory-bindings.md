@@ -40,9 +40,9 @@ Independent static review of all ten source differences found no issue: two Trae
 - `connector_suite/reports/testing/test-selection-archive.generated.json`: native generated archive update.
 - `reports/audits/change-records/20261115-02-connector-inventory-bindings.md` and `reports/audits/change-records/20261115-02-connector-inventory-bindings.de.md`: this paired record.
 
-All six existing binding/archive maintenance tests passed (exit 0, 0.084 seconds). Independent source comparison proved exactly ten canonical Git-source hash changes, all 529 source paths preserved and every non-binding inventory field unchanged. No new active cases are added.
+All six existing binding/archive maintenance tests passed (exit 0). Independent source comparison proved exactly ten canonical Git-source hash changes, all 529 source paths preserved and every non-binding inventory field unchanged. No new active cases are added.
 
-Three existing core inventory regressions also passed (exit 0, 0.276 seconds): changed source bytes prevent execution, inventory overflow is rejected before a child starts, and case selection closes over execution variants.
+Three existing core inventory regressions also passed (exit 0): changed source bytes prevent execution, inventory overflow is rejected before a child starts, and case selection closes over execution variants.
 
 ## Commands and results
 
@@ -55,8 +55,8 @@ Three existing core inventory regressions also passed (exit 0, 0.276 seconds): c
 | `update-test-archive.py` | 0 | Archive regenerated through its native owner. | Local Framework validation |
 | `update-test-archive.py --check` | 0 | Archive matches generator inputs. | Local Framework validation |
 | `"$PYTHON" -B -m modsecurity_test_framework.connector --check`, after repair | 0 | `active_case_count=100`, `selected_executions=80`. | Local Framework validation |
-| Six existing binding/archive maintenance tests | 0 | Six tests passed in 0.084 seconds. | Local Framework validation |
-| Three selected `ActiveTestInventoryTests` for source-digest rejection, overflow rejection and closed case selection | 0 | Three tests passed in 0.276 seconds. | Local Framework validation |
+| Six existing binding/archive maintenance tests | 0 | Six tests passed. | Local Framework validation |
+| Three selected `ActiveTestInventoryTests` for source-digest rejection, overflow rejection and closed case selection | 0 | Three tests passed. | Local Framework validation |
 | `verify_framework_inventory.py` | 0 | Exactly ten canonical binding changes; 529 paths and all non-binding fields preserved; 100 cases / 80 executions unchanged. | External task verification artifact |
 | YAML parsing and `bash -n` on the new lint `run` block | 0 | Exactly two `--check` calls, no `--apply`, before existing Framework lint. | Local Framework validation |
 

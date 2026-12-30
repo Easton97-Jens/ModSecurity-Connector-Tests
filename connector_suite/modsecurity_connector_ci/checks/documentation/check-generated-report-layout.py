@@ -24,10 +24,14 @@ from modsecurity_connector_ci.lib.generated_report_utils import (
     read_report_metadata,
     report_outputs_archived,
     report_path,
-    report_relpath,
+
     resolve_input_reference,
     sha256_file,
 )
+from modsecurity_connector_ci.lib.generated_report_utils import (
+    generated_root as report_generated_root, runtime_report_root, runtime_report_scope,
+)
+from modsecurity_connector_ci.lib.report_path_safety import _external_guard
 from modsecurity_connector_ci.lib.runtime_path_utils import verified_runtime_paths
 from modsecurity_connector_ci.lib.verified_full_matrix_receipt import AggregateReceiptError, aggregate_receipt_path, full_matrix_aggregate_receipt_record, validate_full_matrix_aggregate_receipt, verified_command_receipt
 
@@ -143,7 +147,7 @@ def is_plain_https_github_repo_url(url: str) -> bool:
 
 
 def load_json(path: Path, errors: list[str], connector_root: Path, *, root: Path | None = None) -> dict[str, Any]:
-    trusted_root = root or connector_root
+    trusted_root = root or report_input_root(path, connector_root)
     if not is_regular_file(path, root=trusted_root):
         errors.append(f"{rel(path, connector_root)}: expected a trusted regular JSON file")
         return {}
@@ -180,7 +184,9 @@ def trusted_input_roots(
 ) -> tuple[Path, ...]:
     selected_build_root = (build_root or Path(verified_runtime_paths()["BUILD_ROOT"])).absolute()
     selected_framework_root = (framework_root or connector_root / "modules" / "ModSecurity-test-Framework").absolute()
-    return connector_root.absolute(), selected_build_root, selected_framework_root
+    roots = (connector_root.absolute(), selected_build_root, selected_framework_root)
+    selected_report_root = runtime_report_root()
+    return roots if selected_report_root is None else (*roots, selected_report_root)
 
 
 def input_root_for_path(path: Path, roots: tuple[Path, ...]) -> Path | None:
@@ -462,7 +468,7 @@ def check_empty_tables_explained(
 
 
 def check_existing_generated_reports(connector_root: Path, errors: list[str]) -> None:
-    generated_root = connector_root / GENERATED_ROOT
+    generated_root = report_generated_root(connector_root)
     for path in sorted(generated_root.rglob(GENERATED_FILE_PATTERN)):
         if os.environ.get(ALLOW_IN_PROGRESS_SYSTEM_PROOF_ENV) == ALLOW_IN_PROGRESS_SYSTEM_PROOF_VALUE and path.name.startswith(SYSTEM_ENVIRONMENT_PROOF_GENERATED_PREFIX):
             continue
@@ -473,7 +479,7 @@ def check_existing_generated_reports(connector_root: Path, errors: list[str]) ->
 
 
 def check_generated_markdown_portability(connector_root: Path, errors: list[str]) -> None:
-    generated_root = connector_root / GENERATED_ROOT
+    generated_root = report_generated_root(connector_root)
     for path in sorted(generated_root.rglob("*.generated*.md")):
         if not path.is_file():
             continue
@@ -483,27 +489,26 @@ def check_generated_markdown_portability(connector_root: Path, errors: list[str]
 
 
 def check_no_flat_reports(connector_root: Path, errors: list[str]) -> None:
-    generated_root = connector_root / GENERATED_ROOT
+    generated_root = report_generated_root(connector_root)
     for path in sorted(generated_root.glob(GENERATED_FILE_PATTERN)):
         if path.exists():
             errors.append(f"{rel(path, connector_root)}: stale flat generated report remains")
 
 
-def check_manifest_output_files(
-    record: dict[str, Any],
-    *,
-    manifest_path: Path,
-    connector_root: Path,
-    errors: list[str],
-) -> bool:
+def check_manifest_output_files(record: dict[str, Any], *, manifest_path: Path,
+                                connector_root: Path, errors: list[str]) -> bool:
     outputs = record.get("output_files")
     if not isinstance(outputs, list):
         errors.append(f"{rel(manifest_path, connector_root)}: report record missing output_files")
         return False
     for output in outputs:
-        path = connector_root / str(output)
-        if record.get("status") == "generated" and not path.is_file():
-            errors.append(f"{output}: manifest says generated but file is missing")
+        try:
+            path = resolve_input_reference(str(output), connector_root)
+            admitted = is_regular_file(path, root=report_input_root(path, connector_root))
+        except (OSError, ValueError):
+            admitted = False
+        if record.get("status") == "generated" and not admitted:
+            errors.append(f"{output}: manifest says generated but file is missing or unsafe")
     return True
 
 
@@ -893,14 +898,14 @@ def check_registry_paths(
 
 
 def check_no_orphan_generated_reports(connector_root: Path, errors: list[str]) -> None:
-    generated_root = connector_root / GENERATED_ROOT
+    generated_root = report_generated_root(connector_root)
     expected = {
-        str((connector_root / report_relpath(key, ext)).resolve(strict=False))
+        str(report_path(connector_root, key, ext).resolve(strict=False))
         for key, report in GENERATED_REPORTS.items()
         for ext in report.formats
     }
     expected.update(
-        str(german_generated_markdown_path(connector_root / report_relpath(key, "md")).resolve(strict=False))
+        str(german_generated_markdown_path(report_path(connector_root, key, "md")).resolve(strict=False))
         for key, report in GENERATED_REPORTS.items()
         if "md" in report.formats
     )
@@ -1329,7 +1334,7 @@ def load_verified_full_matrix_manifest(
     errors: list[str],
 ) -> tuple[Path, dict[str, Any], str] | None:
     manifest_path = report_path(connector_root, "verified_run_manifest", "json")
-    if not is_regular_file(manifest_path, root=connector_root):
+    if not is_regular_file(manifest_path, root=report_input_root(manifest_path, connector_root)):
         errors.append(f"{rel(manifest_path, connector_root)}: verified run manifest is missing or not regular")
         return None
     verified_manifest = load_json(manifest_path, errors, connector_root)
@@ -1591,20 +1596,14 @@ def check_verified_runtime_diagnostics(connector_root: Path, errors: list[str], 
     )
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--connector-root", default=os.environ.get("CONNECTOR_ROOT"), required=not os.environ.get("CONNECTOR_ROOT"))
-    parser.add_argument("--framework-root", default=os.environ.get("TEST_ROOT"), required=not os.environ.get("TEST_ROOT"))
-    parser.add_argument(
-        "--governance-only",
-        action="store_true",
-        help="Validate generated-report layout, metadata, registry paths, URL policy, and runtime path governance without enforcing full verified runtime evidence freshness or mismatch gates.",
-    )
-    args = parser.parse_args()
+def report_input_root(path: Path, connector_root: Path) -> Path:
+    selected = runtime_report_root()
+    if selected is not None and path.is_absolute() and path.is_relative_to(selected):
+        return selected
+    return connector_root
 
-    connector_root = Path(args.connector_root).resolve()
-    framework_root = Path(args.framework_root).resolve()
 
+def run_checks(connector_root: Path, framework_root: Path, *, governance_only: bool) -> int:
     try:
         build_root = Path(verified_runtime_paths()["BUILD_ROOT"]).absolute()
     except ValueError as exc:
@@ -1613,8 +1612,8 @@ def main() -> int:
         return 1
 
     errors: list[str] = []
-    strict_evidence = not args.governance_only
-    archived_outputs = args.governance_only and report_outputs_archived(connector_root)
+    strict_evidence = not governance_only
+    archived_outputs = governance_only and runtime_report_root() is None and report_outputs_archived(connector_root)
     check_registry_paths(connector_root, errors, require_outputs=not archived_outputs)
     check_no_flat_reports(connector_root, errors)
     check_no_orphan_generated_reports(connector_root, errors)
@@ -1653,6 +1652,34 @@ def main() -> int:
         return 1
     print("check-generated-report-layout: PASS")
     return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--connector-root", default=os.environ.get("CONNECTOR_ROOT"), required=not os.environ.get("CONNECTOR_ROOT"))
+    parser.add_argument("--framework-root", default=os.environ.get("TEST_ROOT"), required=not os.environ.get("TEST_ROOT"))
+    parser.add_argument("--report-root", default=None,
+                        help="existing private external runtime reports; never a source identity")
+    parser.add_argument("--governance-only", action="store_true",
+                        help="check source governance without claiming runtime qualification")
+    args = parser.parse_args()
+    connector_root = Path(args.connector_root).resolve()
+    framework_root = Path(args.framework_root).resolve()
+    if args.governance_only and args.report_root is None:
+        return run_checks(connector_root, framework_root, governance_only=True)
+    selected = (args.report_root if args.report_root is not None else
+                os.environ.get("RUNTIME_REPORT_OUTPUT_ROOT") or os.environ.get("EVIDENCE_ROOT"))
+    try:
+        if not selected:
+            raise ValueError("strict runtime checks require --report-root or an explicit runtime report root")
+        report_root = _external_guard(selected, connector_root, framework_root)
+    except (OSError, ValueError) as exc:
+        print("check-generated-report-layout: FAIL", file=sys.stderr)
+        print(f"- runtime report root is invalid: {exc}", file=sys.stderr)
+        return 1
+    # Reading an existing run never materializes report directories.
+    with runtime_report_scope(report_root, connector_root, framework_root):
+        return run_checks(connector_root, framework_root, governance_only=args.governance_only)
 
 
 if __name__ == "__main__":

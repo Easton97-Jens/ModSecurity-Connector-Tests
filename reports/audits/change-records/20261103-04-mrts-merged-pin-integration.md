@@ -37,15 +37,7 @@ Fetch the actual MRTS main merge, verify the clean official-source checkout, det
 
 ## Commands and results
 
-Commands use RTK and the existing Framework-owned regular CPython 3.15.2 with explicit source and private output roots. Exact argv and logs are retained in integration run `20261103T175654Z-integration`, artifact `framework-precommit/commands.json`; the PR identifies its approved evidence root.
-
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| `ci/tools/sync-maintenance-test-views.py --root <Framework> --write`, then `--check` | 0 / 0 | Native synchronization and verification; inventory/archive byte-identical to base | framework-precommit/metadata-*.log |
-| `-m modsecurity_connector_ci.lib.active_test_inventory --check` | 0 | 100 default cases, 80 rows; offline exceptions unchanged | framework-precommit/inventory.log |
-| `checks/common/check-origin-governance.py` | 0 | Existing scaffold scope only | framework-precommit/origin-governance.log |
-| Explicit updater/definition/import/package unittest selection | 0 | 26 tests, no skips | framework-precommit/regressions.log |
-| Actual inheritance source/catalog comparison | 0 | 27 canonical sources, 21 Framework and 12 MRTS rows match | framework-precommit/actual-inheritance-readback.json |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 

@@ -63,19 +63,7 @@ explicit zero initialization for the enlarged deadline struct.
 
 ## Commands and results
 
-- Against an earlier unmodified Stock binary from Parent `5e9d8589`, the new
-  reset case failed in both response stages because the backend stayed open
-  beyond two seconds. Against the changed Parent candidate, the targeted reset
-  and half-close methods passed (2/2).
-- The full Stock module under a private external test root passed 77/77 in
-  83.815 seconds without skips. The service-UID method passed separately (1/1)
-  under a short-lived root-owned, non-sticky runtime fixture. Thus all 78
-  methods passed. The fixture was removed.
-- A prior broad attempt found one C harness initializer that failed with
-  `-Werror=missing-field-initializers`; both affected C harness methods passed
-  after correction, and the complete 77-method run then passed.
-- The inventory updater and selection-archive generator completed. Both
-  generator `--check` modes passed.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 
@@ -84,10 +72,7 @@ classification without inventing response EOS or a P4 block. The methods
 remain on-demand.
 
 ## Documentation and runtime evidence
-
-This paired record documents the test and its generator bindings. The observed
-backend EOF and sidecar events are loopback component evidence, not a
-qualified Stock host run.
+This paired record documents the test and its generator bindings.
 
 ## Checks not run
 

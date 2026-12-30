@@ -36,10 +36,10 @@ def validate_saved_status(result, qualification):
         raise ValueError("Saved status differs from current shared qualifier")
 
 
-def current_result(path):
+def current_result(path, baseline_dir=None):
     """Revalidate raw evidence, oracle and packet instead of trusting saved PASS."""
     result = load_reference(Q.reference(path))
-    row = Q.original_row(result["run_scoped_case_id"])
+    row = Q.original_row(result["run_scoped_case_id"], baseline_dir=baseline_dir)
     root_review = load_reference(result["root_review"])
     Q.verify_qualifier_sources(result, root_review)
     packet_proposal = Q.ORACLES.verify_reference(result["proposal"])
@@ -114,7 +114,7 @@ def capture_oracle_review(item, row):
     return reviewed
 
 
-def execution_inventory(path):
+def execution_inventory(path, baseline_dir=None):
     """Retain reviewed capture coverage without assigning qualification credit."""
     if path is None:
         return {}, None
@@ -129,7 +129,7 @@ def execution_inventory(path):
                  "ENVIRONMENT_BLOCKED"}
     for item in document["rows"]:
         identity = item["run_scoped_case_id"]
-        row = Q.original_row(identity)
+        row = Q.original_row(identity, baseline_dir=baseline_dir)
         if identity in indexed or item.get("original_row_sha256") != row["original_row_sha256"]:
             raise ValueError("Capture coverage changed or duplicated an original ID")
         if item.get("status") not in permitted or not item.get("remaining_reason"):
@@ -223,12 +223,20 @@ def qualified_result(result, packet, clients, row, result_ref):
     }
 
 
-def route_export(route, revisions, results, captures=None, inventory_ref=None):
-    cases_path = Q.BASELINE / (route + "-cases.json")
-    oracle_path = Q.BASELINE / (route + "-oracles.json")
+def route_export(route, revisions, results, captures=None, inventory_ref=None, baseline_dir=None):
+    baseline = Q.external_baseline_directory(baseline_dir)
+    cases_path = baseline / (route + "-cases.json")
+    oracle_path = baseline / (route + "-oracles.json")
     cases_ref, oracle_ref = Q.reference(cases_path), Q.reference(oracle_path)
     inherited = load_reference(cases_ref)
-    oracles = {r["run_scoped_case_id"]: r for r in load_reference(oracle_ref)["rows"]}
+    oracle_document = load_reference(oracle_ref)
+    if (route not in Q.ROUTES
+            or inherited.get("schema") != "lighttpd-i12-inherited-ledger-v1"
+            or oracle_document.get("schema") != "lighttpd-i12-inherited-ledger-v1"
+            or inherited.get("route") != route or oracle_document.get("route") != route
+            or not isinstance(inherited.get("summary"), dict)):
+        raise ValueError("Historical Cases/Oracle artifacts are required; normative fixtures carry no historical credit")
+    oracles = {r["run_scoped_case_id"]: r for r in oracle_document["rows"]}
     rows, executions = [], []
     captures = captures or {}
     for index, row in enumerate(inherited["rows"]):
@@ -299,23 +307,22 @@ def summarize(rows, inherited, oracles):
 
 def export_output(output):
     output = Path(output).absolute()
-    approved = (Q.EXTERNAL_ROOT, Q.REPOSITORY / "reports/testing")
-    if ".." in output.parts or not any(output.is_relative_to(root) for root in approved):
-        raise ValueError("Current ledger output must belong to approved external or testing report roots")
+    external = Q.external_output_root()
+    if ".." in output.parts or not output.is_relative_to(external):
+        raise ValueError("Current ledger output must belong to the declared external run root")
     if output.exists() or output.is_symlink():
         raise ValueError("Use a fresh output directory; inherited exports are immutable")
     if output.resolve() != output:
         raise ValueError("Current ledger output must have physical parents")
-    if output.is_relative_to(Q.EXTERNAL_ROOT):
-        Q.storage_root(Q.EXTERNAL_ROOT)
     return output
 
 
-def export(paths, revisions, output, execution_index=None):
-    captures, inventory_ref = execution_inventory(execution_index)
+def export(paths, revisions, output, execution_index=None, baseline_dir=None):
+    baseline_dir = Q.external_baseline_directory(baseline_dir)
+    captures, inventory_ref = execution_inventory(execution_index, baseline_dir=baseline_dir)
     indexed = {}
     for path in paths:
-        result, packet, clients = current_result(path)
+        result, packet, clients = current_result(path, baseline_dir=baseline_dir)
         identity = result["run_scoped_case_id"]
         if identity in indexed:
             raise ValueError("Multiple selected current results for the same original ID")
@@ -324,7 +331,7 @@ def export(paths, revisions, output, execution_index=None):
     output.mkdir(parents=True, mode=0o700)
     summaries = {}
     for route in Q.ROUTES:
-        result = route_export(route, revisions, indexed, captures, inventory_ref)
+        result = route_export(route, revisions, indexed, captures, inventory_ref, baseline_dir=baseline_dir)
         Q._exclusive_json(output / (route + ".json"), result)
         summaries[route] = result["summary"]
     Q._exclusive_json(output / "summary.json", {"revision_binding": revisions, "routes": summaries})
@@ -337,11 +344,14 @@ def main():
     parser.add_argument("--revisions", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--execution-index", type=Path)
+    parser.add_argument("--baseline-dir", required=True, type=Path,
+                        help="explicit external directory containing historical route Cases/Oracle exports")
     args = parser.parse_args()
     manifest = load_reference(Q.reference(args.qualifications))
     paths = [Q.ORACLES.verify_reference(ref)["path"] for ref in manifest["qualifications"]]
     revisions = load_reference(Q.reference(args.revisions))
-    print(json.dumps(export(paths, revisions, args.output, args.execution_index), indent=2))
+    print(json.dumps(export(paths, revisions, args.output, args.execution_index,
+                            baseline_dir=args.baseline_dir), indent=2))
 
 
 if __name__ == "__main__":

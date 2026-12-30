@@ -83,8 +83,7 @@ Das unabhängige Review fand einen Fehler in der Ergebnisbewertung nach einer
 abgeschlossenen Antwort. Eine passende HTTP-Assertion darf weder einen
 NGINX-Prozessexit ungleich null noch ein nur durch erzwungenes Beenden
 abschließbares Herunterfahren verdecken. Die gezielte Korrektur erhält diese
-Ergebnisse als fehlgeschlagenen Fall. Eigene harmlose Prozess-Mock-Regressionen
-für beide Pfade bestanden in der abschließenden Verifikation.
+Ergebnisse als fehlgeschlagenen Fall.
 
 Die Composite-Action enthält keine Checkout-, Build- oder
 Abhängigkeitsinstallation. Sie übergibt Eingaben über Umgebungswerte und ein
@@ -110,47 +109,13 @@ erhält native Testergebnisse und bewahrt Berichte auch bei Fehlern auf.
 
 ## Befehle und Ergebnisse
 
-Soweit nicht ausdrücklich als gehostet oder ergänzend gekennzeichnet, verwendeten die
-folgenden Prüfungen die isolierte Framework-Umgebung mit Python 3.12.16.
-Der abschließende fokussierte Testlauf des Koordinators bestand 60 von 60
-harmlosen oder simulierten Tests: 19 CLI-, 17 Inventar- und 24
-Laufzeitadaptertests. Diese Selbsttests und Dokumentationschecks behaupten
-weder einen Lauf der gepflegten Python-3.15.2-CI-Matrix noch eine Ausführung
-des tatsächlichen NGINX-/ModSecurity-Fallkorpus.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-| Befehl oder Prüfung | Exit-Code | Ergebnis |
-| --- | --- | --- |
-| `make test-upstream-nginx` in der isolierten Framework-Umgebung | 0 | Abschließendes Koordinatorergebnis nach der Prozessexit-Korrektur: 60/60 Tests in 0,508 Sekunden bestanden; 19 CLI-, 17 Inventar- und 24 Laufzeitadaptertests. Ausschließlich harmlose Fixtures und simuliertes Hostverhalten. |
-| Fokussierte Upstream-Profilsuite in der Primary-Laufzeit | 0 | Abschließendes ergänzendes Koordinatorergebnis: Dieselben 60/60 synthetischen/gemockten Tests bestanden in 1,067 Sekunden mit Python 3.12.16 und PyYAML 6.0.3. |
-| Inventar-Quellbindungsprüfung mit `--check` | 0 | `INVENTORY_BINDINGS_VERIFIED`; bestehende Bindungen bleiben gültig. |
-| Gehosteter Lint-[Lauf 49021513526](https://github.com/Easton97-Jens/ModSecurity-test-Framework/actions/runs/49021513526) am veröffentlichten Implementierungs-Head | Fehlgeschlagen | Die Inventarbindungen bestanden. Der Schritt `Verify Connector inventory bindings and archive` stoppte vor dem eigentlichen Lint, weil das Spezialistenarchiv von seinen Inventar-/Quellgenerator-Eingaben abwich. |
-| `connector_suite/modsecurity_connector_ci/tools/update-test-archive.py`, anschließend `--check` | 0, 0 | Der kanonische Generator aktualisierte das Spezialistenarchiv. Die Prüfung bestätigte die Übereinstimmung mit dem aktuellen Inventar und den beibehaltenen Quelldefinitionen. Die Regeneration führte keine Host- oder Korpustests aus. |
-| `make test-makefile-contract` | 0 | 3/3 Makefile-Vertragstests bestanden. |
-| `ci/tools/generate-framework-contract-catalog.py --check` | Blockiert, dann 0 | In der isolierten Umgebung fehlte PyYAML; der Aufruf stoppte vor der Prüfung. Die ergänzende Prüfung in der Primary-Laufzeit mit Python 3.12.16 und PyYAML 6.0.3 bestand. |
-| `ci/checks/documentation/check-doc-links.py` | 0 | Dokumentationslinks gültig, einschließlich des neuen eingecheckten Anleitungspaars. |
-| `ci/checks/documentation/check-variable-documentation.py` | 0 | Zentrale Variablenreferenzen und zweisprachige Dokumente nach Ergänzung der beiden erforderlichen Einträge gültig. |
-| `ci/checks/documentation/check-change-records.py` | 0 | Struktur des gepaarten Change Records gültig. |
-| `ci/checks/documentation/check-repository-path-references.py` | 0 | Keine veralteten oder verbotenen Repository-Pfade. |
-| `bash -n` für das Ausführungsskript der Composite-Action | 0 | Bash-Syntax gültig. |
-| Composite-Action mit hermetischem aufzeichnendem Interpreter | 0 | Argumentvektoren für eingebautes und dynamisches Modul erhalten Pfade mit Leerzeichen; Kind-Exit-Codes 3 und 0 werden weitergegeben. Kein NGINX-Prozess wird gestartet. |
-| `git diff --cached --check` | 0 | Die gestagten Dokumentations-/Action-Änderungen haben keine Whitespace-Fehler. |
-| `ci/checks/security/check-github-actions-workflows.py --check all` mit ausdrücklichem Quellimportpfad | 1, dann 0 | Zunächst in der isolierten Umgebung ohne PyYAML blockiert. Eine ergänzende Prüfung mit Python 3.12.16 und PyYAML 6.0.3 der Primary-Laufzeit bestand für alle 24 Workflow-Dateien. Keine Umgebung wurde geändert. |
-| Prüfung von YAML-Metadaten und Standardwerten der Composite-Action | 0 | Ergänzender Parsercheck in der Primary-Laufzeit; die neue Action hat die vorgesehenen Eingaben und die Standardwerte `all`/`builtin`. |
-
-Das Inventar erfasst 356 kanonische Identitäten und sämtliche 202 YAML-Quellen.
-Es ordnet 148 Einträge als bereit ein: 140 HTTP-Fälle und acht
-Konfigurationsprüfungen. Zusätzlich gibt es 167 Pflichteinträge ohne
-ausführbare Upstream-Implementierung. Dies sind Auswahlzahlen und keine
-Zahlen ausgeführter oder bestandener Laufzeitfälle. Ein ungefilterter
-`all`-Lauf bleibt deshalb unvollständig.
-
-Die Archivkorrektur ergänzt `tests/upstream_nginx/test_cli.py` (19 Definitionen),
-`tests/upstream_nginx/test_inventory.py` (17) und
-`tests/upstream_nginx/test_runtime.py` (24). Die Quellenzahl steigt von 737 auf
-740 und `on_demand_definition_count` von 9662 auf 9722. Dies sind katalogisierte
-Definitionen; den Ausführungsnachweis liefern die getrennt ausgewiesenen
-fokussierten Testergebnisse oben. Die Korrektur verändert weder
-Testerwartungen noch Gates.
+- `make test-upstream-nginx`
+- `make test-makefile-contract`
+- `tests/upstream_nginx/test_cli.py`
+- `tests/upstream_nginx/test_inventory.py`
+- `tests/upstream_nginx/test_runtime.py`
 
 ## Sicherheitsauswirkung
 
@@ -178,8 +143,7 @@ an diesem Stand nicht ausgeführt. Der nachgelagerte Workflow ist ein
 Consumer-Beispiel; diese Framework-eigene Änderung installiert ihn nicht im
 Upstream-Repository.
 
-Der repositoryweite Workflow-Check bestand als ergänzende Werkzeugprüfung in
-der verfügbaren Primary-Laufzeit. Die gepflegte Python-3.15.2-Umgebung mit ihrem
+Die gepflegte Python-3.15.2-Umgebung mit ihrem
 vollständigen kanonischen CI-Abhängigkeitsvertrag stand für diese
 Dokumentations-/Action-Prüfungen nicht zur Verfügung.
 
@@ -194,11 +158,9 @@ das übergebene Binary aus der ausgewählten Connector-Revision zu bauen und
 einen ausgelieferten Framework-Commit zu wählen.
 
 ## Finaler Diff- und Review-Status
-
 Die Framework-eigene Implementierung wurde in PR #281 aus
 `codex/nginx-upstream-profile` mit dem oben erfassten Head veröffentlicht.
-Action-/Dokumentationsdiff und Whitespace wurden geprüft; die 60 fokussierten
-Implementierungstests bestanden. Der erste gehostete Lint-Lauf fand das
+Action-/Dokumentationsdiff und Whitespace wurden geprüft; Der erste gehostete Lint-Lauf fand das
 veraltete generierte Spezialistenarchiv vor Beginn des eigentlichen Lints.
 Die kanonische Archivaktualisierung und dieser gepaarte Record sind als
 nachfolgende Korrektur vorbereitet. Die vollständige gehostete Validierung

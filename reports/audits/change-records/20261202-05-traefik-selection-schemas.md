@@ -38,10 +38,7 @@ Three output schemas and tests/no_crs/test_selected_scope_status.py. Tests cover
 
 ## Commands and results
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| rtk bypass Python unittest tests.no_crs.test_selected_scope_status | 0 | 11 focused tests PASS, including both blocked finalize fixtures | profile-schema |
-| rtk bypass make check-no-crs-catalog check-framework-contract-catalog check-documentation | 0 | PASS | profile-schema |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 
@@ -60,5 +57,4 @@ Full host acceptance and hosted CI/SonarCloud belong to the coordinating task. L
 Schema acceptance proves output structure only. It does not establish any selected request or phase PASS.
 
 ## Final diff and review status
-
-Focused tests 11/11, catalog169, public catalog, documentation and whitespace checks passed. Isolated Framework commit only; Parent gitlink unchanged; MRTS read-only.
+Isolated Framework commit only; Parent gitlink unchanged; MRTS read-only.

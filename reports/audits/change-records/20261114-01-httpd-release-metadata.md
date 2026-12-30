@@ -58,14 +58,9 @@ same 87 ASCII bytes. This is metadata evidence, not a fresh full-archive hash.
 
 ## Commands and results
 
-The table names native entrypoints; the coordinating task retains the exact
-argv, environment selection and qualified offline receipts.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| `make test-httpd-source-recovery` | 0 | 20 methods passed, no failures, errors or skips; 93.596 seconds | HTTPD70 offline source validation, 2026-11-14 |
-| Production helper CLI, both print modes | 0 / 1 | Current tuple accepted; 16 mutated-tuple controls rejected with no stdout or cache writes | Same offline run; controls are inside the two new methods |
-| `ci/tools/sync-maintenance-test-views.py --write` then `--check` | 0 / 0 | Exact two generated postimages passed Secrets before freshness verification; 8327 definitions, 100 cases, 80 selectors | Same offline run |
+- `make test-httpd-source-recovery`
 
 ## Security impact
 

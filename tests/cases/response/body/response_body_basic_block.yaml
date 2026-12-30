@@ -16,7 +16,7 @@ category: response-body
 portable: true
 status: imported
 former_xfail: true
-former_xfail_reason: "Dedicated three-repeat Phase 9 probe stayed former expected-failure/mapped-only: Apache and NGINX both returned HTTP 200 instead of stable HTTP 403. PR #377 source is applied to adapter-owned NGINX files, but RESPONSE_BODY is not promoted without stable real HTTP behavior."
+former_xfail_reason: "RESPONSE_BODY denial requires stable HTTP 403 on Apache and NGINX. The PR #377 adapter source alone does not establish support; qualification remains non-promoted until the required external run evidence exists."
 promoted_from_xfail_date: "2026-06-07"
 known_limitations:
   - Executed as a normal runtime case where applicable; use make probe-response-body for repeated RESPONSE_BODY investigation.

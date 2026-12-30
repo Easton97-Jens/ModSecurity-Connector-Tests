@@ -160,48 +160,10 @@ Action-Pins bleiben unverändert.
 
 ## Befehle und Ergebnisse
 
-Alle Befehle liefen mit `TEST_ROOT`/`PYTHONPATH` auf diesem Worktree, der gepinnten
-Framework-Virtual-Env als `PYTHON` und dem gepinnten ruff auf `PATH`.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-- `update-inventory-bindings.py --apply` danach `--check`:
-  `INVENTORY_BINDINGS_UPDATED`, danach `INVENTORY_BINDINGS_VERIFIED` (vier geänderte
-  Quellen neu verdaut).
-- `update-test-archive.py` Schreibmodus, danach `--check`: Archiv regeneriert;
-  „Specialist archive matches current inventory and retained source definitions".
-- `check-unused-imports.py`: ok (0 erfasst, keine neuen).
-- `ruff check` über die vier geänderten Python-Dateien: alle Prüfungen bestanden.
-- `unittest`: `test_five_connector_no_crs_profile` 10/10 OK;
-  `test_all_connectors_no_crs_workflow_contract` 7/9 (zwei Fehler bestanden bereits auf
-  der Basis, siehe unten); `test_active_test_inventory` 75 OK (2 übersprungen);
-  `test_no_crs_baseline_shell_environment`, `test_no_crs_outcome_projection` OK;
-  `tests/no_crs/test_no_crs_baseline` OK;
-  `tests.ci_security.test_connector_action_pins` 12 OK;
-  `tests.ci_security.test_five_connector_with_crs_no_mrts_contract` 29 OK.
-- `run-active-tests.py --check`: Exit 0 (erweiterte Inventar-Konsistenz).
-- `sync-canonical-workflow-pins.py --check`: PASS. `check-ci-security-contract.py`: ok.
-- `lint_workflows.py` (actionlint samt shellcheck über die registrierten Workflows):
-  Exit 0.
-- `shellcheck` und `sh -n` über die zwei geänderten Shell-Skripte: sauber.
-- Profil-Probelayout: `--emit-github-matrix` rendert die sechs nativen Zeilen;
-  `--verify-connector` besteht für alle sechs Connector gegen die echten
-  Parent-Manifeste.
-- Auswahl-Probelauf: `no_crs_baseline.py select` gegen die vier materialisierten
-  Overlay-Manifeste wählte exakt `allow_without_marker` und `deny_header_marker_403`.
-- `check-repository-path-references.py`: ok, keine lokalen absoluten Pfadbezüge.
-- `check-bilingual-docs.py` über dieses Record-Paar: Das Paar erzeugt keine Befunde
-  (der worktree-weite Lauf meldet ausschließlich vorhandene Befunde des
-  Parent-orientierten Prüfers, durch diese Änderung unverändert).
-
-Vorhandene Fehler, verifiziert identisch auf einem sauberen Worktree der Basisrevision,
-daher nicht durch diese Änderung verursacht: die zwei
-`test_all_connectors_no_crs_workflow_contract`-Fehler (Makefile-apr-util-Projektion und
-das Resolver-unittest-Fragment — beides Parent/Framework-Master-Schiefstände des
-lokalen Spiegels), der NGINX-Closed-Profile-Teiltest und der
-Kompatibilitäts-/Native-Ziel-Abgrenzungstest in `test_no_crs_selected_runner_wiring`
-(letzterer benötigt den Parent-Submodule-Inhalt, den der lokale Spiegel nicht
-auscheckt), drei Native-Authority-Reservierungsfehler, sechs
-`test_collect_no_crs_source_helpers`-Attributfehler sowie acht
-`test_hostruntime_workflow_evidence_contract`/`test_collect_no_crs_source`-Fehler.
+- `tests.ci_security.test_connector_action_pins`
+- `tests.ci_security.test_five_connector_with_crs_no_mrts_contract`
 
 ## Sicherheitsauswirkung
 

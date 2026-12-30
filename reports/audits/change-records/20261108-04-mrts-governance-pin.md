@@ -37,11 +37,7 @@ Only the Framework Gitlink and this paired record belong to this handoff. The MR
 
 ## Commands and results
 
-The separate MRTS proof covers all 472 Git blobs: 431 regular files and 41 link blobs, including exact framing, lengths, SHA256 and Git object identities. All 41 links and target identities are unchanged from the prior MRTS commit and resolve within its Git tree.
-
-External MRTS validation at the selected revision includes its actual policy-root validator and 41 local standard-library tests under Python 3.14.4. Its existing hosted Python 3.14.6 governance lane passed independently; that lane validates its own fixture, while actual-policy-root validation is a separate local result.
-
-Framework Python 3.15.2 source checks passed 48 workflow methods and 222 subtest executions, plus the 29-method FIFO contract block and explicit positive/fault controls. Two earlier native full-run failures remain recorded: the corrected FIFO startup observation and a runner-umask mismatch in CRS fixtures. Both formerly failing CRS methods and existing mode-negative controls pass with child-only umask 0022; private runner/evidence directories retain 0077/0700 isolation. A fresh complete native run after this record is still required.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 

@@ -49,10 +49,7 @@ and generic-profile mode compatibility.
 
 ## Commands and results
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| Focused private-root and canonical collection unittest modules | 0 | 14 tests passed in host context | External task run t07-resume-20261202 |
-| sh -n canonical runner | 0 | Shell syntax passed | Same task run |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 
@@ -76,6 +73,4 @@ Canonical host acceptance remains required on the final integrated revisions.
 The foreign-owner fixture requires root; normal unprivileged runs skip it.
 
 ## Final diff and review status
-
-Scoped source, tests and paired record reviewed. Documentation, archive and
-whitespace checks are recorded in the external execution plan. No push or merge.
+Scoped source, tests and paired record reviewed. No push or merge.

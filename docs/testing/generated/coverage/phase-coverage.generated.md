@@ -1,15 +1,17 @@
 > Generated file - do not edit manually.
 >
-> Generated at: `2026-12-14T11:17:14Z`
-> Verified run id: `148f300c359b`
-> Data source policy: `verified-inputs-only`
+> Generated at: `2026-12-28T13:57:26Z`
+> Source scope: `case-definitions`
+> Data source policy: `source-definitions-only`
 > Generator: `framework:ci/reporting/generate-case-matrix.py`
 > Make target: `generate-test-matrix`
-> Owner: `runtime`
+> Owner: `source`
 > Severity: `informational`
-> Connector SHA: `148f300c359b4de2200983257bbd879a965b1703`
-> Framework SHA: `148f300c359b4de2200983257bbd879a965b1703`
+> Connector SHA: `bf51a9313282fcaf8c14ac84224a9f5e476c7178`
+> Framework SHA: `6b0c4799a9e879434b6ecedcdfcd2a7a2b9688e9`
 > Input status: `complete`
+
+> Source definitions and declared metadata; no recorded runtime measurements.
 
 # Generated Phase Coverage
 
@@ -17,21 +19,19 @@
 
 | phase | case_count | top_variables | status_distribution |
 |---|---:|---|---|
-| 1 | 107 | REQUEST_COOKIES_NAMES(19), REQUEST_COOKIES(15), ARGS(10), ARGS_NAMES(8), REQUEST_URI(7) | active:2, imported:36, pending:69 |
-| 2 | 179 | ARGS_NAMES(22), ARGS:q(18), ARGS(18), REQUEST_COOKIES(15), REQUEST_COOKIES_NAMES(15) | active:4, imported:73, pending:102 |
-| 3 | 114 | ARGS(16), ARGS_NAMES(16), REQUEST_COOKIES(15), REQUEST_COOKIES_NAMES(15), RESPONSE_HEADERS:Set-Cookie(4) | active:1, imported:11, pending:102 |
-| 4 | 134 | RESPONSE_BODY(32), ARGS(16), ARGS_NAMES(16), REQUEST_COOKIES(15), REQUEST_COOKIES_NAMES(15) | future:1, imported:20, pending:113 |
+| 1 | 38 | REQUEST_URI(7), REQUEST_HEADERS_NAMES(5), ARGS:a(4), REQUEST_COOKIES_NAMES(4), ARGS:param1(2) | active:2, imported:36 |
+| 2 | 77 | ARGS:q(18), REQUEST_BODY(10), ARGS_NAMES(6), ARGS:test(6), MULTIPART_FILENAME(4) | active:4, imported:73 |
+| 3 | 12 | RESPONSE_HEADERS:Set-Cookie(4), RESPONSE_HEADERS:Location(2), RESPONSE_HEADERS:Last-Modified(1), RESPONSE_HEADERS:Content-Type(1), RESPONSE_HEADERS:X-Missing(1) | active:1, imported:11 |
+| 4 | 28 | RESPONSE_BODY(28) | future:1, imported:20, pending:7 |
 
 ## Data Sources
 
 | Value | Source | Source Hash | Verified Run ID | Status |
 |---|---|---|---|---|
-| Declared input | `connector_suite/config/testing/import-status.json` | `5eea82df1ded18c34bbc8cf6fc5992572edaa6723a33b6dd4a0b49ee00ab5a4f` | `148f300c359b` | present |
-| Declared input | `docs/testing/runtime-validation-snapshot.json` | `f5594b18041c8146c6ca3adc51414b56777df742eb35ae883f3e1956e7161cbe` | `148f300c359b` | present |
+| Declared input | `connector_suite/config/testing/import-status.json` | `a1e93de8010a9f2a0da3e312ed88dd1c5bc7d9acf6164ef09323f09363dab04b` | `not-applicable` | present |
 
 ## Data Availability / Missing Information
 
 | Input | Status | Notes |
 |---|---|---|
 | `connector_suite/config/testing/import-status.json` | present | input file available |
-| `docs/testing/runtime-validation-snapshot.json` | present | input file available |

@@ -973,13 +973,22 @@ def _validated_staging_roots(
     connector_root: Path,
     build_root: Path,
     stage_root: Path,
+    report_root: Path | None = None,
 ) -> tuple[Path, Path, Path]:
     for root in (connector_root, build_root, stage_root):
         if not root.is_absolute() or any(part in {".", ".."} for part in root.parts):
             raise AggregateReceiptError("staged evidence roots must be non-root absolute paths without traversal")
     if stage_root == stage_root.parent:
         raise AggregateReceiptError("staged evidence roots must be non-root absolute paths without traversal")
-    return connector_root.absolute(), build_root.absolute(), stage_root.absolute()
+    report_source = connector_root.absolute()
+    if report_root is not None:
+        from modsecurity_connector_ci.lib.report_path_safety import _external_guard
+        report_source = _external_guard(
+            report_root, connector_root, Path(__file__).resolve().parents[3]
+        )
+        if stage_root == report_source or not stage_root.is_relative_to(report_source):
+            raise AggregateReceiptError("staged output must stay below the explicit report root")
+    return report_source, build_root.absolute(), stage_root.absolute()
 
 
 def _require_private_staging_parent(parent_descriptor: int, parent: Path) -> None:
@@ -1291,6 +1300,7 @@ def stage_verified_full_matrix_evidence(
     connector_root: Path,
     build_root: Path,
     stage_root: Path,
+    report_root: Path | None = None,
 ) -> StagedEvidence:
     """Copy the exact structured evidence allowlist through no-follow descriptors.
 
@@ -1306,6 +1316,7 @@ def stage_verified_full_matrix_evidence(
         connector_root=connector_root,
         build_root=build_root,
         stage_root=stage_root,
+        report_root=report_root,
     )
     stage_parent = stage.parent
     stage_name = _validated_component(stage.name)
@@ -1338,6 +1349,7 @@ def verify_staged_full_matrix_evidence(
     connector_root: Path,
     build_root: Path,
     stage_root: Path,
+    report_root: Path | None = None,
 ) -> StagedEvidence:
     """Prove a staged snapshot still matches the final strict-gate inputs.
 
@@ -1353,6 +1365,7 @@ def verify_staged_full_matrix_evidence(
         connector_root=connector_root,
         build_root=build_root,
         stage_root=stage_root,
+        report_root=report_root,
     )
     stage_parent = stage.parent
     stage_name = _validated_component(stage.name)

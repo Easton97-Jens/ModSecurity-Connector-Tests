@@ -30,7 +30,7 @@ The existing unittest runner can supply a private temporary directory and record
 
 Resolve fixture sources through the connector source map. Compile in class setup, check the native case registry, and select each native scenario by ID in its own subtest. Preserve the standalone harness entry point. Resolve the schema-5 source indexes in the workflow test and account for the two required host-preflight sources.
 
-The broker contract now checks the exact delegation and inspects an inert, SHA-256-bound copy of the terminal historical workflow at the pinned Parent revision. The request-body-none contract follows the existing engine helper through native P2 finalization and checks that the finished flag follows that call.
+The broker contract now checks the exact delegation and inspects an inert, SHA-256-bound copy of the terminal historical workflow at the pinned Parent revision.
 
 The extended NGINX TLS-H2 collector now records the received RST_STREAM trace for the actual transfer stream and connection. A libcurl stream-close diagnostic qualifies a server reset only with this independent received frame and matching error code, connection identity and lifetime. The controlled peer and follow-up checks still apply.
 
@@ -47,18 +47,9 @@ The former free-function IDs map to the class-qualified leaves in the same modul
 
 ## Commands and results
 
-| Command | Exit code | Result |
-| --- | --- | --- |
-| `rtk make check-active-inventory` with the explicit candidate | 0 | 100 standard and 2,600 on-demand expanded cases, archive validation passed |
-| Connector CLI with `--keep-going --strict-skips` | 0 | Ten selected standard and eight selected on-demand executions passed |
-| Supplemental Python CLI with the SPOP module | 0 | Five leaves reached and passed, including twelve individually observed native scenarios |
-| Supplemental Python CLI with the SPOP binding module | 0 | All 26 leaves passed, including two individually observed ASan/UBSan lifetime scenarios |
-| Initial Connector CLI run for both Ubuntu audit selectors | 2 | The NGINX assertion passed and the old broker assertion failed on the delegated layout. |
-| Connector CLI with the existing broker on-demand selector | 0 | The delegated workflow and terminal Ubuntu runner assertion passed. |
-| Framework Supplemental Python CLI | 0 | 57 leaves discovered and started, all passed. |
-| Extended NGINX TLS-H2 acceptance on the isolated candidate | 0 | 12 of 12 cases passed. The baseline had eight passes and four reset witness failures. |
-| Supplemental protocol receipt contract suite | 0 | 20 methods and 138 observed subtests passed, including missing or conflicting reset frame cases. |
-| Apache H2 collector contract suite | 0 | 11 methods passed, including 12 mutations of detached-connection evidence or peer completion. |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
+
+- `make check-active-inventory`
 
 ## Security impact
 

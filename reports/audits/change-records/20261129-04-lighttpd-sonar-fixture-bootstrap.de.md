@@ -37,14 +37,7 @@ Geändert sind `.github/actions/sonar-private/main.cjs`, `modsecurity_test_frame
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit-Code | Kurzergebnis | Run-ID oder zulässiger Evidenzpfad |
-| --- | --- | --- | --- |
-| `rtk bypass env SONAR_DIAGNOSTIC_TEST_ROOT=<external-runtime> node --test tests/security_regression/sonar-private-diagnostics.test.cjs` | 0 | 44 Tests bestanden | lighttpd-delivery-20261129/bootstrap |
-| `rtk bypass <Framework Python> ci/checks/security/check-github-actions-workflows.py --check all` | 0 | 23 Workflows bestanden | lighttpd-delivery-20261129/bootstrap |
-| `rtk bypass <Framework Python> -m unittest discover -s tests/security_regression -p test_workflow_security_contract.py -v` | 0 | Bestanden | lighttpd-delivery-20261129/bootstrap |
-| `rtk bypass <Framework Python> -m unittest discover -s tests/security_regression -p test_sonar_analysis_contract.py -v` | 0 | Bestanden | lighttpd-delivery-20261129/bootstrap |
-| `rtk bypass make check-documentation` | 0 | Bestanden | lighttpd-delivery-20261129/bootstrap |
-| `rtk bypass git diff --cached --check` | 0 | Bestanden | lighttpd-delivery-20261129/bootstrap |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 
@@ -55,13 +48,11 @@ Diese Änderung wählt eine einzelne unveränderliche externe Eingabe für eine 
 Dieser Bericht dokumentiert den Framework-Vertrauensübergang in beiden Sprachen. Für diesen Bootstrap lief kein Connector-Host, Lifecycle oder kanonischer Abnahmelauf. Produktkandidatenlieferung und ihre Runtime-Einschränkungen bleiben getrennt zugeordnet.
 
 ## Nicht ausgeführte Prüfungen
-
-Lokales Sonar und sein Hook sind durch den Nutzer ausgesetzt. GitHub-CI und SonarCloud-PR-Rücklesen am aktuellen Head folgen nach Veröffentlichung und sind vor dem Merge erforderlich. Erste Node-Aufrufe ohne erforderliche temporäre Diagnostikroot-Variable stoppten vor der Testausführung; der korrigierte Aufruf bestand.
+Lokales Sonar und sein Hook sind durch den Nutzer ausgesetzt. GitHub-CI und SonarCloud-PR-Rücklesen am aktuellen Head folgen nach Veröffentlichung und sind vor dem Merge erforderlich. Erste Node-Aufrufe ohne erforderliche temporäre Diagnostikroot-Variable stoppten vor der Testausführung;
 
 ## Einschränkungen und Restrisiko
 
 Die geänderte Aktionsquelle kann erst durch ein unabhängiges folgendes Pin-Update ausgewählt werden, das ihre geprüfte gemergte unveränderliche Revision und passende Produktfixture verwendet. Dieser Bootstrap belegt keine kanonische Lighttpd-Abnahme.
 
 ## Finaler Diff- und Review-Status
-
-Der Koordinator prüfte den minimalen Quelldiff. Staging-Diff, Whitespace und zweisprachige Dokumentationsprüfungen bestanden vor dem Commit. Keine Secrets, rohen Scannerlogs oder Runtime-Payloads sind enthalten. Keine Parent- oder MRTS-Quelle wird geändert.
+Der Koordinator prüfte den minimalen Quelldiff. Keine Secrets, rohen Scannerlogs oder Runtime-Payloads sind enthalten. Keine Parent- oder MRTS-Quelle wird geändert.

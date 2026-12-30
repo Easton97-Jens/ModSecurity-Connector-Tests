@@ -15,9 +15,19 @@
 
 Apache gibt Bodydaten vor der P4-Entscheidung am EOS weiter. Die Custom-MIME-Fixture erwartete HTTP 403 vor dem bereits sichtbaren Präfix. Der Apache-H2-Reader wies außerdem gültige libcurl-Abschlüsse ohne eigene Verbindungs-ID ab und leitete die Reset-Richtung aus dem Diagnosetext ab.
 
-Der erste neue H2-Hostlauf zeigte einen Orakelfehler bei einem Nachbarstream, dessen einziges DATA-Frame zugleich END_STREAM trug: Erstes Byte und Abschluss hatten korrekt denselben Zeitstempel. Eine unabhängige H1-Beweisprüfung fand vier Lücken bei der Validierung von Rohdaten; Collector und Verifier weisen diese Fälle nun ab.
+Der H2-Zeitordnungsoracle muss gleiche First-DATA- und Abschlusszeitstempel
+zulassen, wenn beide dasselbe empfangene DATA-Frame mit END_STREAM bezeichnen.
+Target-Cleanup, Freigabe des Nachbarstreams und Folgeanfrage behalten ihre
+strikten Ordnungsanforderungen.
 
-Der erste kanonische H1-Versuch schloss die native Komponentenpräparation ab, scheiterte aber vor Hostfallergebnissen. Die Ausgabeautorität des First-Byte-Kindprozesses schloss benachbarte Runtime- und Ergebnispfade aus; die Off-Fixtures verwendeten Elternpfade im Katalog; und die Hauptstufe übergab keine Kontrollautorität für den synchronisierten Upstream. Die strenge Pfadprüfung machte diese Framework-Integrationsfehler sichtbar.
+Der H1-Rohbelegvertrag muss bereits projizierte Eingaben und ersetzte Auditpfade
+abweisen. Er bindet Ziel-Requestzeile und Regel an denselben Auditblock,
+verlangt die unabhängig festgelegte Folgeentity `ready\n` sowie eine begrenzte,
+durch den Sanitizer unveränderte Transaktions-ID. Der finale Verifier akzeptiert
+nur vom Collector erzeugte redigierte Projektionen; Rohartefakt-, Quell- und
+Identitätsprüfungen bleiben erforderlich.
+
+Die Ausgabeautorität des First-Byte-Kindprozesses schloss benachbarte Runtime- und Ergebnispfade aus; die Off-Fixtures verwendeten Elternpfade im Katalog; und die Hauptstufe übergab keine Kontrollautorität für den synchronisierten Upstream. Die strenge Pfadprüfung machte diese Framework-Integrationsfehler sichtbar.
 
 ## Betroffene Komponenten und Sicherheitsgrenzen
 
@@ -47,22 +57,7 @@ Eine Inline-Apache-Direktive leert die Engine-MIME-Liste vor dem separaten Laden
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit | Beobachtetes Ergebnis |
-| --- | --- | --- |
-| Unit-Discovery für Apache-H2-Adapter und Frame-Reader nach dem Coalesced-Frame-Fix | 0 | 14 fokussierte Tests bestanden |
-| Unit-Tests für H2-Register und gemeinsamen Protokollvertrag | 0 | 20 Tests bestanden |
-| Fokussierte Apache-H1-Harness- und Beweistests | 0 | 26 Tests vor den letzten Collector-Reviewkorrekturen bestanden |
-| Spätes Off-/Strict-Entity- und Transportorakel, synchronisierte Belege und Collectorregressionen | 0 | 46 Tests bestanden, darunter jedes gültige Entitypräfix, vollständige Entity bei unvollständigem Transport, Korruption und Erhalt von FAIL bei fehlendem Proof |
-| Apache-Off-Collector-Regressionen | 0 | 4 Tests bestanden, darunter gefälschte Projektionen, Auditpfade, URI-Präfixe, Folgeantwort-Hashes und Transaktions-IDs |
-| Finale fokussierte Apache-Beweis-, Limit-, H1-Kindprozessgrenzen-, H2- und Registertests | 0 | 66 Tests mit expliziter On-Demand-Auswahl bestanden |
-| Erweiterte Suite des isolierten Kandidaten einschließlich synchronisierter Request-Windows und Strict-Collector-Aliase | 0 | 114 Tests erkannt: 111 bestanden, 3 übersprungen, weil im isolierten Layout die für diese Parent-ausführenden Collectortests erforderliche vertrauenswürdige saubere Framework-Wurzel fehlte |
-| Native Apache-Komponentenpräparation | 0 | Exakter gepinnter Build, Komponentenreport und nichtleerer Runtime-Snapshot erzeugt |
-| Frische Apache-TLS-H2-Hostserie mit finaler Adapterquelle | 0 | Alle 9 registrierten Fälle mit verifiziertem Cleanup bestanden |
-| Exakte native Custom-MIME-Safe-Diagnose | 0 | HTTP 200, 44/44 Bodybytes, 17-Byte-Präfix vor EOS, Regel 2190404 Deny → log_only nach Commit; Cleanup verifiziert |
-| Exakte native Empty-Deny-Precommit-Diagnose | 1 | Regel 2190403 traf, aber HTTP 200/Content-Length 0 und Safe log_only nach Commit; kein Precommit-Deny-Beleg; Cleanup verifiziert |
-| Exakte native Response-Limit-Hostserie nach Verifier-Reviewkorrekturen | 0 | Alle 4 frischen Fälle bestanden: Reject 403 mit exakter 239-Byte-Fehlerentity; ProcessPartial 200/vollständige 44 Bytes mit unabhängigem 8-Byte-Engine-Präfix; 7 Bytes unterhalb/8 Bytes an der Grenze weitergegeben; Cleanup verifiziert |
-| Native Inventarbindungs- und Spezialarchivgeneratoren | 0 | Finale Quellenbindungen und Archiv regeneriert und geprüft; aktives Inventar 100/100 |
-| Change Records, zweisprachige Dokumentation und No-CRS-Katalog des isolierten Kandidaten | 0 | Vertrag bestanden, 464 Sprachpaare geprüft, 168 Fälle bestanden |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 
@@ -70,11 +65,10 @@ Die Clientbelege halten Status, Frame-Metadaten, Längen und Digests fest. Die s
 
 ## Dokumentation und Runtime-Evidenz
 
-Das lokale Fallledger erfasst Artefaktzulassung, Buildidentitäten, nativen Hostlauf, Protokollergebnisse und Cleanup.
+Dieses Sprachpaar beschreibt Framework-Verträge. Tatsächliche Artefaktzulassung, Buildidentitäten, native Hostausführung, Protokollresultate und Cleanup werden in externen Laufartefakten mit exakter Quellbindung geführt.
 
 ## Nicht ausgeführte Prüfungen
-
-Gehostete CI und SonarQube Cloud liefen noch nicht auf dem kombinierten Integrationsstand. SonarQube Cloud analysierte den ersten PR-#209-Head `89337234513c7fadf64deec27ba2db1e006ef235` am 29.11.2026 und meldete 22 neue Issues (eine Vulnerability, 21 Code Smells) mit fehlgeschlagenem Quality Gate. Gehostetes Scaffold-Lint fand zudem einen veralteten generierten Framework-Vertragskatalog. Die lokale Integration enthält nun den regenerierten Katalog, korrigierte API-Zählerassertions und gezielte Quellkorrekturen. Der kombinierte Commit wurde noch nicht gepusht; Cloud- und CI-Ergebnisse für den aktuellen Head stehen aus. Lokale Sonar-Prüfungen bleiben auf ausdrückliche Benutzeranweisung ausgesetzt.
+Gehostete CI und SonarQube Cloud liefen noch nicht auf dem kombinierten Integrationsstand. Gehostetes Scaffold-Lint fand zudem einen veralteten generierten Framework-Vertragskatalog. Die lokale Integration enthält nun den regenerierten Katalog, korrigierte API-Zählerassertions und gezielte Quellkorrekturen. Der kombinierte Commit wurde noch nicht gepusht; Cloud- und CI-Ergebnisse für den aktuellen Head stehen aus. Lokale Sonar-Prüfungen bleiben auf ausdrückliche Benutzeranweisung ausgesetzt.
 
 ## Einschränkungen und Restrisiko
 
@@ -104,15 +98,18 @@ Rohbeleg und Projektion besitzen jetzt geschlossene Mengen für Top-Level- und A
 
 Das H2-Live-Reihenfolgeorakel erlaubt gleiche Zeitstempel für erstes DATA und Abschluss ausschließlich dann, wenn beide dieselbe empfangene DATA+END_STREAM-Frame beschreiben. Ziel-Cleanup, Nachbarfreigabe und Folgeanfrage behalten ihre strenge Reihenfolge. In der finalen Neun-Fälle-Hostserie empfing Strict einen Ziel-RST_STREAM Code 2 bei gesundem Nachbarstream und erfolgreicher Folgeanfrage auf derselben TLS-ALPN-h2-Verbindung. Der Client hatte vor dem Reset allerdings bereits alle 45 Zielentitybytes erhalten; dieser Lauf belegt daher weder Truncation noch verhinderte Bodyoffenlegung. Der kanonische H1-Hostlifecycle bleibt ein eigener Runtime-Prüfschritt.
 
-Eine exakte native Custom-MIME-Safe-Diagnose bestätigt die 44-Byte-Antwort nach Commit und Regel 2190404. Die getrennte Empty-Deny-Diagnose lieferte keinen Precommit-403: Apache hatte auch diese Null-Body-Antwort vor der P4-Regelentscheidung bereits als committed markiert. Der progressive Outputfilter gibt vor dem EOS alle vorherigen DATA-/FLUSH-Brigaden frei; der Apache-Produktvertrag verspricht für normale Antworten keinen verlässlichen Precommit-P4-HTTP-Deny. Ein reiner EOS ohne frühere Brigade wäre theoretisch uncommitted, besitzt hier aber keine unterstützte Hostfixture; ein nativer Limit-Reject ist ein anderer Zustand. Es wird kein Precommit-Deny-PASS behauptet.
+Im technischen Kontext dieses Records gibt der progressive Outputfilter vorangehende DATA-/FLUSH-Brigaden vor EOS weiter. Die progressive nichtleere Fixture ist deshalb kein Precommit-Nachweis. Der beschriebene Produktvertrag verspricht keine verlässliche Precommit-P4-HTTP-Ablehnung gewöhnlicher Antworten. Ein EOS-only-Pfad ohne vorherige Brigade bleibt hier theoretisch und ohne unterstützte Hostfixture; native Limitablehnung ist eine andere Bedingung. Diese Dokumentation ergänzt keine aktuelle Source- oder Hostbewertung.
 
 Der kanonische First-Byte-Kindprozess erhält nun die Raw-Run-Autorität, die Runtime, Logs und benachbarte Ergebnisse umfasst. Die Hauptstufe erhält den expliziten synchronisierten Control-Root, den der getrennte First-Byte-Kindprozess bereits verwendet. Beide Off-Fixtures liegen mit sicheren relativen Pfaden innerhalb des Katalogs. Die Fallerkennung erkennt das genaue verschachtelte Apache-Layout und erhält die ausschließliche Apache-Anwendbarkeit; der Collector weist Elternpfade weiterhin ab.
 
-Native Limitdiagnosen zeigten veraltete Fixture-Erwartungen. Die Reject-Fixture wählte text/plain, während die statische Hostantwort text/html lieferte; mit dem tatsächlichen MIME entstand die native Body-Limit-Abweisung vor Commit mit HTTP 403. ProcessPartial prüfte die ersten acht Bytes und leitete die vollständige 44-Byte-Antwort mit HTTP 200 weiter. Die Regel für den Marker im hinteren Teil traf nicht. Der Verifier bindet wirksame Regeln, eine native Engine-Transaktion, das exakte geprüfte Präfix, Clientabschluss und Phasenereignisse. Reject verlangt die bekannte native Fehlerentity; ProcessPartial weist doppelte oder widersprüchliche Regelauswertungen ab. Getrennte Sieben- und Acht-Byte-Kontrollen prüfen die Weitergabe unterhalb und an der Grenze. Diese Prüfungen setzen den Zähler der vom Connector angebotenen Bytes nicht mit den tatsächlich von der Engine geprüften Bytes gleich.
-
-Die frische Vier-Fälle-Limitserie nach der Verifier-Gegenprüfung bestand ihre unabhängige äußere Verifikation. Der Beleg bindet exakte native Binary-, Modul- und Quellhashes, ursprüngliche Artefaktdigests, Hostvorprüfung und Cleanup. Der SHA-256 der Helperquelle war `64c959bb60df16a0b41d93a6a989b0bf77c52dc7b84f3c0de84085ebef1c3473`. Die ursprünglichen Versuche mit falschem MIME und veraltetem 500-Orakel bleiben fehlgeschlagene Diagnosen; diese zusätzlichen Limitfälle ersetzen den kanonischen H1-Collector-Prüfschritt nicht.
-
-Lokale Limitbelege des Laufs: `h1-limit-final-v2/report.md` und die benachbarte `verification.json`.
+Historische Fixture-Eingaben sind MIME `text/html`, ein Acht-Byte-
+Inspection-Präfix, eine vollständige 44-Byte-Entity sowie getrennte Sieben- und
+Acht-Byte-Kontrollen unterhalb und an der Grenze. Der Verifier bindet wirksame
+Regeln, eine native Engine-Transaktion, das exakte Präfix, Clientabschluss und
+Phasenereignisse. Reject verlangt die bekannte native Fehlerentity; ProcessPartial
+weist doppelte oder widersprüchliche Regelauswertungen ab. Connector-Angebotszähler
+und tatsächlich von der Engine geprüfte Bytes bleiben getrennt. Tatsächliche
+HTTP-/Match-/Forwarding-Beobachtungen werden ausschließlich extern geführt.
 
 Synchronisierte Apache-Anfragen publizieren nun denselben an Quelle und Lauf gebundenen Request-Window-Beleg wie gewöhnliche Anfragen. Das Fenster beginnt vor dem Start des Zielclients und endet nach dessen Abschluss, vor modusspezifischen Folgeanfragen. Verhaltenstests weisen fehlenden Beginn oder Abschluss sowie eine geänderte Laufidentität ab und prüfen, dass frühere und folgende Phasenereignisse außerhalb des Zielintervalls bleiben.
 
@@ -120,16 +117,18 @@ Der Collector bildet den nativen Apache-Fall `phase4_deny_after_commit_abort` nu
 
 Der aktuelle Framework-master enthält bereits die Abhängigkeit zur nativen Fallidentität aus [Framework-PR #197](https://github.com/Easton97-Jens/ModSecurity-test-Framework/pull/197). Registrierte Runnerpfade werden in Request-Windows, Fallergebnissen und der Kindweitergabe an ihre Katalog-ID gebunden; der historische YAML-Name bleibt erhalten. Dies ist für die P3-Redirect-Fixture erforderlich, deren deklarierter Name von der Katalog-ID abweicht. Unkatalogisierte Kopien behalten ihren deklarierten Namen, mehrdeutige Katalogidentitäten werden abgewiesen, und eine ausdrücklich falsche Fall-ID scheitert weiterhin. Die Apache-Änderung baut auf dieser integrierten Abhängigkeit auf; ihr PR-Delta enthält weder diese Identitätsdateien noch die getrennten NGINX-Änderungen dieses PRs.
 
-Die frühere Lieferportierung auf Basis ed2de630 bestand alle 15 lokalen Prüfschritte einschließlich 175 fokussierter Apache-, Collector-, Identitäts- und Migrationstests mit drei bestehenden übersprungenen Prüfungen. Die erste Prüfung auf dem aktualisierten master 4a8f645 bestand alle 15 Schritte mit 177 fokussierten Tests und drei bestehenden übersprungenen Prüfungen; die Dokumentationsprüfung umfasste 476 Sprachpaare. Nach den anschließenden Korrekturen aus der Evidenzprüfung bestand die Validierung auf Basis 4a8f645 alle 15 Schritte mit 183 fokussierten Tests, drei bestehenden, wegen fehlender vertrauenswürdiger Framework-Wurzel übersprungenen Prüfungen und 484 geprüften Sprachpaaren. Inventar und Archiv wurden aus diesem finalen Quellstand neu erzeugt und geprüft. Diese Prüfungen ersetzen den abschließenden Apache-Host-Lifecycle auf dem sauberen Commit nicht.
+die Dokumentationsprüfung umfasste 476 Sprachpaare. Inventar und Archiv wurden aus diesem finalen Quellstand neu erzeugt und geprüft. Diese Prüfungen ersetzen den abschließenden Apache-Host-Lifecycle auf dem sauberen Commit nicht.
 
-Die anschließende isolierte H1-v3-Diagnose erzeugte 18 rohe Fallergebnisse. Safe und Strict erreichten ihre nativen P4-Entscheidungen, scheiterten aber an der Auditprüfung des Harness, weil ihren Fixtures die Auditdirektiven fehlten. Der Collector stoppte danach am Unterschied zwischen YAML-Name und Katalog-ID des P3-Redirects. Die Lieferportierung korrigiert die P3-Identität und aktiviert das Regelaudit ausdrücklich in den beiden Safe-/Strict-Fixtures. H1-v3 ist kein kanonischer H1-PASS; erforderlich sind ein frischer Hostlauf mit den Lieferquellen und dessen Collectorvalidierung.
+Die Lieferportierung korrigiert die P3-Identität und aktiviert das Regelaudit
+explizit in den beiden Safe-/Strict-Fixtures. Quellenvertrag und Hostabnahme
+bleiben getrennt; die Lieferquellen benötigen einen eigenen Hostlauf und dessen
+Collectorvalidierung.
 
-Der Off-Sentinel-Beleg verlangt nun das kanonische abgeschlossene Request-Window mit Quellrevision, Beginnanker und Logdigests. Ein erhaltener Metadatenbeleg weist nach der Rohlogbereinigung das Fehlen von Zielinterventionen nach, einschließlich nach dem Anfrageintervall geschriebener Ereignisse. Roheingang, Collectorprojektion und Finalisierung weisen Interventionen für die Ziel-URI oder auditierte Zieltransaktion sowie geänderte Fenster, Belege oder Revisionen ab. Ein echter kanonischer H1-v3-Sentinel-Beleg und dessen Projektion bestehen diesen verschärften Vertrag; die ältere direkte Sentinel-Diagnose ohne Request-Window bleibt historische Evidenz. Der abschließende Lauf mit 183 Tests enthält diese Mutations- und Collectorregressionen.
+Der Off-Sentinel-Beleg verlangt nun das kanonische abgeschlossene Request-Window mit Quellrevision, Beginnanker und Logdigests. Ein erhaltener Metadatenbeleg weist nach der Rohlogbereinigung das Fehlen von Zielinterventionen nach, einschließlich nach dem Anfrageintervall geschriebener Ereignisse. Roheingang, Collectorprojektion und Finalisierung weisen Interventionen für die Ziel-URI oder auditierte Zieltransaktion sowie geänderte Fenster, Belege oder Revisionen ab.
 
-Die Lieferbasis wurde anschließend nach dem integrierten PR #203 auf Framework-master 5dd49e2 aktualisiert. Dessen NGINX-Änderungen zur Runtime-Evidenz bleiben erhalten; übernommen wird nur das Apache-Taskdelta. Das aktive Inventar und das Spezialarchiv wurden aus dem vereinigten Quellstand neu erzeugt und geprüft. Die vollständige lokale Validierung auf dieser aktuellen Lieferbasis bestand alle 15 Schritte: 183 fokussierte Tests mit drei bestehenden, wegen fehlender vertrauenswürdiger Framework-Wurzel übersprungenen Prüfungen, 486 geprüfte Sprachpaare, Katalog, Change Records, Links, Shellsyntax und Diffprüfung. Die abschließende Apache-H1-/H2-Hostvalidierung auf dem sauberen Liefercommit steht noch aus.
+Die Lieferbasis wurde anschließend nach dem integrierten PR #203 auf Framework-master 5dd49e2 aktualisiert. Dessen NGINX-Änderungen zur Runtime-Evidenz bleiben erhalten; übernommen wird nur das Apache-Taskdelta. Das aktive Inventar und das Spezialarchiv wurden aus dem vereinigten Quellstand neu erzeugt und geprüft. Die abschließende Apache-H1-/H2-Hostvalidierung auf dem sauberen Liefercommit steht noch aus.
 
 Der lokale Lieferbranch enthält außerdem Framework-master `2eb250a3ec35d80df5380ff9aea09701864ff535`. Dessen Envoy-H2-Registererweiterung erhält die neun Apache-H2-Fälle neben je zehn Fällen für beide Envoy-Profile; der gemeinsame Reset-Validator-Refaktor bewahrt den Vertrag für empfangene Frames und positiven Resetcode. Für die kombinierte Quelle stehen frische CI-, Cloud- und Hostprüfungen auf dem aktuellen Head aus.
-
 
 Apache registriert außerdem `phase4_off`, `phase1_header`, `phase2_allow`,
 `limit_reject`, `limit_partial`, `limit_at` und `limit_under` (15 Fälle).

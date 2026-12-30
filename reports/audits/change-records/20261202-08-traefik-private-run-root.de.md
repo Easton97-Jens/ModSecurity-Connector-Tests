@@ -48,10 +48,7 @@ Checkout-Ablehnung und generische Moduskompatibilität.
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exitcode | Kurzes Ergebnis | Run-ID oder erlaubter Evidenzpfad |
-| --- | --- | --- | --- |
-| Gezielte Private-Root-/Canonical-Collection-Unittestmodule | 0 | 14 Tests im Hostkontext bestanden | Externer Tasklauf t07-resume-20261202 |
-| sh -n kanonischer Runner | 0 | Shellsyntax bestanden | Derselbe Tasklauf |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
 ## Sicherheitsauswirkung
 

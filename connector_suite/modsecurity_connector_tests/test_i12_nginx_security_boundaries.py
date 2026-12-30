@@ -313,16 +313,78 @@ class EvidenceBoundaryTests(unittest.TestCase):
                 "path": "/etc/passwd", "sha256": "0" * 64}}]})
 
     def test_report_publication_is_limited_to_its_exact_tracked_destination(self):
-        name = "ci/runtime/lifecycle/i12/nginx/evidence-20261015.json"
-        tracked = source_path(name)
-        self.assertEqual(REPORT.output_path(tracked, name), tracked)
-        # The logical ID resolves through the source map, never to a stale Parent copy.
-        self.assertNotEqual(tracked, ROOT / name)
-        for destination in (self.scratch / "report.json", source_path('docs/unrelated.md', root=ROOT),
-                            ROOT / "docs/../" / name, ROOT / name):
-            with self.subTest(destination=destination):
+        names = (
+            "ci/runtime/lifecycle/i12/nginx/evidence-20261015.json",
+            "docs/pr-410-i12-nginx-evidence-20261015.md",
+            "docs/pr-410-i12-nginx-evidence-20261015.de.md",
+        )
+        self.assertEqual(REPORT.PUBLICATION_NAMES, frozenset(names))
+        with patch.dict(os.environ, {"CODEX_RUN_ROOT": str(self.scratch)}):
+            for name in names:
+                destination = self.scratch / name
+                destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                self.assertEqual(REPORT.output_path(destination, name), destination)
+                destination.write_text("synthetic publication fixture\n")
+                destination.chmod(0o600)
+                self.assertEqual(REPORT.output_path(destination, name), destination)
+                destination.unlink()
+
+            name = names[0]
+            destination = self.scratch / name
+            for rejected in (self.scratch / "report.json", ROOT / "docs/unrelated.md",
+                             ROOT / "docs/../" / name, ROOT / name,
+                             HARNESS / "evidence-20261015.json",
+                             self.scratch.parent / "other-run" / name,
+                             self.scratch / "docs/../" / name):
+                with self.subTest(destination=rejected), self.assertRaises(ValueError):
+                    REPORT.output_path(rejected, name)
+            for unknown in ("docs/unrelated.md", "../evidence-20261015.json", str(destination)):
+                with self.subTest(artifact=unknown), self.assertRaises(ValueError):
+                    REPORT.output_path(self.scratch / "unrelated.json", unknown)
+
+            destination.symlink_to(self.image)
+            with self.assertRaises(ValueError):
+                REPORT.output_path(destination, name)
+            destination.unlink()
+            destination.mkdir(mode=0o700)
+            with self.assertRaises(ValueError):
+                REPORT.output_path(destination, name)
+            destination.rmdir()
+            os.mkfifo(destination, mode=0o600)
+            with self.assertRaises(ValueError):
+                REPORT.output_path(destination, name)
+            destination.unlink()
+            destination.write_text("synthetic publication fixture\n")
+            destination.chmod(0o666)
+            try:
                 with self.assertRaises(ValueError):
                     REPORT.output_path(destination, name)
+            finally:
+                destination.chmod(0o600)
+                destination.unlink()
+
+            parent = destination.parent
+            parent.chmod(0o777)
+            try:
+                with self.assertRaises(ValueError):
+                    REPORT.output_path(destination, name)
+            finally:
+                parent.chmod(0o700)
+            parent.rmdir()
+            parent.symlink_to(self.scratch, target_is_directory=True)
+            try:
+                with self.assertRaises(ValueError):
+                    REPORT.output_path(destination, name)
+            finally:
+                parent.unlink()
+                parent.mkdir(mode=0o700)
+
+        for source in (ROOT, ROOT / "connectors", REPORT.FRAMEWORK_ROOT, HARNESS):
+            with self.subTest(source_root=source), patch.dict(os.environ, {"CODEX_RUN_ROOT": str(source)}):
+                with self.assertRaises(ValueError):
+                    REPORT.evidence_root()
+                with self.assertRaises(ValueError):
+                    REPORT.output_path(source / names[0], names[0])
 
     def test_approved_packet_destination_must_be_fresh_and_protected(self):
         destination = self.scratch / "new" / "approved"

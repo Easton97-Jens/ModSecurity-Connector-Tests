@@ -36,7 +36,9 @@ Der kanonische Regressionstest verwendet die vorhandene `local_precommit_fixture
 
 ## Befehle und Ergebnisse
 
-`python -m unittest discover -s tests/no_crs -p 'test_nginx_native_*.py'` führte die gezielte Framework-Suite aus. Alle 123 Tests bestanden.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
+
+- `python -m unittest discover -s tests/no_crs -p 'test_nginx_native_*.py'`
 
 ## Sicherheitsauswirkung
 

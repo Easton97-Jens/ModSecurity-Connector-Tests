@@ -12,7 +12,7 @@
 
 ## Motivation und Problemstellung
 
-Der vollständige originale Apache-H2-Lauf auf dem Quellstand von Parent-PR #543 und dem integrierten Framework-Master bestand 14 von 15 Fällen. `phase2_allow` scheiterte korrekt am unveränderten Upstream-POST-Orakel: Der Client sendete POST und der Upstream erfasste den richtigen Body-Hash, doch die Belegzeile meldete GET mit null Bytes. Der Basis-HTTP-Handler hatte die gemessene POST-Entität bereits übernommen und den temporären Zustand gelöscht; danach überschrieb der Apache-Antwortschreiber Methode und Bytezahl mit einem GET-Fallback.
+Der Beleg für `phase2_allow` muss die Methode, Bytezahl und den Body-Hash des ursprünglichen POST erhalten. Der Basis-HTTP-Handler übernimmt die Entität und löscht den temporären Zustand, bevor der Apache-Antwortschreiber schreibt. Ein späterer GET-Fallback im Antwortschreiber darf diese Belegzeile nicht überschreiben. Das bestehende POST-Orakel bleibt unverändert.
 
 ## Betroffene Komponenten und Sicherheitsgrenzen
 
@@ -36,11 +36,9 @@ Das bestehende Apache-H2-Testmodul enthält nun eine Regression, die gemessene P
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit-Code | Ergebnis |
-| --- | --- | --- |
-| `python -m unittest modsecurity_connector_tests.test_apache_h2_acceptance -v` mit exaktem Quellkontext und freigegebenem externem Speicher | 0 | Alle 19 Tests bestanden |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-Den ersten beiden lokalen Aufrufen fehlte ein vollständiger Testkontext: zunächst die exakten Quellrevisionen und danach der freigegebene Speicherort für einen vorhandenen Integritätstest. Der vollständige Aufruf oben bestand ohne Änderung dieses Tests.
+- `python -m unittest modsecurity_connector_tests.test_apache_h2_acceptance -v`
 
 ## Sicherheitsauswirkung
 
@@ -48,7 +46,7 @@ Die Korrektur bewahrt tatsächlich gemessene Upstream-Anfragedaten, statt sie du
 
 ## Dokumentation und Runtime-Evidenz
 
-Der fehlgeschlagene 15-Fall-Hostlauf und sein originaler `phase2_allow`-Beleg zeigen den Defekt. Ein neuer vollständiger Hostlauf auf committeten exakten Heads muss den Fix nachweisen. Dieses Record hat ein englisches Gegenstück.
+Dieses Sprachpaar beschreibt den Framework-Quell- und Fixture-Vertrag. Ursprüngliche Hostbelege sowie neue exakte Commit-Paar-Nachweise werden extern geführt. Ein Unit- oder Quellnachweis ersetzt keine vollständige Hostabnahme.
 
 ## Nicht ausgeführte Prüfungen
 

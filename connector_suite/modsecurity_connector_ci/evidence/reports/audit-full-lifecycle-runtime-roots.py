@@ -20,7 +20,7 @@ from typing import Any
 
 
 from modsecurity_connector_ci.lib.generated_report_utils import portable_path_reference
-from modsecurity_connector_ci.lib.report_path_safety import add_safe_roots, safe_existing_file, safe_path, write_text_file
+from modsecurity_connector_ci.lib.report_path_safety import add_safe_roots, safe_existing_file,  write_text_file
 
 
 CONNECTORS = ("apache", "nginx", "haproxy", "envoy", "traefik", "lighttpd")
@@ -80,18 +80,12 @@ def read_object(path: Path) -> dict[str, Any]:
 
 
 def configured_paths(args: argparse.Namespace) -> tuple[Path | None, Path, Path, Path]:
-    """Confine CLI-provided evidence paths to the caller's workspace."""
-
-    workspace_root = Path.cwd().resolve(strict=False)
-    add_safe_roots(workspace_root)
+    """Retain input authority while writing only to the named runroot."""
+    add_safe_roots(Path.cwd(), runtime_output_root())
     input_json = safe_existing_file(args.input_json) if args.input_json else None
-    output_paths = tuple(
-        safe_path(path, must_exist=False)
-        for path in (args.output_json, args.output_md, args.output_md_de)
-    )
-    if any(path is None for path in output_paths):
-        raise SystemExit("output paths must remain inside the current workspace")
-    return input_json, output_paths[0], output_paths[1], output_paths[2]
+    outputs = tuple(runtime_output_path(path) for path in
+                    (args.output_json, args.output_md, args.output_md_de))
+    return input_json, outputs[0], outputs[1], outputs[2]
 
 
 def newest(paths: list[Path]) -> Path | None:
@@ -299,6 +293,7 @@ def markdown(payload: dict[str, Any], language: str) -> str:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-root", default=None, help="existing private external runtime report root; otherwise EVIDENCE_ROOT")
     parser.add_argument("--verified-run-root", type=Path)
     parser.add_argument("--run-id")
     parser.add_argument("--evidence-root", type=Path)
@@ -309,6 +304,10 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint, runtime_output_root, runtime_output_path
+
+
+@runtime_report_entrypoint
 def main() -> int:
     args = parse_args()
     input_json, output_json, output_md, output_md_de = configured_paths(args)

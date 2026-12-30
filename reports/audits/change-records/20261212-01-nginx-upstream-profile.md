@@ -73,9 +73,7 @@ The Makefile adds `test-upstream-nginx` to the Framework's `lint` sequence.
 
 Independent review identified an outcome-accounting error after a completed
 response. A matching HTTP assertion must not hide a nonzero NGINX process exit
-or a shutdown that requires forced termination. The focused correction
-preserves these outcomes as a failed case. Dedicated harmless process-mock
-regressions for both paths passed in the final verification.
+or a shutdown that requires forced termination.
 
 The composite action contains no checkout, build or dependency-install steps.
 It passes inputs through environment values and a shell argument array to the
@@ -101,44 +99,13 @@ reports after failures.
 
 ## Commands and results
 
-Unless explicitly marked hosted or supplemental, the following checks used the
-isolated Framework environment with Python 3.12.16. The coordinator's final focused
-test run passed 60 of 60 harmless or simulated tests: 19 CLI, 17 inventory
-and 24 runtime-adapter tests. These self-tests and documentation checks do not
-claim the maintained Python 3.15.2 CI matrix or execution of the actual
-NGINX/ModSecurity case corpus.
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-| Command or check | Exit code | Result |
-| --- | --- | --- |
-| `make test-upstream-nginx` in the isolated Framework environment | 0 | Final coordinator result after the process-exit correction: 60/60 tests passed in 0.508 seconds; 19 CLI, 17 inventory and 24 runtime-adapter tests. Harmless fixtures and simulated host behavior only. |
-| Focused upstream-profile suite in the Primary runtime | 0 | Final supplemental coordinator result: the same 60/60 synthetic/mocked tests passed in 1.067 seconds with Python 3.12.16 and PyYAML 6.0.3. |
-| Inventory source-binding check with `--check` | 0 | `INVENTORY_BINDINGS_VERIFIED`; existing bindings remain valid. |
-| Hosted lint [run 49021513526](https://github.com/Easton97-Jens/ModSecurity-test-Framework/actions/runs/49021513526) at the published implementation head | Failed | Inventory bindings passed. The step `Verify Connector inventory bindings and archive` stopped before actual lint because the specialist archive differed from its inventory/source generator inputs. |
-| `connector_suite/modsecurity_connector_ci/tools/update-test-archive.py`, followed by `--check` | 0, 0 | The canonical generator refreshed the specialist archive. The check confirmed that it matches the current inventory and retained source definitions. No host or corpus tests were executed by this regeneration. |
-| `make test-makefile-contract` | 0 | 3/3 Makefile contract tests passed. |
-| `ci/tools/generate-framework-contract-catalog.py --check` | Blocked, then 0 | The isolated environment lacked PyYAML and stopped before the check. The supplemental check in the Primary runtime with Python 3.12.16 and PyYAML 6.0.3 passed. |
-| `ci/checks/documentation/check-doc-links.py` | 0 | Documentation links valid, including the new tracked guide pair. |
-| `ci/checks/documentation/check-variable-documentation.py` | 0 | Central variable references and bilingual documents valid after adding the two required reference entries. |
-| `ci/checks/documentation/check-change-records.py` | 0 | Paired Change Record structure valid. |
-| `ci/checks/documentation/check-repository-path-references.py` | 0 | No obsolete or forbidden repository paths. |
-| `bash -n` on the composite action's run script | 0 | Bash syntax valid. |
-| Composite action with a hermetic recording interpreter | 0 | Built-in and dynamic argument vectors preserve paths with spaces; child exit codes 3 and 0 propagate. No NGINX process is started. |
-| `git diff --cached --check` | 0 | Staged documentation/action changes have no whitespace errors. |
-| `ci/checks/security/check-github-actions-workflows.py --check all` with explicit source import path | 1, then 0 | Initially blocked in the isolated environment without PyYAML. A supplemental check using the Primary runtime's Python 3.12.16 and PyYAML 6.0.3 passed all 24 workflow files. No environment was changed. |
-| Composite-action YAML metadata/default-input check | 0 | Supplemental Primary-runtime parser check; the new action has the intended inputs and `all`/`builtin` defaults. |
-
-The inventory accounts for 356 canonical identities and all 202 YAML sources.
-It classifies 148 entries as ready: 140 HTTP cases and eight configuration
-checks. There are also 167 required entries without an executable upstream
-implementation. These are selection counts, not executed or passed runtime
-case counts. Consequently, an unfiltered `all` run remains incomplete.
-
-The archive correction adds `tests/upstream_nginx/test_cli.py` (19 definitions),
-`tests/upstream_nginx/test_inventory.py` (17) and
-`tests/upstream_nginx/test_runtime.py` (24). Its source count changes from 737 to
-740, and `on_demand_definition_count` changes from 9662 to 9722. These are
-cataloged definitions; the separate focused test results above provide the
-execution evidence. The correction changes no test expectations or gates.
+- `make test-upstream-nginx`
+- `make test-makefile-contract`
+- `tests/upstream_nginx/test_cli.py`
+- `tests/upstream_nginx/test_inventory.py`
+- `tests/upstream_nginx/test_runtime.py`
 
 ## Security impact
 
@@ -164,8 +131,7 @@ downstream upstream-repository integration have not been run at this
 checkpoint. The downstream workflow is a consumer example; it is not
 installed into the upstream repository by this Framework-only change.
 
-The repository-wide workflow check passed as a supplemental tool check using
-the available Primary runtime. The maintained Python 3.15.2 environment and
+The maintained Python 3.15.2 environment and
 its complete canonical CI dependency contract were not available for these
 documentation/action checks.
 
@@ -179,11 +145,8 @@ The caller remains responsible for building the supplied binary from the
 selected connector revision and choosing a delivered Framework commit.
 
 ## Final diff and review status
-
 The Framework-only implementation was published in PR #281 from
-`codex/nginx-upstream-profile` at the head recorded above. The
-action/documentation diff and whitespace were reviewed, and the 60 focused
-implementation tests passed. The first hosted lint run exposed the stale
+`codex/nginx-upstream-profile` at the head recorded above. The first hosted lint run exposed the stale
 generated specialist archive before actual lint began. The canonical archive
 refresh and this paired record update are prepared as a follow-up correction.
 Complete hosted validation of that correction and real NGINX validation

@@ -56,19 +56,10 @@ parallele Anfragen und abgebrochene Übertragungen nicht abdecken. Eine Erweiter
 
 ## Befehle und Ergebnisse
 
-| Befehl | Exit | Ergebnis |
-| --- | --- | --- |
-| `test_connector_parity` (16 Tests) | 0 | Bestanden; ein Modell-Host erfüllt den Vertrag, und ein Host ohne Zurückhalten scheitert genau an den drei zugehörigen Fällen |
-| `make check-documentation` | 0 | Bestanden |
-| Die Make-Targets, die `make lint` aufruft, einzeln | siehe unten | Bestanden außer `test-runtime-component-download` |
-| `test-runtime-component-download` | 2 | Fünf von 20 Tests scheitern; dieselben fünf scheitern in dieser Umgebung auf der Basis-Revision |
-| NGINX 1.31.11, Connector vor dem Zurückhalten (`d7bfe023`), HTTP/1.1 und HTTP/2 | 1 | Findet die bekannten Abweichungen in allen drei Modi |
-| NGINX 1.31.11, Connector mit Zurückhalten, `safe` und `strict`, HTTP/1.1 und HTTP/2 | 0 | In jedem Lauf bestehen 19 von 19 Fällen |
-| Apache 2.4.58, Connector mit Zurückhalten, `safe` und `strict`, HTTP/1.1 und HTTP/2 | 0 | In jedem Lauf bestehen 19 von 19 Fällen |
-| Beide Hosts mit Zurückhalten in `off` | 1 | NGINX weicht in sechs Fällen ab, Apache in vier |
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-Der Connector mit Zurückhalten wurde aus Pull Request 606 gebaut. Dessen Inhalt ist mit der
-gemergten Revision `5136ac33` identisch.
+- `make check-documentation`
+- `make lint`
 
 ## Sicherheitsauswirkung
 

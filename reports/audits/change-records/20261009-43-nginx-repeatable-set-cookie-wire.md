@@ -88,12 +88,11 @@ than in versioned repository documentation.
 `rtk make test-no-crs-contract` with the Framework interpreter and all
 Framework/build/tmp/output roots explicitly bound to this worktree and
 `<external-task-root>/r11-mime-fix` exited 0: 407 tests
-passed in 161.838 seconds. `rtk make check-documentation` with the same roots
+passed. `rtk make check-documentation` with the same roots
 exited 0.
 
 After assembling all three independent R11 Framework follow-ups, the same
-`test-no-crs-contract` target exited 0 with 410 tests passing in 165.181
-seconds and no failure, error or skip marker. The log SHA-256 is
+`test-no-crs-contract` target exited 0 with 410 tests passing and no failure, error or skip marker. The log SHA-256 is
 `076340b756dc78ea0c2b4a88c6174a1227ef2f1b0f409555f0b1a14980787739`.
 
 The complete Framework lint, with `PYTHON`, `FRAMEWORK_ROOT`,

@@ -1330,8 +1330,13 @@ def build_ledger(requirements, selection, reconciliation, packets):
             }, "rows": rows}
 
 
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint
+
+
+@runtime_report_entrypoint
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-root", default=None, help="existing private external runtime report root; otherwise EVIDENCE_ROOT")
     for name in ("requirements", "original-selection", "reconciliation", "reviewed-packets", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     args = parser.parse_args()

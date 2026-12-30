@@ -8,6 +8,7 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tests.security_regression.common_version_fixture_support import (
     write_common_fixture,
@@ -124,10 +125,26 @@ class AprUtilProvenanceTests(unittest.TestCase):
                 )
 
             environment = os.environ.copy()
+            # Runtime locations and reviewed tuples belong to this disposable
+            # fixture; explicit per-test overrides are applied after its defaults.
+            for name in (
+                "APR_UTIL_VERSION", "APR_UTIL_SOURCE_URL", "APR_UTIL_SHA256",
+                "APR_UTIL_SHA256_URL", "CI_ROOT", "TEST_ROOT", "FRAMEWORK_ROOT",
+                "CONNECTOR_ROOT", "REPO_ROOT", "SOURCE_ROOT", "LOG_DIR",
+                "APACHE_BUILD_OWNER_ROOT", "APACHE_CONNECTOR_BUILD_DIR",
+                "APACHE_MATERIALIZED_SOURCE_DIR", "DOWNLOAD_DIR", "HTTPD_BUILD_DIR",
+                "HTTPD_SOURCE_DIR", "HTTPD_PREFIX", "MODSECURITY_SHARED_PREFIX",
+                "MODSECURITY_BUILD_ID",
+            ):
+                environment.pop(name, None)
             environment.update(
                 {
                     "PATH": f"{fake_bin}{os.pathsep}{environment['PATH']}",
                     "MARKER": str(marker),
+                    "TEST_ROOT": str(self.fixture_root),
+                    "FRAMEWORK_ROOT": str(self.fixture_root),
+                    "CI_ROOT": str(self.fixture_root / "ci"),
+                    "CONNECTOR_ROOT": str(ROOT),
                     "VERIFIED_RUN_ROOT": str(root / "verified"),
                     "BUILD_ROOT": str(root / "build"),
                     "APACHE_BUILD_ROOT": str(root / "build" / "apache-build"),
@@ -185,28 +202,30 @@ class AprUtilProvenanceTests(unittest.TestCase):
 
     def test_exported_reviewed_tuple_reaches_child_preparer_provenance_guard(self):
         fixture_prepare = self.write_preparer_fixture()
-        completed, network_command_invoked = self.run_preparer_with_fake_network(
-            [
-                "sh",
-                "-eu",
-                "-c",
-                "\n".join(
-                    (
-                        '. "$COMMON_SH"',
-                        "ci_require_apr_util_pinned_provenance",
-                        "export APR_UTIL_VERSION APR_UTIL_SOURCE_URL APR_UTIL_SHA256 APR_UTIL_SHA256_URL",
-                        'sh "$PREPARE_APACHE"',
-                    )
-                ),
-            ],
-            {
-                "COMMON_SH": str(self.common),
-                "PREPARE_APACHE": str(fixture_prepare),
-                "TEST_ROOT": str(self.fixture_root),
-                "FRAMEWORK_ROOT": str(self.fixture_root),
-                "CONNECTOR_ROOT": str(ROOT),
-            },
-        )
+        inherited_sdk = str(Path(self.temporary.name) / "unrelated-sdk")
+        with mock.patch.dict(os.environ, {"MODSECURITY_SHARED_PREFIX": inherited_sdk}):
+            completed, network_command_invoked = self.run_preparer_with_fake_network(
+                [
+                    "sh",
+                    "-eu",
+                    "-c",
+                    "\n".join(
+                        (
+                            '. "$COMMON_SH"',
+                            "ci_require_apr_util_pinned_provenance",
+                            "export APR_UTIL_VERSION APR_UTIL_SOURCE_URL APR_UTIL_SHA256 APR_UTIL_SHA256_URL",
+                            'sh "$PREPARE_APACHE"',
+                        )
+                    ),
+                ],
+                {
+                    "COMMON_SH": str(self.common),
+                    "PREPARE_APACHE": str(fixture_prepare),
+                    "TEST_ROOT": str(self.fixture_root),
+                    "FRAMEWORK_ROOT": str(self.fixture_root),
+                    "CONNECTOR_ROOT": str(ROOT),
+                },
+            )
 
         self.assertEqual(completed.returncode, 77, completed.stdout)
         self.assertIn("missing MODSECURITY_V3_SOURCE_DIR", completed.stdout)
@@ -371,6 +390,7 @@ class AprUtilProvenanceTests(unittest.TestCase):
         completed, network_command_invoked = self.run_preparer_with_fake_network(
             ["sh", str(PREPARE_APACHE)],
             {
+                "TEST_ROOT": str(ROOT),
                 "FRAMEWORK_ROOT": str(ROOT),
                 "CI_ROOT": str(self.fixture_root / "ci"),
                 "CONNECTOR_ROOT": str(ROOT),

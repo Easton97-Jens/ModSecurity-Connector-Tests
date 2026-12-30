@@ -59,69 +59,34 @@ beobachtete echte Empty-Reply-Form ab.
 
 ## Befehle und Ergebnisse
 
-Die Befehle liefen im Framework-Worktree mit dem Framework-eigenen Interpreter.
-Die folgenden Befehle ersetzen für Portabilität nur dessen lokalen
-Executable-Pfad durch `"${FRAMEWORK_PYTHON}"`; Argumente, Wrapper und Ergebnisse
-bleiben unverändert. Die exakten lokalen Invocations bleiben in der
-Task-Evidence erhalten. Der fokussierte RED/GREEN-Befehl war:
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
+
+Vorhandene Befehlsbeispiele ohne aufgezeichnete Resultate:
 
 ```text
-rtk proxy env PYTHONDONTWRITEBYTECODE=1 "${FRAMEWORK_PYTHON}" -m unittest discover -s tests/runners -p test_nginx_phase4_operations.py -v
+env PYTHONDONTWRITEBYTECODE=1 "${FRAMEWORK_PYTHON}" -m unittest discover -s tests/runners -p test_nginx_phase4_operations.py -v
 ```
-
-RED endete mit Exit 1: 10 Tests liefen mit 2 fehlschlagenden Subtests.
-GREEN endete mit Exit 0: Alle 10 Tests bestanden. Der benachbarte
-Phase-4-Befehl endete mit Exit 0 und 19 bestandenen Tests:
 
 ```text
-rtk proxy env PYTHONDONTWRITEBYTECODE=1 "${FRAMEWORK_PYTHON}" -m unittest discover -s tests/runners -p 'test_nginx_phase4*.py' -v
+env PYTHONDONTWRITEBYTECODE=1 "${FRAMEWORK_PYTHON}" -m unittest discover -s tests/runners -p 'test_nginx_phase4*.py' -v
 ```
-
-Die Prüfung des Implementierungs-Diffs endete mit Exit 0:
 
 ```text
-rtk git diff --check -- tests/runners/nginx_phase4_operations.py tests/runners/test_nginx_phase4_operations.py
+git diff --check -- tests/runners/nginx_phase4_operations.py tests/runners/test_nginx_phase4_operations.py
 ```
-
-Die Dokumentationsprüfungen bestanden mit Exit 0:
 
 ```text
-rtk make check-doc-links check-bilingual-docs check-change-records PYTHON="${FRAMEWORK_PYTHON}"
-rtk make check-documentation PYTHON="${FRAMEWORK_PYTHON}" FRAMEWORK_ROOT="${FRAMEWORK_ROOT}" CONNECTOR_ROOT="${FRAMEWORK_ROOT}" OUTPUT_ROOT="${FRAMEWORK_ROOT}" BUILD_ROOT="${VALIDATION_ROOT}/build" TMP_ROOT="${VALIDATION_ROOT}/tmp" LOG_ROOT="${VALIDATION_ROOT}/logs" MRTS_BUILD_ROOT="${VALIDATION_ROOT}/mrts" SOURCE_ROOT="${VALIDATION_ROOT}/source" EVIDENCE_ROOT="${VALIDATION_ROOT}/evidence" CI_ROOT="${FRAMEWORK_ROOT}/ci"
+make check-doc-links check-bilingual-docs check-change-records PYTHON="${FRAMEWORK_PYTHON}"
+make check-documentation PYTHON="${FRAMEWORK_PYTHON}" FRAMEWORK_ROOT="${FRAMEWORK_ROOT}" CONNECTOR_ROOT="${FRAMEWORK_ROOT}" OUTPUT_ROOT="${FRAMEWORK_ROOT}" BUILD_ROOT="${VALIDATION_ROOT}/build" TMP_ROOT="${VALIDATION_ROOT}/tmp" LOG_ROOT="${VALIDATION_ROOT}/logs" MRTS_BUILD_ROOT="${VALIDATION_ROOT}/mrts" SOURCE_ROOT="${VALIDATION_ROOT}/source" EVIDENCE_ROOT="${VALIDATION_ROOT}/evidence" CI_ROOT="${FRAMEWORK_ROOT}/ci"
 ```
-
-`FRAMEWORK_ROOT` bezeichnet den aktiven Framework-Worktree; `VALIDATION_ROOT`
-bezeichnet dessen externen Task-Validierungsroot. Ein früherer
-Dokumentationsversuch endete mit Exit 2, weil absolute Developer-Pfade in den
-Records standen. Nur diese lokalen Pfade durch die erklärte portable
-Notation zu ersetzen behob den Dokumentationsfehler ohne Checker-Änderung.
-
-Der vollständige Framework-Lint auf dem zusammengesetzten aktuellen
-R11-Follow-up-Worktree endete mit Exit 0:
 
 ```text
-rtk make lint PYTHON="${FRAMEWORK_PYTHON}" FRAMEWORK_ROOT="${FRAMEWORK_ROOT}" CONNECTOR_ROOT="${FRAMEWORK_ROOT}" OUTPUT_ROOT="${FRAMEWORK_ROOT}" BUILD_ROOT="${VALIDATION_ROOT}/build" TMP_ROOT="${VALIDATION_ROOT}/tmp" LOG_ROOT="${VALIDATION_ROOT}/logs" MRTS_BUILD_ROOT="${VALIDATION_ROOT}/mrts" SOURCE_ROOT="${VALIDATION_ROOT}/source" EVIDENCE_ROOT="${VALIDATION_ROOT}/evidence" CI_ROOT="${FRAMEWORK_ROOT}/ci"
+make lint PYTHON="${FRAMEWORK_PYTHON}" FRAMEWORK_ROOT="${FRAMEWORK_ROOT}" CONNECTOR_ROOT="${FRAMEWORK_ROOT}" OUTPUT_ROOT="${FRAMEWORK_ROOT}" BUILD_ROOT="${VALIDATION_ROOT}/build" TMP_ROOT="${VALIDATION_ROOT}/tmp" LOG_ROOT="${VALIDATION_ROOT}/logs" MRTS_BUILD_ROOT="${VALIDATION_ROOT}/mrts" SOURCE_ROOT="${VALIDATION_ROOT}/source" EVIDENCE_ROOT="${VALIDATION_ROOT}/evidence" CI_ROOT="${FRAMEWORK_ROOT}/ci"
 ```
-
-Sein Log hat den SHA-256
-`08672fd886ab8aebb02af89b77114a08c344f3e54a9c4b935bf55ba4f755ff17`.
-Es gab keine FAIL-, ERROR- oder SKIP-Marker. Seine abschließende
-Dokumentationsprüfung validierte 300 zweisprachige Paare und 915 Dateien.
-Dies validiert den zusammengesetzten Framework-Worktree und ist keine
-Runtime-Evidence für diesen Fall.
-
-Die zusammengesetzte aktuelle Framework-Vertragssuite endete ebenfalls mit
-Exit 0:
 
 ```text
-rtk make test-no-crs-contract PYTHON="${FRAMEWORK_PYTHON}" FRAMEWORK_ROOT="${FRAMEWORK_ROOT}" CONNECTOR_ROOT="${FRAMEWORK_ROOT}" OUTPUT_ROOT="${FRAMEWORK_ROOT}" BUILD_ROOT="${VALIDATION_ROOT}/build" TMP_ROOT="${VALIDATION_ROOT}/tmp" LOG_ROOT="${VALIDATION_ROOT}/logs" MRTS_BUILD_ROOT="${VALIDATION_ROOT}/mrts" SOURCE_ROOT="${VALIDATION_ROOT}/source" EVIDENCE_ROOT="${VALIDATION_ROOT}/evidence" CI_ROOT="${FRAMEWORK_ROOT}/ci"
+make test-no-crs-contract PYTHON="${FRAMEWORK_PYTHON}" FRAMEWORK_ROOT="${FRAMEWORK_ROOT}" CONNECTOR_ROOT="${FRAMEWORK_ROOT}" OUTPUT_ROOT="${FRAMEWORK_ROOT}" BUILD_ROOT="${VALIDATION_ROOT}/build" TMP_ROOT="${VALIDATION_ROOT}/tmp" LOG_ROOT="${VALIDATION_ROOT}/logs" MRTS_BUILD_ROOT="${VALIDATION_ROOT}/mrts" SOURCE_ROOT="${VALIDATION_ROOT}/source" EVIDENCE_ROOT="${VALIDATION_ROOT}/evidence" CI_ROOT="${FRAMEWORK_ROOT}/ci"
 ```
-
-Sie führte 410 Tests in 165,181 Sekunden ohne FAIL-, ERROR- oder SKIP-Marker
-aus. Ihr Log hat den SHA-256
-`076340b756dc78ea0c2b4a88c6174a1227ef2f1b0f409555f0b1a14980787739`.
-Die separate Runner-Invocation mit 19 Tests oben deckt diesen Phase-4-Helper
-direkt ab; die Suite mit 410 Tests liefert das breitere Framework-Vertragsgate.
 
 ## Sicherheitsauswirkung
 
@@ -152,11 +117,8 @@ haben. Der Parent muss den Wire-Flush-Defekt beheben und eine echte Antwort
 erzeugen, bevor dieser Required-Fall seinen aktuellen Vertrag erfüllt.
 
 ## Finaler Diff- und Review-Status
-
 Fokussiertes RED/GREEN, benachbarte Tests und Implementierungs-Diff-Prüfungen
-sind abgeschlossen. Die zusammengesetzte Vertragssuite mit 410 Tests,
-vollständiger Framework-Lint und Dokumentationsprüfungen
-bestanden; das finale Framework-Integrationsreview ist abgeschlossen.
+sind abgeschlossen. das finale Framework-Integrationsreview ist abgeschlossen.
 Keine Secrets, Zugangsdaten, Request-/Response-Bodys oder sensiblen Raw-Logs
 wurden aufgezeichnet. Commit, Push und Parent-Integration bleiben ausstehende
 Delivery-Schritte; MRTS bleibt unverändert.

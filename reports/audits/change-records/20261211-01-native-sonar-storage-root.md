@@ -89,20 +89,7 @@ list records that a different root is rejected.
 
 ## Commands and results
 
-All runs used private `TMPDIR`, `RUNNER_TEMP` and `TEST_STORAGE_ROOT` in the
-run root `fw-f3-sonar-pin-20261211` outside the repository.
-
-| Command | Exit code | Concise result | Evidence |
-| --- | --- | --- | --- |
-| Probe `external_root()` of `c6f4ad2e` with only `RUNNER_TEMP` set | 1 | Rejected: "native CI root must be a canonical private external project child" (regression reproduced) | `logs/` of the run |
-| Same probe with `TEST_STORAGE_ROOT` as the parent of the root | 0 | Approved | Same run |
-| Update-submodules steps on Parent `2e036865` → Framework `c6f4ad2e`: `verify-framework-candidate-contract.py` (old), `sync-framework-component-versions.py --sync`, `--check`, `verify-framework-candidate-contract.py` (new), `--verify-primary` | 0 | All passed; `FRAMEWORK_PRIMARY_VERIFIED` | `logs/sim2*.log` |
-| Five native and Sonar contract tests (`ON_DEMAND_TESTS=1`) on the simulated post-update Parent | 0 | 5 tests OK | `logs/post-update-native.log` |
-| Parent `run-active-tests.py --check` and `--group inventory --group supply-chain --group common --group protocol` on the Parent change with gitlink `02db2e5f` | 0 | Inventory valid; 23 of 23 executions passed (Parent `2e036865`) | `logs/pa-final-*.log` |
-| `update-inventory-bindings.py --check`, `update-test-archive.py --check` | 0 | Current after `--apply` and regeneration | `logs/fw-*.log` |
-| Pinned Ruff 0.17.4 `check --select F821,F823 .`; `check-unused-imports.py` | 0 | No finding; 1,592 recorded, none new | `logs/ruff-f821.log`, `logs/unused-imports.log` |
-| Framework PR CI and SonarQube Cloud on `b86a6b32` | – | 16 checks: 13 passed, 3 advisory jobs skipped, none failed; Quality Gate OK, 0 issues, 0 hotspots | GitHub, SonarQube Cloud |
-| Parent PR #518 CI and SonarQube Cloud on `2e036865` | – | 58 checks: 53 passed (all 12 native security jobs, Sonar C++17/20/23), 5 skipped, none failed; Quality Gate OK, 0 issues, 0 hotspots | GitHub, SonarQube Cloud |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
 ## Security impact
 
@@ -119,15 +106,13 @@ native Sonar run happens on GitHub in the first Update submodules pull
 request after this change.
 
 ## Checks not run
-
 - GitHub CI, SonarQube Cloud and the real native Sonar jobs: they run only on
   GitHub.
 - `scripts/generate_compiler_guides.py` of the update simulation: it needs the
   candidate source layout that the local simulation does not provide. It does
   not read either changed file.
 - The scaffold-lint groups on a committed post-update Parent: the local Sonar
-  pre-commit hook refused the never-pushed simulation commit. The contract
-  tests ran on the uncommitted post-update state instead.
+  pre-commit hook refused the never-pushed simulation commit.
 
 ## Limitations and residual risk
 
@@ -149,7 +134,4 @@ request after this change.
   checkout".
 
 ## Final diff and review status
-
-Three files, plus this record pair. Local review: no secret (Sonar `analyze
-secrets` on the diff, exit 0), no I/O path changed, names unchanged except for
-the new mutation label.
+Three files, plus this record pair.

@@ -1,15 +1,17 @@
 > Generated file - do not edit manually.
 >
-> Generated at: `2026-12-14T11:00:26Z`
-> Verified run id: `148f300c359b`
-> Data source policy: `verified-inputs-only`
+> Generated at: `2026-12-28T13:57:25Z`
+> Source scope: `case-definitions`
+> Data source policy: `source-definitions-only`
 > Generator: `framework:ci/reporting/generate-case-matrix.py`
 > Make target: `generate-test-matrix`
-> Owner: `runtime`
+> Owner: `source`
 > Severity: `informational`
-> Connector SHA: `148f300c359b4de2200983257bbd879a965b1703`
-> Framework SHA: `148f300c359b4de2200983257bbd879a965b1703`
+> Connector SHA: `bf51a9313282fcaf8c14ac84224a9f5e476c7178`
+> Framework SHA: `6b0c4799a9e879434b6ecedcdfcd2a7a2b9688e9`
 > Input status: `complete`
+
+> Source definitions and declared metadata; no recorded runtime measurements.
 
 # Generated Former XFAIL Migration Summary
 
@@ -34,10 +36,10 @@ No current XFAIL cases remain.
 | duplicate_header_case_normalization_gap | `tests/cases/audit-log/duplicate_header_case_normalization_gap.yaml` | imported | 2026-06-07 | 1 | REQUEST_HEADERS_NAMES | audit/normalization/parser/transformation-chain compatibility candidate; runtime_verified=false and not counted as verified PASS. |
 | parser_json_partial_body_connector_gap | `tests/cases/audit-log/parser_json_partial_body_connector_gap.yaml` | imported | 2026-06-07 | 2 | REQUEST_BODY | audit/normalization/parser/transformation-chain compatibility candidate; runtime_verified=false and not counted as verified PASS. |
 | parser_xml_partial_body_future_target | `tests/cases/audit-log/parser_xml_partial_body_future_target.yaml` | imported | 2026-06-07 | 2 | XML | audit/normalization/parser/transformation-chain compatibility candidate; runtime_verified=false and not counted as verified PASS. |
-| pr70_phase4_response_body_audit_xfail | `tests/cases/audit-log/pr70-phases/pr70_phase4_response_body_audit_xfail.yaml` | imported | 2026-06-07 | 4 | RESPONSE_BODY | Promoted from expected-failure inventory to normal runtime evidence; live results now determine PASS/FAIL/BLOCKED/NOT_EXECUTABLE. |
+| pr70_phase4_response_body_audit_xfail | `tests/cases/audit-log/pr70-phases/pr70_phase4_response_body_audit_xfail.yaml` | imported | 2026-06-07 | 4 | RESPONSE_BODY | Moved from expected-failure inventory to normal test selection; external live results determine PASS/FAIL/BLOCKED/NOT_EXECUTABLE. |
 | tfn_chain_lowercase_trim_pass_through | `tests/cases/audit-log/tfn_chain_lowercase_trim_pass_through.yaml` | imported | 2026-06-07 | 2 | ARGS:q | audit/normalization/parser/transformation-chain compatibility candidate; runtime_verified=false and not counted as verified PASS. |
 | tfn_chain_urldecode_compress_whitespace_gap | `tests/cases/audit-log/tfn_chain_urldecode_compress_whitespace_gap.yaml` | imported | 2026-06-07 | 2 | ARGS:q | audit/normalization/parser/transformation-chain compatibility candidate; runtime_verified=false and not counted as verified PASS. |
-| v3_action_nolog_pass_no_audit | `tests/cases/audit-log/v3_action_nolog_pass_no_audit.yaml` | imported | 2026-06-07 | 1 | ARGS:foo | Local Apache and NGINX runs observed empty audit logs, but GitHub Actions reported a non-empty audit log; it is not counted as stable common PASS until both environments agree. |
+| v3_action_nolog_pass_no_audit | `tests/cases/audit-log/v3_action_nolog_pass_no_audit.yaml` | imported | 2026-06-07 | 1 | ARGS:foo | Audit-log absence requires consistent Apache, NGINX and CI behavior; current qualification belongs in external run artifacts. |
 | json_duplicate_keys_runtime_difference | `tests/cases/body/json/json_duplicate_keys_runtime_difference.yaml` | imported | 2026-06-07 | 2 | REQUEST_BODY | multipart/files/unicode/json/xml/xss-like/sqli-like compatibility candidate; runtime_verified=false and not counted as verified PASS. |
 | json_empty_body_future_compatibility | `tests/cases/body/json/json_empty_body_future_compatibility.yaml` | imported | 2026-06-07 | 2 | REQUEST_BODY | operator/transformation/phase/edge/parser compatibility candidate; runtime_verified=false and not counted as verified PASS. |
 | json_nested_object_future_compatibility | `tests/cases/body/json/json_nested_object_future_compatibility.yaml` | imported | 2026-06-07 | 2 | REQUEST_BODY | multipart/files/unicode/json/xml/xss-like/sqli-like compatibility candidate; runtime_verified=false and not counted as verified PASS. |
@@ -54,7 +56,7 @@ No current XFAIL cases remain.
 | xml_deep_nesting_future_target | `tests/cases/body/xml/xml_deep_nesting_future_target.yaml` | imported | 2026-06-07 | 2 | XML | multipart/files/unicode/json/xml/xss-like/sqli-like compatibility candidate; runtime_verified=false and not counted as verified PASS. |
 | xml_namespace_edge_connector_gap | `tests/cases/body/xml/xml_namespace_edge_connector_gap.yaml` | imported | 2026-06-07 | 1,2 | REQUEST_HEADERS:Content-Type, XML:/* | multipart/files/unicode/json/xml/xss-like/sqli-like compatibility candidate; runtime_verified=false and not counted as verified PASS. |
 | xml_request_body_malformed_connector_gap | `tests/cases/body/xml/xml_request_body_malformed_connector_gap.yaml` | imported | 2026-06-07 | 1,2 | REQBODY_ERROR, REQUEST_HEADERS:Content-Type | connector-gap coverage candidate; pending runtime verification and not counted as verified PASS. |
-| nginx_phase4_strict_connection_abort | `tests/cases/connector-specific/nginx/nginx_phase4_strict_connection_abort.yaml` | imported | 2026-06-07 | 4 | RESPONSE_BODY | Strict mode may abort the connection after headers are sent; current smoke schema asserts stable HTTP status and keeps this as NGINX-only former expected-failure evidence. |
+| nginx_phase4_strict_connection_abort | `tests/cases/connector-specific/nginx/nginx_phase4_strict_connection_abort.yaml` | imported | 2026-06-07 | 4 | RESPONSE_BODY | Strict mode may abort the connection after headers are sent; the smoke schema asserts stable HTTP status and keeps this as a NGINX-only former expected-failure case definition. |
 | v3_args_names_duplicate_query_connector_gap | `tests/cases/future-gap/v3_args_names_duplicate_query_connector_gap.yaml` | imported | 2026-06-07 | 2 | ARGS_NAMES | connector-gap coverage candidate; pending runtime verification and not counted as verified PASS. |
 | edge_missing_header_pass_through | `tests/cases/negative-pass-through/edge_missing_header_pass_through.yaml` | imported | 2026-06-07 | 1 | REQUEST_HEADERS:X-Missing | operator/transformation/phase/edge/parser compatibility candidate; runtime_verified=false and not counted as verified PASS. |
 | operator_beginswith_pass_no_match_phase2 | `tests/cases/negative-pass-through/operator_beginswith_pass_no_match_phase2.yaml` | imported | 2026-06-07 | 2 | ARGS:q | operator/transformation/phase/edge/parser compatibility candidate; runtime_verified=false and not counted as verified PASS. |
@@ -88,7 +90,7 @@ No current XFAIL cases remain.
 | phase4_response_body_html_text_normalization_probe | `tests/cases/response/body/phase4_response_body_html_text_normalization_probe.yaml` | imported | 2026-06-07 | 4 | RESPONSE_BODY | outbound response/audit compatibility candidate; runtime_verified=false; RESPONSE_BODY remains non-verified. |
 | phase4_response_body_pass_no_match_experimental | `tests/cases/response/body/phase4_response_body_pass_no_match_experimental.yaml` | imported | 2026-06-07 | 4 | RESPONSE_BODY | phase3/phase4 response/audit compatibility candidate; runtime_verified=false; RESPONSE_BODY non-verified. |
 | phase4_response_body_unicode_runtime_difference | `tests/cases/response/body/phase4_response_body_unicode_runtime_difference.yaml` | imported | 2026-06-07 | 4 | RESPONSE_BODY | outbound response/audit compatibility candidate; runtime_verified=false; RESPONSE_BODY remains non-verified. |
-| response_body_basic_block | `tests/cases/response/body/response_body_basic_block.yaml` | imported | 2026-06-07 | 4 | RESPONSE_BODY | Dedicated three-repeat Phase 9 probe stayed former expected-failure/mapped-only: Apache and NGINX both returned HTTP 200 instead of stable HTTP 403. PR #377 source is applied to adapter-owned NGINX files, but RESPONSE_BODY is not promoted without stable real HTTP behavior. |
+| response_body_basic_block | `tests/cases/response/body/response_body_basic_block.yaml` | imported | 2026-06-07 | 4 | RESPONSE_BODY | RESPONSE_BODY denial requires stable HTTP 403 on Apache and NGINX. The PR #377 adapter source alone does not establish support; qualification remains non-promoted until the required external run evidence exists. |
 | phase3_response_headers_content_type_charset_gap | `tests/cases/response/headers/phase3_response_headers_content_type_charset_gap.yaml` | imported | 2026-06-07 | 3 | RESPONSE_HEADERS:Content-Type | phase3/phase4 response/audit compatibility candidate; runtime_verified=false; RESPONSE_BODY non-verified. |
 | phase3_response_headers_duplicate_value_runtime_difference | `tests/cases/response/headers/phase3_response_headers_duplicate_value_runtime_difference.yaml` | imported | 2026-06-07 | 3 | RESPONSE_HEADERS:Set-Cookie | outbound response/audit compatibility candidate; runtime_verified=false; RESPONSE_BODY remains non-verified. |
 | phase3_response_headers_encoded_value_future_target | `tests/cases/response/headers/phase3_response_headers_encoded_value_future_target.yaml` | imported | 2026-06-07 | 3 | RESPONSE_HEADERS:Location | outbound response/audit compatibility candidate; runtime_verified=false; RESPONSE_BODY remains non-verified. |
@@ -127,12 +129,10 @@ No current XFAIL cases remain.
 
 | Value | Source | Source Hash | Verified Run ID | Status |
 |---|---|---|---|---|
-| Declared input | `connector_suite/config/testing/import-status.json` | `5eea82df1ded18c34bbc8cf6fc5992572edaa6723a33b6dd4a0b49ee00ab5a4f` | `148f300c359b` | present |
-| Declared input | `docs/testing/runtime-validation-snapshot.json` | `f5594b18041c8146c6ca3adc51414b56777df742eb35ae883f3e1956e7161cbe` | `148f300c359b` | present |
+| Declared input | `connector_suite/config/testing/import-status.json` | `a1e93de8010a9f2a0da3e312ed88dd1c5bc7d9acf6164ef09323f09363dab04b` | `not-applicable` | present |
 
 ## Data Availability / Missing Information
 
 | Input | Status | Notes |
 |---|---|---|
 | `connector_suite/config/testing/import-status.json` | present | input file available |
-| `docs/testing/runtime-validation-snapshot.json` | present | input file available |

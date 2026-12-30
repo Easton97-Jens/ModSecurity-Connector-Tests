@@ -458,6 +458,7 @@ def render_markdown(payload: dict[str, Any]) -> str:
 
 def build_argument_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--output-root", default=None, help="existing private external runtime report root; otherwise EVIDENCE_ROOT")
     parser.add_argument("--connector-root", default=".")
     parser.add_argument("--framework-root", default=None)
     parser.add_argument("--build-root", default=None)
@@ -475,7 +476,7 @@ def resolve_generation_context(
     framework_root = Path(args.framework_root).resolve() if args.framework_root else connector_root / "modules/ModSecurity-test-Framework"
     default_paths = verified_runtime_paths()
     build_root = Path(args.build_root or default_paths["BUILD_ROOT"]).resolve()
-    output_dir = Path(args.output_dir).resolve() if args.output_dir else connector_root / "reports/testing/generated/manifest"
+    output_dir = resolve_output_dir(connector_root, args.output_dir, "reports/testing/generated/manifest", runtime=True)
     matrix_root = build_root / "full-matrix"
     manifest_path = matrix_root / "full-runtime-matrix-runs.jsonl"
     verified_run_id = args.verified_run_id
@@ -585,6 +586,10 @@ def write_generated_report(output_dir: Path, payload: dict[str, Any], metadata: 
     return md_path
 
 
+from modsecurity_connector_ci.lib.report_path_safety import runtime_report_entrypoint,    resolve_output_dir
+
+
+@runtime_report_entrypoint
 def main() -> int:
     parser = build_argument_parser()
     args = parser.parse_args()

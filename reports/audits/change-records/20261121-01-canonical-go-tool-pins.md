@@ -2,7 +2,9 @@
 
 **Language:** English | [Deutsch](20261121-01-canonical-go-tool-pins.de.md)
 
-**Pre-publication validation snapshot.** This record captures the implemented canonical pins and the observed local checks. No hosted CI success, merge or Parent pin change is claimed.
+**Pre-publication source record.** This record describes the implemented source
+change. Run and build artifacts are maintained externally; hosted CI, merge,
+delivery identity and Parent pin changes require separate acceptance.
 
 ## Identity
 
@@ -46,20 +48,14 @@ Reusing `CI_SECURITY_TOOL_*` would require placeholder asset fields or weakening
 
 ## Commands and results
 
-| Command | Exit code | Concise result | Run ID or approved evidence path |
-| --- | --- | --- | --- |
-| `check-common-versions.py --validate-canonical` after adding only the `common.sh` groups | 1 | `incomplete go tool group …; missing: MODULE, MODULE_SUM, PACKAGE` (fields not yet recognized) | Local Framework validation |
-| `make check-canonical-common-pins` | 0 | `canonical common.sh pins: PASS` | `fwgo-20261121T093506Z` |
-| `make test-canonical-pin-sync` | 0 | Python and workflow pin views unchanged | `fwgo-20261121T093506Z` |
-| `python -m unittest tests.ci_security.test_common_canonical_pins` | 0 | 13 tests, including 8 new | `fwgo-20261121T093506Z` |
-| `python -m unittest tests.ci_security.test_canonical_maintenance` | 0 | passed | `fwgo-20261121T093506Z` |
-| `make test-ci-security-contract` | 0 | 421 tests passed in about 300 s | `fwgo-20261121T093506Z` |
-| `check-common-versions.py --check`, before and after the change | 2 / 2 | identical upstream review status lines; no new finding | `fwgo-20261121T093506Z` |
-| Hosted `scaffold-lint` on the first PR head, reproduced locally with `update-inventory-bindings.py --check` | 1 | `SOURCE_DIGEST_DRIFT …/ci/lib/common.sh`, `INVENTORY_BINDINGS_DRIFT`; archive check also stale | PR #182 run `44915812649` |
-| `update-inventory-bindings.py --apply`, `update-test-archive.py`, then both with `--check` | 0 | `INVENTORY_BINDINGS_VERIFIED`; archive matches inventory and sources | `fwgo-20261121T093506Z` |
-| Parent `make security-tools` with the same pins (Parent PR #456 helper) | 0 | `staticcheck 2026.2.2 (0.8.2)` and `govulncheck v1.10.0` built with Go 1.27.4; module sum and build information verified | Parent run `pyenv-20261119T191308Z` |
+Executed commands, logs, execution counts, timings and outcomes belong in external run artifacts. The technical contracts and acceptance criteria in this source document remain separate.
 
-Checks used the Framework-owned virtual environment on Python `3.15.2`.
+- `make check-canonical-common-pins`
+- `make test-canonical-pin-sync`
+- `python -m unittest tests.ci_security.test_common_canonical_pins`
+- `python -m unittest tests.ci_security.test_canonical_maintenance`
+- `make test-ci-security-contract`
+- `make security-tools`
 
 ## Security impact
 

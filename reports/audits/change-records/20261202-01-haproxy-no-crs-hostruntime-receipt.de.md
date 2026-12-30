@@ -42,29 +42,20 @@ Wesentliche Implementierungsgruppen sind `modsecurity_test_framework/{hostruntim
 
 ## Befehle und Ergebnisse
 
-Auf Framework `d342fcf3bc7688608277dc016cff48b8a6272b32` führte der Framework-eigene Interpreter die Elfmodulauswahl für H1/H2/B11/Current-Capture/Selbsttest aus: **126/126 PASS**, Exit 0. Exakte `rtk bypass ... -m unittest ... -v`-Argumente und Ergebnisse liegen im externen Lauf `chat05-framework-master-forward-20261203/b11-focused-tests.json` und dessen Log. Native Inventarbindung `--check`, Archiv `--check`, Vertragskatalog `--check`, `make check-documentation` und `git diff --check` endeten auf dieser Quelle mit Exit 0. Erhaltungsprüfungen bewahrten die master-Ausführungs-/Fall-/Selektorsemantik bei 80/100 und die ausschließlich eingehenden master-Quellen.
+Ausgeführte Befehle, Protokolle, Ausführungszahlen, Laufzeiten und Ergebnisse gehören zu den externen Laufartefakten. Die technischen Verträge und Akzeptanzkriterien dieses Quelldokuments bleiben davon getrennt.
 
-Der breitere Lauf mit 244 master-betroffenen Tests bewahrte 14 Failures, fünf Errors und zwei Skips. Elf Traefik-Fehler bestanden mit kurzem externem `RUNNER_TEMP`; fünf I12-Pfadfehler reproduzierten mit sauberer master-Quelle; drei NGINX-/Python-Fehler reproduzierten mit aktuellem Parent `7c498c19`. Diese Fehler werden nicht als Full-Suite-PASS gemeldet. Für diese Dokumentationskonsolidierung bestand `rtk bypass make check-documentation PYTHON="$PYTHON"` (376 EN/DE-Paare), `rtk bypass make test-change-record-contract PYTHON="$PYTHON"` bestand 4/4 Tests und `rtk bypass git diff --check` endete mit Exit 0. Dabei bezeichnet `$PYTHON` den ausgewählten Framework-eigenen Interpreter; exakte ausgeführte Befehle/Ergebnisse liegen im externen Lauf `chat05-framework-cr-consolidation-20261203`.
-
-### Merge- und Sonar-Nachtrag am 2026-12-03
-
-Framework-master `4113b27fe30121cd7adf7c14d560cddb5e5ed3b1` wird zusammengeführt; HAProxy-Receipt-Behandlung und eingehende Apache-/B11-Prüfungen bleiben erhalten. Der Inventarkonflikt wird durch Erhalt der zusätzlichen Receipt-Quellbindung des PRs und Neugenerierung der Quelldigests sowie des Spezialistenarchivs gelöst; die Auswahl bleibt bei 80 Ausführungen/100 Fällen. Für Sonar `python:S7500` wird die redundante Dictionary-Comprehension in `haproxy_spop_h1_admission.py` durch `dict` über dasselbe Iterable ersetzt.
-
-Mit Framework-Python 3.15.2 bestanden die sechs Inventarwartungstests und acht H1-Receipt-Aufnahmetests. Inventar-/Archivaktualität, Vertragskatalog und Framework-Dokumentationsprüfungen bestanden. Ein breiterer lokaler Lauf von `make lint` stoppte in drei unveränderten Git-Provenienztests: Die Ausführungsumgebung stellt das erforderliche root-eigene `/usr/bin/git` nicht bereit und konnte die `core.worktree`-Konfiguration einer Fixture nicht bereinigen. Dies ist kein vollständiges lokales Lint-PASS. RTK und lokales Sonar entfielen gemäß aktueller ausdrücklicher Nutzerfreigabe; gehostete CI und SonarQube Cloud benötigen weiterhin frische Ergebnisse für den veröffentlichten Commit. Dieser Nachtrag ergänzt keine native Runtime-Qualifizierung.
-
-### S7494-Nachtrag nach der veröffentlichten Analyse
-
-Der veröffentlichte Head `d74fc4477550a8fab6006f34bced51e5a85f90f6` schloss die gehostete CI mit 13 erfolgreichen und drei übersprungenen Checks ab. SonarQube Cloud behielt einen neuen Befund, `python:S7494`, am für S7500 eingeführten `dict`-Konstruktor. Dieser Konstruktor wird durch eine explizite Schleife ersetzt, die jede Pflicht einmal in derselben Reihenfolge auswertet und bei doppelten Schlüsseln weiterhin die letzte Messung übernimmt.
-
-Mit Framework-Python 3.15.2 bestanden alle acht vorhandenen H1-Receipt-Aufnahmetests. Die kanonischen Inventar- und Spezialistenarchivprüfungen mit `--check` bestanden ohne Neugenerierung. Die Strukturprüfung fand in der geänderten Projektion nur eine Vorbedingung und eine unverschachtelte Schleife, unter dem Grenzwert 15 für kognitive Komplexität; dies ist kein lokales Sonar-Ergebnis. Frische Ergebnisse der gehosteten CI und von SonarQube Cloud für den neuen Commit bleiben vor dem Merge Pflicht.
+- `make check-documentation`
+- `make lint`
 
 ## Sicherheitsauswirkung
 
 Einschlussgrenzen, No-Follow-Lesezugriffe, begrenzte geschlossene Metadaten, Quell-/Lauf-/Profilidentität und Writer-Gates bleiben erhalten. Records enthalten keine Konfigurationsinhalte, Request-/Responsebodies, Credentials oder rohen sensiblen Diagnosen. Cleanup-Ungewissheit darf nicht zu erfolgreicher Abwesenheit werden. Quellqualitätsrefactorings erhalten Validierungsprädikate; statische Prüfungen allein belegen weder Produktlückenbehebung noch native Unterstützung.
 
 ## Dokumentation und Runtime-Evidenz
-
-EN/DE-Observeranleitung und dieses Paar beschreiben denselben Umfang. Frühere quellgebundene Hostevidenz bleibt extern: No-CRS-Kern-Allow/-Deny und der benannte Observer-Roundtrip wurden an früheren Paaren gemessen; der Observer behielt kanonisch `NOT_EXECUTED`/null PASS. H2-Attempt 2 auf früherem Framework `27ca` beobachtete vier zusätzliche HTX-Fälle PASS; anschließend scheiterte der äußere Hostwrapper, weil seinem Kind-PATH `rtk` fehlte. SPOP-Zusatzfälle und aggregiertes Bundle wurden nicht erzeugt. Diese Originalfehler bleiben erhalten. Für die vorwärts gemergte Quelle `d342fcf3` oder dieses Dokumentationsupdate gibt es keine frische native Hostqualifizierung.
+EN/DE-Observeranleitung und dieses Paar beschreiben denselben Umfang. Historische
+No-CRS-, H1-/H2- und SPOP-Hostartefakte bleiben ausschließlich extern und an ihre
+ursprünglichen Quellen gebunden. Die vorwärts gemergte Quellenidentität `d342fcf3` ist ein eigener Input;
+diese Dokumentation stellt keine neue native Hostqualifikation her.
 
 ## Nicht ausgeführte Prüfungen
 

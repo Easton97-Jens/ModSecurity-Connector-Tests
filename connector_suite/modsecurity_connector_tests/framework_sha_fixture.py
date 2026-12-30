@@ -5,7 +5,12 @@ from modsecurity_test_framework.connector_context import connector_root
 import json
 from pathlib import Path
 import re
-from modsecurity_test_framework.sonar_diagnostics_contract import PARENT_REFERENCES as SONAR_PARENT_REFERENCES
+from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
+
+_SONAR_CONTRACT = trusted_workflow_contract(
+    "sonarqube.yml", "contracts/private-diagnostics.py",
+    "abe9d169e8e0f22ea0a646440cb7fec0d1cd76da4db5c9df3a8bbead8e411c92", job_id="sonarqube", step_id="support-payload")
+SONAR_PARENT_REFERENCES = _SONAR_CONTRACT.PARENT_REFERENCES
 
 SOURCE_ROOT = connector_root()
 LOCK_PATH = "ci/tooling/project-versions.lock.json"
