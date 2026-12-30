@@ -178,7 +178,7 @@ class ConnectorActionPinsTests(unittest.TestCase):
             ),
             AMENDED: (
                 "748352eec501d6c8220cb64b405ebbd5ba1e6e2aa10d265d59610894685372c3",
-                "44f207ba4d8d1b7e4e8a51a351c16613a566a21bb4a0c8ad00a0ebe24bb6654a",
+                "c11bba1d349c9bbcc70f1a87ea38e4c293f32b7241af77e74a84d1b1c298ac7a",
             ),
             NO_CRS_AMENDED: (
                 "8e3b30d2fadb3ff858dd2d75dc55f0af48109696f6786c2fbdbcf3e27812cd41",
@@ -274,6 +274,17 @@ class ConnectorActionPinsTests(unittest.TestCase):
         baseline = current.replace(
             block, "        path: ${{ env.VERIFIED_RUN_ROOT }}/failure-receipt.json\n"
         )
+        path.write_text(baseline)
+        self.assertTrue(PINS["validate_source"](root, AMENDED))
+        # Reconstruct the immutable migration source, predating both reviewed
+        # amendments. Neither losing diagnostics nor losing output allocation
+        # may be accepted as the current source.
+        for line in current.splitlines(keepends=True):
+            if ('report_root="$verified_root/build/runtime-component-reports"' in line
+                    or "create_external_output_root(sys.argv[1]" in line
+                    or '"RUNTIME_REPORT_OUTPUT_ROOT=$report_root"' in line):
+                self.assertEqual(baseline.count(line), 1)
+                baseline = baseline.replace(line, "", 1)
         self.assertEqual(
             hashlib.sha256(baseline.encode()).hexdigest(),
             PINS["load_lock"](root)["sources"][AMENDED],
@@ -295,6 +306,9 @@ class ConnectorActionPinsTests(unittest.TestCase):
                 "${{ env.VERIFIED_RUN_ROOT }}/apache-build-failure\n          /etc",
             ),
             ("steps.runtime.outcome != 'success'", "true"),
+            ("create_external_output_root(sys.argv[1]", "print(sys.argv[1]"),
+            ('"RUNTIME_REPORT_OUTPUT_ROOT=$report_root"',
+             '"RUNTIME_REPORT_OUTPUT_ROOT=$GITHUB_WORKSPACE"'),
             (
                 "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
                 "actions/upload-artifact@" + "0" * 40,

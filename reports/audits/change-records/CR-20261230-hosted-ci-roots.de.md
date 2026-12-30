@@ -32,6 +32,8 @@ Auf unterstützten POSIX-Hosts ausschließlich Metadaten benötigende Verzeichni
 
 ## Geänderte Dateien und Tests
 
+Den exakten aktuellen Quellprüfwert der ergänzten Connector-Action erneuern, ohne ihren unveränderlichen Migrationsanker oder Action-Pins zu ändern. Negative Kontrollen erhalten die Ablehnung entfernter Diagnostik, entfernter Verzeichnisanlage und eines Ausgabepfads im Quellbaum.
+
 Betroffen sind Ausgabe- und Runtime-Pfadhelfer, Snapshot-Reservierung und Regressionen, die Fünf-Connector-Action, workflowgebundene Scope-Daten und deren exakte Consumer. CI-Verträge erhalten alle vier CodeQL-Sprachen, die vollständige Go-Modulabdeckung und direkte Framework-Checkouts. Inventar- und Archivbindungen müssen vor der Lieferung über ihren Besitzer erneuert werden. Dieser Record wird als EN/DE-Paar gepflegt.
 
 ## Befehle und Ergebnisse
