@@ -68,7 +68,7 @@ runs:
         test "$parent_commit" = "$EXPECTED_PARENT_SHA"
         test "$base_commit" = "$EXPECTED_BASE_SHA"
         python3 -I ci/tools/read-framework-revisions.py \
-          --parent-sha "$EXPECTED_PARENT_SHA" --format github-output >> "$GITHUB_OUTPUT"
+          --parent-sha "$EXPECTED_PARENT_SHA" --no-mrts-runtime --format github-output >> "$GITHUB_OUTPUT"
 
     - name: Install hash-locked Framework CI dependency
       id: install-framework-ci

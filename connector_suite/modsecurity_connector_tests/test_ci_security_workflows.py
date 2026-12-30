@@ -71,8 +71,8 @@ LOCKED_ACTION_USE = re.compile(
     r"(?P<sha>[a-f0-9]{40})(?:\s+#\s*v[^\n]+)?"
 )
 SUBMODULE_PUBLISHER_NORMALIZED_SHA256 = "57af01511903bddd3adc117ed43f0202e74a317d7254eaf023600666475ae44c"
-SONAR_PARENT_WORKFLOW_NORMALIZED_SHA256 = "404dc2a1d4c9e2a709536bc79379b295141d993c8afae5f58625f48ca831c615"
-SONAR_NATIVE_WORKFLOW_NORMALIZED_SHA256 = "9c1983ae65c5f6728ec56d3112793adc2dbcd16299eee4aee2644262f63759cc"
+SONAR_PARENT_WORKFLOW_NORMALIZED_SHA256 = "4793abbc88ee84086e10fcdb2946e8dc1a997947872f126f9c1ec69781d9f24d"
+SONAR_NATIVE_WORKFLOW_NORMALIZED_SHA256 = "5cbfb993c536173c67f4c18b0f25e44e152c9fcbebc97f5ac9a3d36deb8ea718"
 SUBMODULE_PUBLISHER_APP_TOKEN_ACTION = "actions/create-github-app-token"
 SUBMODULE_PUBLISHER_APP_TOKEN_INPUTS = {
     "client-id": "${{ vars.WORKFLOW_UPDATER_APP_CLIENT_ID }}",
@@ -2471,7 +2471,7 @@ jobs:
         verification = job.split("      - name: Verify pinned Parent, Framework, and MRTS revisions\n", 1)[1].split("      - name:", 1)[0]
         self.assertIn("id: verify-revisions", verification)
         self.assertIn("python3 -I ci/tools/read-framework-revisions.py", verification)
-        self.assertIn('--parent-sha "$EXPECTED_PARENT_SHA" --format github-output >> "$GITHUB_OUTPUT"', verification)
+        self.assertIn('--parent-sha "$EXPECTED_PARENT_SHA" --no-mrts-runtime --format github-output >> "$GITHUB_OUTPUT"', verification)
         self.assertIn('test "$parent_commit" = "$EXPECTED_PARENT_SHA"', job)
         self.assertIn('test "$EXPECTED_PARENT_SHA" != "$EXPECTED_BASE_SHA"', job)
         self.assertIn("python3 -P modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/tools/install-ci-dependencies.py --ci-toolcache", job)
@@ -3244,6 +3244,45 @@ jobs:
 
     def test_native_sonar_workflow_meets_closed_contract(self) -> None:
         self.assertEqual(sonar_native_pr_secret_errors(self.workflow("sonar-native-security.yml")), [])
+
+    def test_sonar_support_bootstrap_identities_match_the_canonical_sources(self) -> None:
+        expected = {
+            "LOADER_HASH": sha256(
+                (test_root() / "modsecurity_test_framework/workflow_payloads.py").read_bytes()
+            ).hexdigest(),
+            "CONTRACT_HASH": _SONAR_POLICY.__contract_sha256__,
+        }
+        for name, count, validator in (
+            ("sonarqube.yml", 1, sonar_pr_secret_errors),
+            ("sonar-native-security.yml", 2, sonar_native_pr_secret_errors),
+        ):
+            text = self.workflow(name)
+            document = yaml.load(text, Loader=yaml.BaseLoader)
+            observed = 0
+            for job in document["jobs"].values():
+                for step in job.get("steps", []):
+                    run = step.get("run", "")
+                    marker = "<<'PY_FRAMEWORK_SUPPORT'\n"
+                    if marker not in run:
+                        continue
+                    observed += 1
+                    code = run.split(marker, 1)[1].split("\nPY_FRAMEWORK_SUPPORT", 1)[0]
+                    tree = ast.parse(code)
+                    values = {
+                        node.targets[0].id: ast.literal_eval(node.value)
+                        for node in tree.body
+                        if isinstance(node, ast.Assign) and len(node.targets) == 1
+                        and isinstance(node.targets[0], ast.Name)
+                        and node.targets[0].id in expected
+                    }
+                    self.assertEqual(values, expected)
+            self.assertEqual(observed, count)
+            self.assertEqual(validator(text), [])
+            for field, value in expected.items():
+                with self.subTest(workflow=name, field=field):
+                    mutated = text.replace(value, "0" * 64, 1)
+                    self.assertNotEqual(mutated, text)
+                    self.assertNotEqual(validator(mutated), [])
 
     def test_native_sonar_workflow_rejects_contract_mutations(self) -> None:
         text = self.workflow("sonar-native-security.yml")

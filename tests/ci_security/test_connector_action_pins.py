@@ -17,6 +17,7 @@ PINS = runpy.run_path(str(ROOT / "ci/checks/security/connector_action_pins.py"))
 CANONICAL = runpy.run_path(str(ROOT / "ci/tools/check-common-versions.py"))
 SOURCE = ".github/workflows/connector-protected-nginx-exact-head.yml"
 AMENDED = ".github/actions/connector-ci/test-connectors-with-crs-no-mrts/connector-mode/action.yml"
+NO_MRTS_AGGREGATE = ".github/actions/connector-ci/test-connectors-with-crs-no-mrts/aggregate-with-crs-no-mrts/action.yml"
 NO_CRS_AMENDED = (
     ".github/actions/connector-ci/reusable-five-connectors-profile/no-crs/action.yml"
 )
@@ -178,7 +179,11 @@ class ConnectorActionPinsTests(unittest.TestCase):
             ),
             AMENDED: (
                 "748352eec501d6c8220cb64b405ebbd5ba1e6e2aa10d265d59610894685372c3",
-                "c11bba1d349c9bbcc70f1a87ea38e4c293f32b7241af77e74a84d1b1c298ac7a",
+                "cf58f54708d0765b236a903084a4142eda262c5c618f807fe4d4e5101b2fff4c",
+            ),
+            NO_MRTS_AGGREGATE: (
+                "00d7026f0d1d807f45883d3bfca1e7ab6afad7d4fa9971f4bcff7850e13e812b",
+                "7af50eaf3d04d0c7e2269f95b2aac3ca3a0704d062f1336ae11c28e1ad3d2584",
             ),
             NO_CRS_AMENDED: (
                 "8e3b30d2fadb3ff858dd2d75dc55f0af48109696f6786c2fbdbcf3e27812cd41",
@@ -199,6 +204,23 @@ class ConnectorActionPinsTests(unittest.TestCase):
                 self.assertEqual(amendments[relative]["baseline_sha256"], baseline)
                 self.assertEqual(amendments[relative]["current_sha256"], current)
                 self.assertEqual(PINS["validate_source"](ROOT, relative), [])
+
+    def test_no_mrts_preflight_amendments_preserve_exact_revision_checks(self):
+        root = self.fixture()
+        for relative in (AMENDED, NO_MRTS_AGGREGATE):
+            path = root / relative
+            original = path.read_text()
+            self.assertEqual(original.count("--no-mrts-runtime"), 1)
+            for old, new in (
+                ("--no-mrts-runtime ", ""),
+                ('--parent-sha "$EXPECTED_PARENT_SHA"', "--parent-sha HEAD"),
+            ):
+                with self.subTest(source=relative, mutation=old):
+                    self.assertIn(old, original)
+                    path.write_text(original.replace(old, new, 1))
+                    self.assertTrue(PINS["validate_source"](root, relative))
+            path.write_text(original)
+            self.assertEqual(PINS["validate_source"](root, relative), [])
 
     def run_no_crs_build_step(self, connector):
         """Run the reviewed build step with a recording make stand-in."""
@@ -287,6 +309,8 @@ class ConnectorActionPinsTests(unittest.TestCase):
             ):
                 self.assertEqual(baseline.count(line), 1)
                 baseline = baseline.replace(line, "", 1)
+        self.assertEqual(baseline.count("--no-mrts-runtime "), 1)
+        baseline = baseline.replace("--no-mrts-runtime ", "", 1)
         self.assertEqual(
             hashlib.sha256(baseline.encode()).hexdigest(),
             PINS["load_lock"](root)["sources"][AMENDED],
@@ -329,7 +353,7 @@ class ConnectorActionPinsTests(unittest.TestCase):
     def test_current_amendment_rejects_wrong_immutable_baseline_anchor(self):
         root = self.fixture()
         namespace = PINS["validate_source"].__globals__
-        for relative in (AMENDED, NO_CRS_AMENDED, MATRIX_AMENDED):
+        for relative in (AMENDED, NO_MRTS_AGGREGATE, NO_CRS_AMENDED, MATRIX_AMENDED):
             wrong = dict(
                 PINS["REVIEWED_CURRENT_SOURCE_AMENDMENTS"][relative],
                 baseline_sha256="0" * 64,

@@ -215,6 +215,38 @@ class RevisionProvenanceTests(RevisionFixture):
         with self.assertRaisesRegex(FrameworkRevisionPinsError, "initialized independent repository"):
             verify_framework_revision_pins(self.root, self.parent_sha)
 
+    def test_no_mrts_runtime_accepts_only_the_recorded_unmaterialized_gitlink(self) -> None:
+        shutil.rmtree(self.mrts / ".git")
+        self.assertEqual(
+            verify_framework_revision_pins(
+                self.root, self.parent_sha, require_mrts_checkout=False,
+            ),
+            self.pins,
+        )
+        self.pins["mrts_sha"] = "a" * 40
+        self.commit_lock()
+        with self.assertRaisesRegex(FrameworkRevisionPinsError, "MRTS recorded gitlink"):
+            verify_framework_revision_pins(
+                self.root, self.parent_sha, require_mrts_checkout=False,
+            )
+
+    def test_no_mrts_runtime_rejects_a_present_but_unselected_checkout(self) -> None:
+        self.git(self.mrts, "commit", "--allow-empty", "-qm", "unselected checkout")
+        with self.assertRaisesRegex(FrameworkRevisionPinsError, "MRTS HEAD"):
+            verify_framework_revision_pins(
+                self.root, self.parent_sha, require_mrts_checkout=False,
+            )
+
+    def test_no_mrts_runtime_still_requires_exact_parent_and_framework(self) -> None:
+        shutil.rmtree(self.mrts / ".git")
+        for checkout, expected in ((self.root, self.parent_sha), (self.framework, self.framework_sha)):
+            self.git(checkout, "commit", "--allow-empty", "-qm", "unselected checkout")
+            with self.subTest(checkout=checkout), self.assertRaisesRegex(FrameworkRevisionPinsError, "HEAD"):
+                verify_framework_revision_pins(
+                    self.root, self.parent_sha, require_mrts_checkout=False,
+                )
+            self.git(checkout, "checkout", "-q", expected)
+
     def test_regular_tree_entry_cannot_replace_gitlink(self) -> None:
         self.git(self.root, "update-index", "--force-remove", FRAMEWORK_PATH)
         marker = self.framework / "marker"
@@ -239,10 +271,23 @@ class RevisionProvenanceTests(RevisionFixture):
         arbitrary = subprocess.run(command + ["--root", str(ROOT)], capture_output=True, text=True)
         self.assertEqual(arbitrary.returncode, 2)
         self.assertEqual(arbitrary.stdout, "")
+        shutil.rmtree(self.mrts / ".git")
+        required = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(required.returncode, 1)
+        self.assertEqual(required.stdout, "")
+        metadata = subprocess.run(
+            command + ["--no-mrts-runtime"], capture_output=True, text=True, check=True,
+        )
+        self.assertEqual(metadata.stdout, result.stdout)
         self.lock.write_text("{}", encoding="utf-8")
         failed = subprocess.run(command, capture_output=True, text=True)
         self.assertEqual(failed.returncode, 1)
         self.assertEqual(failed.stdout, "")
+        metadata_failed = subprocess.run(
+            command + ["--no-mrts-runtime"], capture_output=True, text=True,
+        )
+        self.assertEqual(metadata_failed.returncode, 1)
+        self.assertEqual(metadata_failed.stdout, "")
 
 
 
