@@ -206,7 +206,7 @@
     "tests/cases/transformations/v3_transformation_trim_block.yaml"
   ],
   "generator": "connector_suite/modsecurity_connector_ci/tools/update-test-archive.py",
-  "inventory_sha256": "c82d07d9809469dab180e7302b6c31512d1bab2056b4525528612a660b38649b",
+  "inventory_sha256": "24603a8977fc5c1473ae60d3bf6832cc2289412c6892f40a12677aa4ddf2e1f4",
   "native_extracted_definitions": [
     {
       "automatic_case": false,
@@ -1382,7 +1382,7 @@
       "source_sha256": "0e59c41f53c8d1113d19be2ba65d527a802fbf2677a33349dceabf83614af6a5"
     }
   ],
-  "on_demand_definition_count": 9990,
+  "on_demand_definition_count": 9994,
   "purpose": "Framework-owned definition archive; connector_suite/config/testing/active-cases.json alone selects Connector defaults.",
   "schema_version": 2,
   "sources": [
@@ -5036,6 +5036,7 @@
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_untrusted_pull_request_model",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_sonar_secret_contract_rejects_fork_guard_bypass",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_native_sonar_workflow_meets_closed_contract",
+        "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_sonar_support_bootstrap_identities_match_the_canonical_sources",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_native_sonar_workflow_rejects_contract_mutations",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_native_sonar_action_updates_require_matching_canonical_lock",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_native_sonar_retry_reuses_successful_sdk_identity",
@@ -5062,7 +5063,7 @@
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_permission_contract_fixtures_reject_unsafe_and_accept_safe"
       ],
       "source": "tests/test_ci_security_workflows.py",
-      "source_sha256": "4e705bf85c5623050e14a9a8b26781148e58fdfd55f1f53e1d3739e5063d0f1e"
+      "source_sha256": "44467671288562d257eedbd0c2efd614840a67a3df2a3709a93d2a67d543c6be"
     },
     {
       "contains_selected_definitions": [],
@@ -5913,11 +5914,14 @@
         "modsecurity_connector_tests.test_framework_revision_pins.RevisionProvenanceTests.test_lock_cannot_override_framework_mrts_gitlink",
         "modsecurity_connector_tests.test_framework_revision_pins.RevisionProvenanceTests.test_framework_and_mrts_materialized_head_mismatches_are_rejected",
         "modsecurity_connector_tests.test_framework_revision_pins.RevisionProvenanceTests.test_absent_independent_nested_repository_is_rejected",
+        "modsecurity_connector_tests.test_framework_revision_pins.RevisionProvenanceTests.test_no_mrts_runtime_accepts_only_the_recorded_unmaterialized_gitlink",
+        "modsecurity_connector_tests.test_framework_revision_pins.RevisionProvenanceTests.test_no_mrts_runtime_rejects_a_present_but_unselected_checkout",
+        "modsecurity_connector_tests.test_framework_revision_pins.RevisionProvenanceTests.test_no_mrts_runtime_still_requires_exact_parent_and_framework",
         "modsecurity_connector_tests.test_framework_revision_pins.RevisionProvenanceTests.test_regular_tree_entry_cannot_replace_gitlink",
         "modsecurity_connector_tests.test_framework_revision_pins.RevisionProvenanceTests.test_fixed_root_cli_emits_only_validated_github_outputs"
       ],
       "source": "tests/test_framework_revision_pins.py",
-      "source_sha256": "7396598e9d2040a459b57cb9d1e5c22a97d02a56d2aa8856fc383ae3f00f9277"
+      "source_sha256": "88c4a56b7c98b68bc5b56c282c937f0f03b5e2580eb9652c5d3cd8ef3b5329ed"
     },
     {
       "contains_selected_definitions": [],

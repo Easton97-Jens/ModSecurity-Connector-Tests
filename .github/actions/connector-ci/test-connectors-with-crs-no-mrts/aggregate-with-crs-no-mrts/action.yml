@@ -51,7 +51,7 @@ runs:
         test "$(git rev-parse HEAD)" = "$EXPECTED_PARENT_SHA"
         test "$(git rev-parse "${EXPECTED_BASE_SHA}^{commit}")" = "$EXPECTED_BASE_SHA"
         python3 -I ci/tools/read-framework-revisions.py \
-          --parent-sha "$EXPECTED_PARENT_SHA" --format github-output >> "$GITHUB_OUTPUT"
+          --parent-sha "$EXPECTED_PARENT_SHA" --no-mrts-runtime --format github-output >> "$GITHUB_OUTPUT"
 
     - name: Download exactly five canonical profile cells
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
