@@ -80,7 +80,11 @@ def _verify_private_directory(path: Path, *, private_leaf: bool = True) -> None:
     Validation does not reserve the path for later writes. Writers must retain
     their own descriptor-relative, non-following creation/replacement guards.
     """
-    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0)
+    # A launcher may intentionally expose a root-owned 0711 ancestor for
+    # traversal without directory enumeration. Metadata checks need no read
+    # authority; retain every ownership, mode and inode check below.
+    access = getattr(os, "O_PATH", os.O_RDONLY)
+    flags = access | os.O_DIRECTORY | os.O_NOFOLLOW | getattr(os, "O_CLOEXEC", 0)
     descriptors: list[int] = []
     components: list[tuple[int, Path, bool]] = []
     links: list[tuple[int, str, int]] = []
@@ -119,14 +123,13 @@ def _verify_private_directory(path: Path, *, private_leaf: bool = True) -> None:
             os.close(descriptor)
 
 
-def _resolve_external_output_directory(
+def _selected_external_output_path(
     output_root: str | Path | None,
     *,
     framework_root: Path,
     connector_root: Path,
-    private_leaf: bool,
 ) -> Path:
-    """Share physical-path and ownership checks for roots and existing parents."""
+    """Validate the location before any output directory can be allocated."""
     if (
         os.name != "posix"
         or not getattr(os, "O_DIRECTORY", 0)
@@ -148,6 +151,20 @@ def _resolve_external_output_directory(
         for source in (lexical_source, physical_source):
             if requested.is_relative_to(source) or source.is_relative_to(requested):
                 raise ValueError("external output must be disjoint from both source roots")
+    return requested
+
+
+def _resolve_external_output_directory(
+    output_root: str | Path | None,
+    *,
+    framework_root: Path,
+    connector_root: Path,
+    private_leaf: bool,
+) -> Path:
+    """Share physical-path and ownership checks for roots and existing parents."""
+    requested = _selected_external_output_path(
+        output_root, framework_root=framework_root, connector_root=connector_root
+    )
     _verify_private_directory(requested, private_leaf=private_leaf)
     return requested
 
@@ -164,6 +181,24 @@ def resolve_external_output_root(
         framework_root=framework_root,
         connector_root=connector_root,
         private_leaf=True,
+    )
+
+
+def create_external_output_root(
+    output_root: str | Path | None,
+    *,
+    framework_root: Path,
+    connector_root: Path,
+) -> Path:
+    """Allocate one explicit private root through the existing guarded writer."""
+    requested = _selected_external_output_path(
+        output_root, framework_root=framework_root, connector_root=connector_root
+    )
+    from modsecurity_connector_ci.lib.runtime_path_utils import ensure_safe_runtime_directory
+
+    ensure_safe_runtime_directory(requested, private=True)
+    return resolve_external_output_root(
+        requested, framework_root=framework_root, connector_root=connector_root
     )
 
 

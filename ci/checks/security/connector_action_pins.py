@@ -54,9 +54,10 @@ REVIEWED_CURRENT_SOURCE_AMENDMENTS = {
     },
     ".github/actions/connector-ci/test-connectors-with-crs-no-mrts/connector-mode/action.yml": {
         "baseline_sha256": "748352eec501d6c8220cb64b405ebbd5ba1e6e2aa10d265d59610894685372c3",
-        "current_sha256": "44f207ba4d8d1b7e4e8a51a351c16613a566a21bb4a0c8ad00a0ebe24bb6654a",
-        "reason": "Retain bounded Apache build diagnostics in the existing failure-only upload.",
-        "change_record": "20261106-01-protocol-acceptance-preparation",
+        "current_sha256": "c11bba1d349c9bbcc70f1a87ea38e4c293f32b7241af77e74a84d1b1c298ac7a",
+        "reason": "Retain bounded Apache build diagnostics and allocate the invocation-local"
+        " private report root before exporting it to the existing producers.",
+        "change_record": "CR-20261230-hosted-ci-roots",
     },
 }
 WORKFLOWS = frozenset({"connector-nginx-root-broker-historical.yml",

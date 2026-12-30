@@ -17,7 +17,7 @@ import yaml
 from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
 _SONAR_POLICY = trusted_workflow_contract(
     "sonarqube.yml", "contracts/private-diagnostics.py",
-    "abe9d169e8e0f22ea0a646440cb7fec0d1cd76da4db5c9df3a8bbead8e411c92", job_id="sonarqube", step_id="support-payload")
+    "bf5ed010dfcab68b4bad83e7c28bf9e022cd5ca79b5ea173aec0075bc96d2d59", job_id="sonarqube", step_id="support-payload")
 SONAR_PARENT_REFERENCES = _SONAR_POLICY.PARENT_REFERENCES
 scanner_allowed = _SONAR_POLICY.scanner_allowed
 from modsecurity_test_framework.workflow_sources import (
@@ -897,6 +897,14 @@ EXPECTED_WRITE_PERMISSIONS = {
         "contents": "read",
         "security-events": "write",
     },
+    ("ci-security-codeql.yml", "repository-c-cpp"): {
+        "contents": "read",
+        "security-events": "write",
+    },
+    ("ci-security-codeql.yml", "python"): {
+        "contents": "read",
+        "security-events": "write",
+    },
     ("ci-security-osv.yml", "pull-request-diff"): {
         "contents": "read",
         "security-events": "write",
@@ -1342,7 +1350,7 @@ def fixture_violations(text: str) -> set[str]:
             violations.add("persisted_credentials")
         if (
             any(value == "write" for value in permissions.values())
-            and "submodules: recursive" in job
+            and re.search(r"(?m)^\s+submodules:\s*(?:true|recursive)\s*$", job)
             and "make quick-check" in job
         ):
             violations.add("privileged_submodule_execution")
@@ -2072,6 +2080,34 @@ jobs:
         self.assertNotIn("go-version: stable", text)
         self.assertIn("connectors/envoy/ext_proc", text)
         self.assertIn("connectors/traefik/native_middleware", text)
+        self.assertIn("connectors/traefik/composite_middleware", text)
+        self.assertIn("connectors/traefik/response_observer", text)
+        jobs = data["jobs"]
+        languages = {
+            step["with"]["languages"]
+            for job in jobs.values() for step in job.get("steps", [])
+            if str(step.get("uses", "")).startswith("github/codeql-action/init@")
+        }
+        self.assertEqual(languages, {"actions", "c-cpp", "go", "python"})
+        for job_name in ("repository-c-cpp", "python"):
+            steps = jobs[job_name]["steps"]
+            init = next(step for step in steps
+                        if str(step.get("uses", "")).startswith("github/codeql-action/init@"))
+            self.assertEqual(init["with"]["build-mode"], "none")
+            self.assertNotIn("config", init["with"])
+            self.assertNotIn("config-file", init["with"])
+            self.assertNotIn("queries", init["with"])
+            self.assertTrue(all("run" not in step for step in steps))
+        built_modules = {
+            step["working-directory"]
+            for job_name in ("envoy-go", "traefik-go")
+            for step in jobs[job_name]["steps"]
+            if step.get("run") == "go build -mod=readonly ./..."
+        }
+        self.assertEqual(built_modules, {
+            "connectors/envoy/ext_proc", "connectors/traefik/native_middleware",
+            "connectors/traefik/composite_middleware", "connectors/traefik/response_observer",
+        })
         self.assertIn(f"python3 -P {FRAMEWORK_CI_ROOT}/tools/run-active-tests.py --module connectors/traefik/native_middleware", text)
         self.assertIn(f"python3 -P {FRAMEWORK_CI_ROOT}/tools/run-active-tests.py --group common", text)
         # Randomized campaigns are retained explicitly on demand, rather than
@@ -2112,7 +2148,7 @@ jobs:
             self.assertEqual(init_references, [expected], f"{job_name}: init")
             self.assertEqual(analyze_references, [expected], f"{job_name}: analyze")
 
-        self.assertEqual(codeql_jobs, 4)
+        self.assertEqual(codeql_jobs, 6)
         for workflow_name in ("ci-security-osv.yml", "ci-security-scorecard.yml"):
             upload_references = re.findall(
                 r"github/codeql-action/upload-sarif@([a-f\d]{40})\s+# (v[^\s]+)",
@@ -2406,7 +2442,8 @@ jobs:
             "ref: ${{ github.event.pull_request.head.sha || inputs.parent_sha }}",
             checkout,
         )
-        self.assertIn("submodules: recursive", checkout)
+        self.assertIn("submodules: true", checkout)
+        self.assertNotIn("submodules: recursive", checkout)
         self.assertIn("persist-credentials: false", checkout)
         self.assertIn(
             locked_action_reference_with_version("actions/setup-python"),
@@ -2440,6 +2477,14 @@ jobs:
         self.assertIn("python3 -P modules/ModSecurity-test-Framework/connector_suite/modsecurity_connector_ci/tools/install-ci-dependencies.py --ci-toolcache", job)
         self.assertIn("--framework-lock modules/ModSecurity-test-Framework/requirements-ci.lock", job)
         self.assertIn('test "${#CRS_RUNTIME_RUN_ID}" -le 48', job)
+        initialize = job.split("      - name: Initialize private runtime roots\n", 1)[1].split(
+            "      - name: Prepare fresh CRS source for Apache and HAProxy\n", 1
+        )[0]
+        self.assertIn('report_root="$verified_root/build/runtime-component-reports"', initialize)
+        self.assertIn('create_external_output_root(sys.argv[1]', initialize)
+        self.assertIn('"RUNTIME_REPORT_OUTPUT_ROOT=$report_root"', initialize)
+        self.assertLess(initialize.index('create_external_output_root(sys.argv[1]'),
+                        initialize.index('"RUNTIME_REPORT_OUTPUT_ROOT=$report_root"'))
         self.assertIn("EVIDENCE_ROOT: \"\"", job)
 
         self.assertIn("- name: Prepare fresh CRS source for Apache and HAProxy", job)
@@ -2918,7 +2963,8 @@ jobs:
         checkout_steps = checkout_step_blocks(job)
         self.assertEqual(len(checkout_steps), 1)
         self.assertIn(locked_action_pin("actions/checkout"), checkout_steps[0])
-        self.assertIn("submodules: recursive", checkout_steps[0])
+        self.assertIn("submodules: true", checkout_steps[0])
+        self.assertNotIn("submodules: recursive", checkout_steps[0])
         self.assertIn("persist-credentials: false", checkout_steps[0])
         self.assertIn(
             f"python3 -P {FRAMEWORK_CI_ROOT}/tools/run-active-tests.py --group apr-provenance --group supply-chain",
@@ -5122,13 +5168,13 @@ namespace_status=0
 
     def test_sarif_upload_permissions_are_scoped(self) -> None:
         codeql = self.workflow("ci-security-codeql.yml")
-        for job_name in ("actions", "envoy-go", "traefik-go", "bounded-c-cpp"):
+        for job_name in ("actions", "envoy-go", "traefik-go", "bounded-c-cpp", "repository-c-cpp", "python"):
             self.assertEqual(
                 job_permissions(self.jobs("ci-security-codeql.yml")[job_name]),
                 {"contents": "read", "security-events": "write"},
                 job_name,
             )
-        self.assertEqual(codeql.count("github/codeql-action/analyze@"), 4)
+        self.assertEqual(codeql.count("github/codeql-action/analyze@"), 6)
 
         osv = self.jobs("ci-security-osv.yml")["pull-request-diff"]
         self.assertEqual(job_permissions(osv), {"contents": "read", "security-events": "write"})
@@ -5151,6 +5197,12 @@ namespace_status=0
         safe = (PERMISSION_FIXTURES / "safe.yml").read_text(encoding="utf-8")
         unsafe = (PERMISSION_FIXTURES / "unsafe.yml").read_text(encoding="utf-8")
         self.assertEqual(fixture_violations(safe), set())
+        # Direct submodule code remains untrusted in a privileged job too.
+        self.assertIn("submodules: recursive", unsafe)
+        self.assertEqual(
+            fixture_violations(unsafe.replace("submodules: recursive", "submodules: true")),
+            fixture_violations(unsafe),
+        )
         self.assertEqual(
             fixture_violations(unsafe),
             {

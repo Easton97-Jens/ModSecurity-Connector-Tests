@@ -105,6 +105,35 @@ class RuntimePathUtilsTest(unittest.TestCase):
 
             self.run_nonroot(uid, gid, exercise)
 
+    def test_report_root_below_execute_only_ancestor_retains_its_private_mode(self) -> None:
+        from modsecurity_connector_ci.lib.report_output_paths import resolve_external_output_root
+
+        uid, gid = self.nonroot_identity()
+        with tempfile.TemporaryDirectory(prefix="report-execute-ancestor-") as temporary:
+            parent = Path(temporary)
+            job, leaf = self.fixture(parent, uid, gid)
+            framework = parent / "framework-source"
+            connector = parent / "connector-source"
+            framework.mkdir(mode=0o700)
+            connector.mkdir(mode=0o700)
+
+            def exercise() -> None:
+                with self.assertRaises(PermissionError):
+                    os.open(job, os.O_RDONLY | os.O_DIRECTORY)
+                self.assertEqual(
+                    resolve_external_output_root(
+                        leaf, framework_root=framework, connector_root=connector
+                    ),
+                    leaf,
+                )
+
+            try:
+                self.run_nonroot(uid, gid, exercise)
+                self.assertEqual(stat.S_IMODE(leaf.stat().st_mode), 0o700)
+                self.assertEqual(leaf.stat().st_uid, uid)
+            finally:
+                os.chmod(job, 0o711)
+
     def test_execute_only_leaf_is_not_accepted_as_readable_runtime_root(self) -> None:
         uid, gid = self.nonroot_identity()
         with tempfile.TemporaryDirectory(prefix="runtime-unreadable-leaf-") as temporary:

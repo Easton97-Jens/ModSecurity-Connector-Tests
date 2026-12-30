@@ -359,10 +359,12 @@ def _open_runtime_component(
     component: str,
     directory_path: Path,
     flags: int,
+    *,
+    private: bool = False,
 ) -> int:
     """Create then reopen one path component without following a symlink."""
     try:
-        os.mkdir(component, 0o755, dir_fd=descriptor)
+        os.mkdir(component, 0o700 if private else 0o755, dir_fd=descriptor)
     except FileExistsError:
         pass
     try:
@@ -398,7 +400,9 @@ def _validate_runtime_ancestor(
     return shared_temp_root
 
 
-def _validate_runtime_leaf(descriptor: int, directory_path: Path) -> None:
+def _validate_runtime_leaf(
+    descriptor: int, directory_path: Path, *, private: bool = False
+) -> None:
     """Require a private directory at the final writable runtime path."""
     details = os.fstat(descriptor)
     if not stat.S_ISDIR(details.st_mode):
@@ -409,14 +413,18 @@ def _validate_runtime_leaf(descriptor: int, directory_path: Path) -> None:
         )
     if stat.S_IMODE(details.st_mode) & 0o022:
         raise ValueError(f"runtime directory is group- or world-writable: {directory_path}")
+    if private and stat.S_IMODE(details.st_mode) != 0o700:
+        raise ValueError(f"private runtime directory must have mode 0700: {directory_path}")
 
 
-def ensure_safe_runtime_directory(path: Path | str) -> Path:
+def ensure_safe_runtime_directory(path: Path | str, *, private: bool = False) -> Path:
     """Create or open one runtime directory without following path symlinks.
 
     The returned leaf must be owned by the current user and not writable by
     group or other users.  Existing safe directories retain their mode so
     worker-readable directories stay compatible with the runtime harness.
+    A private request creates mode-0700 components and rejects an existing
+    nonprivate leaf without changing its permissions.
     """
 
     directory_path = _runtime_path(path, "runtime directory")
@@ -433,7 +441,7 @@ def ensure_safe_runtime_directory(path: Path | str) -> Path:
             if index == len(components) - 1:
                 flags = _runtime_leaf_flags(directory_flags)
             child_descriptor = _open_runtime_component(
-                descriptor, component, directory_path, flags
+                descriptor, component, directory_path, flags, private=private
             )
             os.close(descriptor)
             descriptor = child_descriptor
@@ -442,7 +450,7 @@ def ensure_safe_runtime_directory(path: Path | str) -> Path:
                 descriptor, current_path, shared_temp_root
             )
 
-        _validate_runtime_leaf(descriptor, directory_path)
+        _validate_runtime_leaf(descriptor, directory_path, private=private)
     finally:
         os.close(descriptor)
     return directory_path

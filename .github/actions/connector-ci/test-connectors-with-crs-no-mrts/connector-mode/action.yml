@@ -122,6 +122,8 @@ runs:
         test ! -L "$cell_root"
         mkdir "$cell_root"
         chmod 700 "$cell_parent" "$cell_root"
+        report_root="$verified_root/build/runtime-component-reports"
+        python3 -P -B -c 'import os, sys; from pathlib import Path; from modsecurity_connector_ci.lib.report_output_paths import create_external_output_root; create_external_output_root(sys.argv[1], connector_root=Path(os.environ["CONNECTOR_ROOT"]), framework_root=Path(os.environ["TEST_ROOT"]))' "$report_root"
         {
           printf '%s\n' "VERIFIED_RUN_ROOT=$verified_root"
           printf '%s\n' "BUILD_ROOT=$verified_root/build"
@@ -130,6 +132,7 @@ runs:
           printf '%s\n' "LOG_ROOT=$verified_root/logs"
           printf '%s\n' "CACHE_ROOT=$verified_root/cache-v2"
           printf '%s\n' "CONNECTOR_COMPONENT_CACHE=$verified_root/cache-v2/shared"
+          printf '%s\n' "RUNTIME_REPORT_OUTPUT_ROOT=$report_root"
           printf '%s\n' "FRAMEWORK_ROOT=$GITHUB_WORKSPACE/modules/ModSecurity-test-Framework"
           printf '%s\n' "PYTHON=$SETUP_PYTHON_PATH"
           printf '%s\n' "PYTHONPYCACHEPREFIX=$RUNNER_TEMP/python-pycache"
