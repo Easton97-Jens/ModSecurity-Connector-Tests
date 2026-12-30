@@ -42,7 +42,8 @@ JOB_HEADER = re.compile(r"^ {2}(?P<name>[A-Za-z0-9_-]+):\s*$")
 STEP_HEADER = re.compile(r"^(?P<indent>\s*)-\s")
 GO_MODULE_REQUIREMENT = re.compile(
     r"^(?P<module>[A-Za-z0-9][A-Za-z0-9._/-]*)\s+v"
-    r"(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)(?:\s+//.*)?$"
+    r"(?P<version>\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?(?:\+[A-Za-z0-9.-]+)?)"
+    r"(?:\s+//.*)?$"
 )
 PCRE2_SHA256 = "47fe8c99461250d42f89e6e8fdaeba9da057855d06eb7fc08d9ca03fd08d7bc7"
 PROTECTED_NGINX_BROKER_CALLER_WORKFLOW = "run-protected-nginx-root-broker.yml"
@@ -1504,10 +1505,10 @@ def protected_nginx_broker_caller_errors(text: str) -> list[str]:
     return errors
 
 
-def go_module_requirements(text: str) -> dict[str, tuple[int, int, int]]:
-    """Return stable semantic versions declared in Go require directives."""
+def go_module_requirements(text: str) -> dict[str, str]:
+    """Return complete version identities declared in Go require directives."""
 
-    requirements: dict[str, tuple[int, int, int]] = {}
+    requirements: dict[str, str] = {}
     in_require_block = False
     for raw_line in text.splitlines():
         line = raw_line.strip()
@@ -1526,9 +1527,7 @@ def go_module_requirements(text: str) -> dict[str, tuple[int, int, int]]:
         match = GO_MODULE_REQUIREMENT.fullmatch(candidate)
         if match is None:
             continue
-        requirements[match.group("module")] = tuple(
-            int(match.group(part)) for part in ("major", "minor", "patch")
-        )
+        requirements[match.group("module")] = "v" + match.group("version")
     return requirements
 
 
@@ -1792,6 +1791,16 @@ jobs:
         self.assertIn("new-results.json", text)
         self.assertNotIn("fix", text.lower())
 
+    def test_go_requirement_versions_preserve_complete_identity(self) -> None:
+        module = "github.com/envoyproxy/go-control-plane/envoy"
+        for version in ("v1.40.0", "v1.40.1-0.20261014170222-9c4befd3c419"):
+            for source in (
+                f"require {module} {version}\n",
+                f"require (\n\t{module} {version}\n)\n",
+            ):
+                with self.subTest(version=version, source=source):
+                    self.assertEqual(go_module_requirements(source), {module: version})
+
     def test_envoy_ext_proc_dependency_floors(self) -> None:
         requirements = go_module_requirements(
             (source_path('connectors/envoy/ext_proc/go.mod', root=ROOT)).read_text(encoding="utf-8")
@@ -1804,7 +1813,7 @@ jobs:
         self.assertIn(proto_module, requirements)
         self.assertEqual(
             re.findall(r"(?m)^ENVOY_GO_PROTO_VERSION=(.+)$", version_lock),
-            ["v" + ".".join(str(part) for part in requirements[proto_module])],
+            [requirements[proto_module]],
         )
         security_floors = {
             "google.golang.org/grpc": (1, 83, 2),
@@ -1815,7 +1824,9 @@ jobs:
         for module, floor in security_floors.items():
             with self.subTest(module=module):
                 self.assertIn(module, requirements)
-                self.assertGreaterEqual(requirements[module], floor)
+                version = requirements[module]
+                self.assertIsNotNone(re.fullmatch(r"v\d+\.\d+\.\d+", version))
+                self.assertGreaterEqual(tuple(int(part) for part in version[1:].split(".")), floor)
 
     def test_codeql_uses_latest_trusted_base_go_version_and_bounded_cpp_scope(self) -> None:
         text = self.workflow("ci-security-codeql.yml")

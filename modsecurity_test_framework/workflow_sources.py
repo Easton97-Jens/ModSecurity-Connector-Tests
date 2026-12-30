@@ -19,17 +19,20 @@ from yaml.nodes import MappingNode, ScalarNode, SequenceNode
 from yaml.tokens import AliasToken, AnchorToken, TagToken
 from .workflow_payloads import trusted_workflow_contract
 
+SONAR_WORKFLOW_NAME = "sonarqube.yml"
 _DIAGNOSTICS = trusted_workflow_contract(
-    "sonarqube.yml", "contracts/private-diagnostics.py",
+    SONAR_WORKFLOW_NAME, "contracts/private-diagnostics.py",
     "abe9d169e8e0f22ea0a646440cb7fec0d1cd76da4db5c9df3a8bbead8e411c92", job_id="sonarqube", step_id="support-payload")
 SONAR_ACTION_PATH = _DIAGNOSTICS.ACTION_PATH
 scanner_step = _DIAGNOSTICS.scanner_step
 
 
 OWNER = "Easton97-Jens/ModSecurity-Connector-Tests/"
+OWNERS = (OWNER, "Easton97-Jens/ModSecurity-test-Framework/")
+OWNER_PATTERN = "(?:" + "|".join(re.escape(owner) for owner in OWNERS) + ")"
 PRIVATE_SONAR_CONTRACT_ERROR = "private Sonar call differs from its frozen complete contract"
 ACTION = re.compile(
-    re.escape(OWNER)
+    OWNER_PATTERN
     + r"(?P<path>\.github/actions/(?:connector-ci/[a-z0-9-]+/[a-z0-9-]+|connector-context))"
     r"@(?P<revision>[a-f0-9]{40})\Z"
 )
@@ -65,7 +68,7 @@ PROTECTED_REUSABLE_WORKFLOWS = {
     ),
 }
 PROTECTED_REUSABLE = re.compile(
-    re.escape(OWNER)
+    OWNER_PATTERN
     + r"\.github/workflows/(?P<workflow>[a-z0-9-]+\.yml)@(?P<revision>[a-f0-9]{40})\Z"
 )
 HISTORICAL_ROOT_BROKER = (
@@ -498,7 +501,7 @@ def _protected_reusable_source(
     workflow_name: str | None,
 ) -> str | None:
     calls = [
-        job for _, job in jobs.value if (_scalar(job, "uses") or "").startswith(OWNER)
+        job for _, job in jobs.value if (_scalar(job, "uses") or "").startswith(OWNERS)
     ]
     selected = PROTECTED_REUSABLE_WORKFLOWS.get(workflow_name)
     if not calls:
@@ -597,7 +600,7 @@ def _validate_private_sonar_step(step, lines, uses, jobkey, workflow_name):
     value = yaml.load("".join(lines[step.start_mark.line:step.end_mark.line]), Loader=yaml.BaseLoader)
     if isinstance(value, list) and len(value) == 1:
         value = value[0]
-    if workflow_name != "sonarqube.yml" or jobkey.value != "analysis":
+    if workflow_name != SONAR_WORKFLOW_NAME or jobkey.value != "analysis":
         raise WorkflowSourceError(PRIVATE_SONAR_CONTRACT_ERROR)
     try:
         # The contract admits the current and, during a pin transition, the
@@ -623,6 +626,15 @@ def _job_output_edit(job, step, lines, outputs):
     return (job_outputs.start_mark.line, job_outputs.end_mark.line, block)
 
 
+def _validate_job_runtime_steps(values, jobkey, workflow_name):
+    """Admit token-bearing runtime steps only through the exact owner contract."""
+    if any(isinstance(step, dict) and (step.get("id") == "trusted-wrapper"
+            or isinstance(step.get("env"), dict) and "SONAR_TOKEN" in step["env"]) for step in values):
+        owner = {"analysis": "parent", "sonarqube": "framework"}.get(jobkey.value)
+        if workflow_name != SONAR_WORKFLOW_NAME or owner is None or not _DIAGNOSTICS.runtime_steps_allowed(values, owner):
+            raise WorkflowSourceError(PRIVATE_SONAR_CONTRACT_ERROR)
+
+
 def _job_action_edits(
     jobkey, job, lines, framework_root, framework_revision, workflow_name
 ):
@@ -632,17 +644,13 @@ def _job_action_edits(
     if not isinstance(steps, SequenceNode):
         return []
     values = yaml.load("".join(lines[steps.start_mark.line:steps.end_mark.line]), Loader=yaml.BaseLoader)
-    if any(isinstance(step, dict) and (step.get("id") == "trusted-wrapper"
-            or isinstance(step.get("env"), dict) and "SONAR_TOKEN" in step["env"]) for step in values):
-        owner = {"analysis": "parent", "sonarqube": "framework"}.get(jobkey.value)
-        if workflow_name != "sonarqube.yml" or owner is None or not _DIAGNOSTICS.runtime_steps_allowed(values, owner):
-            raise WorkflowSourceError(PRIVATE_SONAR_CONTRACT_ERROR)
+    _validate_job_runtime_steps(values, jobkey, workflow_name)
     if sum((_scalar(step, "uses") or "").startswith(OWNER + SONAR_ACTION_PATH)
            for step in steps.value) > 1:
         raise WorkflowSourceError("private Sonar role must occur only once")
     for step in steps.value:
         uses = _scalar(step, "uses") or ""
-        if not uses.startswith(OWNER):
+        if not uses.startswith(OWNERS):
             continue
         if uses.startswith(OWNER + SONAR_ACTION_PATH):
             _validate_private_sonar_step(step, lines, uses, jobkey, workflow_name)
@@ -702,7 +710,7 @@ def read_connector_workflow(path: str | Path) -> str:
     """Read Parent workflow plus its explicitly pinned Framework test actions offline."""
     path = Path(path)
     text = _read(path.parent, path.name)
-    if OWNER not in text and "SONAR_TOKEN" not in text:
+    if not any(owner in text for owner in OWNERS) and "SONAR_TOKEN" not in text:
         return text
     from .connector_context import connector_root, test_root, framework_revision
 
