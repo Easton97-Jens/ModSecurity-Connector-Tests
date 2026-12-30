@@ -46,14 +46,14 @@ class UpdateSubmodulesLocalGitTests(unittest.TestCase):
     def make_layout(self, temporary: Path) -> tuple[Path, Path, Path, str, str]:
         framework_source = temporary / "framework-source"
         framework_source.mkdir()
-        self.git(framework_source, "init")
+        self.git(framework_source, "init", "--initial-branch=" + self.workflow["env"]["DEFAULT_BRANCH"])
         self.git(framework_source, "config", "user.email", "test@example.invalid")
         self.git(framework_source, "config", "user.name", "Update-submodules Test")
         self.commit_file(framework_source, "framework.txt", "A\n", "framework A")
 
         mrts_source = temporary / "mrts-source"
         mrts_source.mkdir()
-        self.git(mrts_source, "init")
+        self.git(mrts_source, "init", "--initial-branch=" + self.workflow["env"]["DEFAULT_BRANCH"])
         self.git(mrts_source, "config", "user.email", "test@example.invalid")
         self.git(mrts_source, "config", "user.name", "Update-submodules Test")
         self.commit_file(mrts_source, "mrts.txt", "MRTS A\n", "MRTS A")
@@ -71,7 +71,7 @@ class UpdateSubmodulesLocalGitTests(unittest.TestCase):
 
         parent = temporary / "parent"
         parent.mkdir()
-        self.git(parent, "init")
+        self.git(parent, "init", "--initial-branch=" + self.workflow["env"]["DEFAULT_BRANCH"])
         self.git(parent, "config", "user.email", "test@example.invalid")
         self.git(parent, "config", "user.name", "Update-submodules Test")
         self.commit_file(parent, "README", "parent\n", "parent")
@@ -134,7 +134,7 @@ class UpdateSubmodulesLocalGitTests(unittest.TestCase):
             "MOCK_REMOTE_STATUS": str(remote_status),
             "GITHUB_OUTPUT": str(output),
             "SUBMODULE_URL": "https://example.invalid/framework.git",
-            "SUBMODULE_REF": "refs/heads/master",
+            "SUBMODULE_REF": self.workflow["env"]["SUBMODULE_REF"],
             "SUBMODULE_PATH": "framework",
         }
         result = subprocess.run(
@@ -221,7 +221,7 @@ class UpdateSubmodulesLocalGitTests(unittest.TestCase):
     def test_noop_resolver_emits_a_successful_unchanged_result(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             parent, _framework, _source, current, _candidate = self.make_layout(Path(raw))
-            result, output = self.run_resolver(parent, Path(raw), f"{current}\trefs/heads/master")
+            result, output = self.run_resolver(parent, Path(raw), f"{current}\t{self.workflow['env']['SUBMODULE_REF']}")
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(
                 self.outputs(output),
@@ -241,7 +241,7 @@ class UpdateSubmodulesLocalGitTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as raw:
             temporary = Path(raw)
             parent, framework, source, current, candidate = self.make_layout(temporary)
-            resolver, output = self.run_resolver(parent, temporary, f"{candidate}\trefs/heads/master")
+            resolver, output = self.run_resolver(parent, temporary, f"{candidate}\t{self.workflow['env']['SUBMODULE_REF']}")
             self.assertEqual(resolver.returncode, 0, resolver.stderr)
             self.assertEqual(self.outputs(output)["changed"], "true")
 
@@ -259,10 +259,10 @@ class UpdateSubmodulesLocalGitTests(unittest.TestCase):
             parent, _framework, source, current, candidate = self.make_layout(temporary)
             for label, remote_refs, expected in (
                 ("wrong ref", f"{candidate}\trefs/heads/other", "Resolved unexpected submodule ref"),
-                ("short SHA", "deadbeef\trefs/heads/master", "Resolved submodule revision is not a full SHA-1"),
+                ("short SHA", f"deadbeef\t{self.workflow['env']['SUBMODULE_REF']}", "Resolved submodule revision is not a full SHA-1"),
                 (
                     "ambiguous ref",
-                    f"{candidate}\trefs/heads/master\n{current}\trefs/heads/master",
+                    f"{candidate}\t{self.workflow['env']['SUBMODULE_REF']}\n{current}\t{self.workflow['env']['SUBMODULE_REF']}",
                     "Official submodule ref resolution is ambiguous",
                 ),
             ):
@@ -318,7 +318,7 @@ class SubmodulePublisherIdentityTests(unittest.TestCase):
     ) -> tuple[Path, str, str]:
         repository = temporary / "publisher"
         repository.mkdir()
-        self.git(repository, "init", "--initial-branch=master")
+        self.git(repository, "init", "--initial-branch=" + self.workflow_env["DEFAULT_BRANCH"])
         self.git(repository, "config", "user.name", "Reviewed Maintainer")
         self.git(repository, "config", "user.email", "maintainer@example.invalid")
         base = self.commit_file(repository, "README", "parent\n", "Parent base")
@@ -336,12 +336,12 @@ class SubmodulePublisherIdentityTests(unittest.TestCase):
         head = self.commit_file(
             repository, "test-fixture.py", "# reviewed regression repair\n", "repair candidate fixtures"
         )
-        self.git(repository, "checkout", "master")
+        self.git(repository, "checkout", self.workflow_env["DEFAULT_BRANCH"])
         if merged:
             self.git(repository, "merge", "--no-ff", self.workflow_env["UPDATE_BRANCH"], "-m", "Merge reviewed updater PR")
         merge_sha = self.git(repository, "rev-parse", "HEAD")
         self.git(repository, "remote", "add", "origin", str(repository))
-        self.git(repository, "update-ref", "refs/remotes/origin/master", merge_sha if merged else base)
+        self.git(repository, "update-ref", "refs/remotes/origin/" + self.workflow_env["DEFAULT_BRANCH"], merge_sha if merged else base)
         return repository, head, merge_sha
 
     def run_identity_check(
@@ -370,7 +370,7 @@ class SubmodulePublisherIdentityTests(unittest.TestCase):
             "EXPECTED_HEAD": "a" * 40,
             "TEST_AUTHOR": "easton97-jens-framework[bot]",
             "TEST_STATE": "closed" if function == "verify_merged_pr" else "open",
-            "TEST_BASE": "master",
+            "TEST_BASE": self.workflow_env["DEFAULT_BRANCH"],
             "TEST_HEAD_BRANCH": "chore/update-submodules",
             "TEST_HEAD_SHA": "a" * 40,
             "TEST_DRAFT": "true",
@@ -543,7 +543,7 @@ gh() {
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(self.git(repository, "show", "-s", "--format=%an", head), "Reviewed Maintainer")
-            self.assertEqual(self.git(repository, "rev-parse", "origin/master"), merge_sha)
+            self.assertEqual(self.git(repository, "rev-parse", "origin/" + self.workflow_env["DEFAULT_BRANCH"]), merge_sha)
             self.assertEqual(self.git(repository, "rev-parse", self.workflow_env["UPDATE_BRANCH"]), head)
 
     def test_merged_branch_rejects_forged_pr_identity(self) -> None:
@@ -590,9 +590,9 @@ gh() {
                     )
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn("not reachable", result.stderr)
-            # A previously merged PR cannot authorize reuse after master has
+            # A previously merged PR cannot authorize reuse after the default branch has
             # moved to a history that excludes its recorded merge commit.
-            self.git(repository, "update-ref", "refs/remotes/origin/master", unrelated)
+            self.git(repository, "update-ref", "refs/remotes/origin/" + self.workflow_env["DEFAULT_BRANCH"], unrelated)
             result = self.run_identity_check(
                 "merged_branch_state", repository=repository,
                 EXPECTED_HEAD=head, TEST_HEAD_SHA=head, TEST_STATE="closed", TEST_MERGE_SHA=merge_sha,
