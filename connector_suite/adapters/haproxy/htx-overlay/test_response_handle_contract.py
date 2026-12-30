@@ -1,5 +1,5 @@
 """Focused static contracts for HTX/MRC1 correlation and fail-closed paths."""
-from modsecurity_test_framework.connector_context import source_path
+from modsecurity_test_framework.connector_context import source_path, load_tool
 
 import unittest
 
@@ -9,6 +9,16 @@ HARNESS = source_path("connectors/haproxy/harness/run_haproxy_smoke.sh")
 
 
 class ResponseHandleContractTest(unittest.TestCase):
+    def test_function_contract_selects_definition_after_prototype(self) -> None:
+        checker = load_tool("ci/checks/connectors/haproxy/check-haproxy-htx-overlay.py")
+        signature = "static int finish("
+        definition = "static int finish(void)\n{\n    return 17;\n}"
+        source = "static int finish(void);\nstatic int unrelated(void) { return 0; }\n" + definition
+        self.assertEqual(checker.function_body(source, signature), definition)
+        for invalid in ("static int finish(void);", source + "\n" + definition):
+            with self.subTest(source=invalid), self.assertRaisesRegex(ValueError, "expected one function definition"):
+                checker.function_body(invalid, signature)
+
     def test_response_handle_is_bounded_and_lower_hex_only(self) -> None:
         source = SOURCE.read_text(encoding="utf-8")
         self.assertIn("HAPROXY_MODSECURITY_HTX_RESPONSE_HANDLE_LENGTH 64U", source)
@@ -119,15 +129,18 @@ class ResponseHandleContractTest(unittest.TestCase):
         self.assertIn('"request disruptive decision"', source)
         self.assertIn('"request-body disruptive decision"', source)
         self.assertIn('"response-header disruptive decision"', source)
-        self.assertIn(
-            "every other disruptive precommit decision to the deterministic 503 path",
-            source,
-        )
+        checker = load_tool("ci/checks/connectors/haproxy/check-haproxy-htx-overlay.py")
+        action = checker.function_body(source, "static int haproxy_modsecurity_htx_apply_precommit_decision_or_fail_closed(")
+        self.assertIn("haproxy_modsecurity_htx_apply_precommit_decision(s, ctx, decision)", action)
+        self.assertIn("haproxy_modsecurity_htx_fail_closed_request_phase(s, ctx, stage)", action)
+        failure = checker.function_body(source, "static void haproxy_modsecurity_htx_fail_closed_request_phase(")
+        self.assertIn("haproxy_modsecurity_htx_fail_closed_precommit(s, ctx, stage)", failure)
+        self.assertIn("haproxy_modsecurity_htx_fail_closed_postcommit(s, ctx, stage)", failure)
 
     def test_direct_phase4_safe_is_log_only_and_strict_requests_abort(self) -> None:
         source = SOURCE.read_text(encoding="utf-8")
         self.assertIn('host_action = action == MSCONNECTOR_LATE_INTERVENTION_LOG_ONLY', source)
-        self.assertIn('? "log_only" : "abort_connection"', source)
+        self.assertIn('? "log_only" : "abort_stream"', source)
         self.assertIn("if (late_action != MSCONNECTOR_LATE_INTERVENTION_LOG_ONLY)", source)
         self.assertIn("MSCONNECTOR_PHASE4_MODE_STRICT", source)
         self.assertIn("stream_shutdown(s, SF_ERR_KILLED)", source)
@@ -145,7 +158,9 @@ class ResponseHandleContractTest(unittest.TestCase):
     def test_request_phase_is_single_and_uses_host_generated_identity(self) -> None:
         source = SOURCE.read_text(encoding="utf-8")
         self.assertIn('"duplicate request headers"', source)
-        self.assertIn('"haproxy-htx-%u"', source)
+        self.assertIn('"haproxy-htx-%llx-%u"', source)
+        self.assertIn("start_date.tv_sec", source)
+        self.assertIn("s->uniq_id", source)
         self.assertNotIn('strcasecmp(header->name, "x-request-id")', source)
 
     def test_companion_request_callbacks_require_one_local_p1_then_p2(self) -> None:
@@ -198,7 +213,14 @@ class ResponseHandleContractTest(unittest.TestCase):
         self.assertIn("haproxy_modsecurity_htx_fail_closed_postcommit(s, ctx,", companion_finish)
         start = source.index("static void haproxy_modsecurity_htx_fail_closed_postcommit(")
         end = source.index("\n}\n", start) + 3
-        self.assertIn("stream_shutdown(s, SF_ERR_KILLED)", source[start:end])
+        self.assertIn("haproxy_modsecurity_htx_abort_response_stream(s)", source[start:end])
+        start = source.index("static void haproxy_modsecurity_htx_abort_response_stream(")
+        end = source.index("\n}\n", start) + 3
+        abort = source[start:end]
+        self.assertIn("stream_shutdown(s, SF_ERR_KILLED)", abort)
+        self.assertIn("channel_htx_erase(&s->res", abort)
+        self.assertIn('strcmp(mux, "H1") == 0', abort)
+        self.assertIn("conn_xprt_shutw_hard(connection)", abort)
 
 
     def test_spop_ack_registers_response_handle(self) -> None:

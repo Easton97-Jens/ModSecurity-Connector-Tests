@@ -722,12 +722,94 @@ def _haproxy_spop_option_details(
     return value_type, allowed, effect, phase_relevance, security_relevance
 
 
+def haproxy_native_contract(text: str) -> tuple[bool, bool]:
+    """Recognize documentation variants, not host capability or qualification."""
+    text = re.sub(
+        r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|/\*.*?\*/|//[^\n]*',
+        lambda match: "" if match.group().startswith(("/*", "//")) else match.group(),
+        text, flags=re.S,
+    )
+
+    def body(name: str) -> str:
+        matches = re.findall(r"^static int " + re.escape(name)
+                             + r"\s*\([^;]*?\)\s*\{(.*?)^\}", text, re.M | re.S)
+        if len(matches) != 1:
+            raise ValueError("HAProxy native source contract is incomplete")
+        return re.sub(r"\s+", "", matches[0])
+
+    spool = '"request-spool-dir"' in text or '"request-spool-limit"' in text
+    strict = "haproxy_modsecurity_htx_strict_response_payload(" in text
+    if spool:
+        parser = body("haproxy_modsecurity_htx_filter_parse")
+        init = body("haproxy_modsecurity_htx_filter_init")
+        request = body("haproxy_modsecurity_htx_buffered_request_payload")
+        write = body("haproxy_modsecurity_htx_spool_write")
+        checks = (
+            'strcmp(args[pos],"request-spool-dir")==0' in parser,
+            'strcmp(args[pos],"request-spool-limit")==0' in parser,
+            "config->request_spool_limit=UINT64_C(67108864);" in parser,
+            "haproxy_modsecurity_htx_parse_u64(args[pos+1],1U,UINT64_C(1073741824),&config->request_spool_limit)" in parser,
+            "O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC" in init,
+            "(info.st_mode&0077)!=0" in init,
+            "O_TMPFILE|O_RDWR|O_CLOEXEC,0600" in init,
+            "config->request_spool_dir==NULL" in init and "PR_O_WREQ_BODY" in init,
+            "ctx->config->request_spool_limit-spool->stored" in write,
+            "STRM_FLT_FL_HOLD_HTTP_HDRS" in request,
+            "http_reply_and_close(s,413,http_error_message(s))" in request,
+            "haproxy_modsecurity_htx_spool_capture(" in request,
+            request.find("haproxy_modsecurity_htx_spool_capture(")
+            < request.find("haproxy_modsecurity_htx_finish_request(")
+            < request.find("haproxy_modsecurity_htx_spool_replay("),
+        )
+        if not all(checks):
+            raise ValueError("HAProxy request-spool source contract is incomplete")
+    if strict:
+        response = body("haproxy_modsecurity_htx_strict_response_payload")
+        dispatch = body("haproxy_modsecurity_htx_filter_response_payload")
+        if not all((
+            "!ctx->companion.mode&&ctx->config->common_config.phase4_mode==MSCONNECTOR_PHASE4_MODE_STRICT" in dispatch,
+            "returnhaproxy_modsecurity_htx_strict_response_payload(s,filter,msg,offset,len);" in dispatch,
+            "ctx->response.tail=malloc(8192U);" in response,
+            "if(value.len>32768U){value.len=32768U;}" in response,
+            "htx->flags&=~HTX_FL_EOM;" in response,
+            "haproxy_modsecurity_htx_finish_response(s,filter,msg,ctx)" in response,
+        )):
+            raise ValueError("HAProxy Strict-tail source contract is incomplete")
+    return spool, strict
+
+
+def _haproxy_spool_options(source: str, common: dict[str, str]) -> list[dict[str, Any]]:
+    fields = (
+        ("request-body-mode", "enum", "streamed | buffered", "streamed",
+         "native HTX zero-initialized request mode", "Selects direct request streaming or file-backed pre-upstream P2 gating.",
+         "buffered requires option http-buffer-request, rules-file, and request-spool-dir; it rejects the response-companion route.",
+         "Streaming can release bytes before P2; buffered releases request headers and replay bytes only after P2 allow."),
+        ("request-spool-dir", "path", "absolute private directory with Linux O_TMPFILE support", "none; required with buffered",
+         "native HTX parser has no spool-directory default", "Private directory for anonymous request replay files.",
+         "Startup pins a no-follow directory descriptor, rejects group/other permissions, and probes an anonymous 0600 file.",
+         "Provision a worker-writable private directory; no environment or public temporary-directory fallback. Synchronous disk IO can stall a worker."),
+        ("request-spool-limit", VALUE_TYPE_POSITIVE_DECIMAL_BYTES, "decimal bytes, 1..1073741824", "67108864",
+         "native HTX parser request_spool_limit", "Per-request replay-storage ceiling, separate from native engine body limits.",
+         "Duplicate, zero, malformed, and over-limit values fail parsing; storage-budget exhaustion returns HTTP 413, while real IO failures remain errors.",
+         "Budget active requests and filesystem capacity separately; this is not an aggregate reservation or an engine inspection limit."),
+    )
+    return [
+        _option("haproxy", name, "host_connector_directive", source, "haproxy_modsecurity_htx_filter_parse / haproxy_modsecurity_htx_filter_init",
+                syntax=f"{name} <value>", value_type=kind, allowed_values=allowed, default=default, default_source=origin,
+                required=False, contexts=common["contexts"], inheritance=common["inheritance"], merge_behavior=common["merge_behavior"],
+                validation=validation, phase_relevance="P2 request ingestion and replay after native allow.",
+                security_relevance=security, runtime_effect=effect, description=effect, example_file=common["example"])
+        for name, kind, allowed, default, origin, effect, validation, security in fields
+    ]
+
+
 def extract_haproxy(root: Path) -> list[dict[str, Any]]:
     source = "connectors/haproxy/htx-overlay/haproxy_modsecurity_htx_filter.c"
     text = _read(root, source)
     required = (HAPROXY_FILTER_NAME, "rules-file", "phase4-mode")
     if any(token not in text for token in required):
         raise ValueError("HAProxy HTX parser surface is incomplete")
+    spool, strict_tail = haproxy_native_contract(text)
     common = {
         "contexts": "The selected and checked-in native use is a HAProxy frontend. The local parser does not assert additional host scopes.",
         "inheritance": "No connector-local inheritance callback is registered; each filter declaration owns one filter configuration.",
@@ -771,6 +853,15 @@ def extract_haproxy(root: Path) -> list[dict[str, Any]]:
                 phase_relevance="Compatibility request path; it is not a native HTX P3/P4 configuration.", security_relevance="Do not promote this historical path as the selected native core.",
                 runtime_effect="Routes to the separate SPOE/SPOP compatibility service.", example_file="examples/haproxy/compatibility-spoe/haproxy-request-only.cfg", description="Compatibility-only SPOE filter.", compatibility_only=True),
     ]
+    if spool:
+        result.extend(_haproxy_spool_options(source, common))
+        result[0]["syntax"] += " [request-body-mode streamed|buffered] [request-spool-dir <path>] [request-spool-limit <bytes>]"
+        result[0]["allowed_values"] = "one required rules-file argument; optional phase4-mode and direct request-spool controls"
+    if strict_tail:
+        phase4 = next(option for option in result if option["name"] == "phase4-mode")
+        phase4["phase_relevance"] = "P4 only. Safe logs valid rule interventions at every response size; native errors remain failures. P1/P2/P3 enforcement is unchanged."
+        phase4["security_relevance"] = "Direct Strict retains an 8192-byte terminal tail until P4 and requests a stream abort on deny; transport resets require host verification. This does not qualify SPOP, HTTP/3, SSE, or gRPC."
+        phase4["runtime_effect"] = "Direct Strict inspects at most 32768 new bytes per callback and withholds response completion until P4; Safe preserves valid-rule response bytes."
     # The SPOP runtime may keep its config parser in a private part or module.
     # The parser body starts at the first config_set* helper definition.
     compatibility_path = runtime_file_defining(root / RUNTIME, "int config_set(")
@@ -3330,6 +3421,27 @@ def _inline_literal(value: str) -> str:
 
 
 GERMAN_TEXT: dict[str, str] = {
+    "streamed | buffered": "streamed | buffered",
+    "streamed": "streamed",
+    "native HTX zero-initialized request mode": "Mit null initialisierter nativer HTX-Requestmodus",
+    "Selects direct request streaming or file-backed pre-upstream P2 gating.": "Wählt direktes Request-Streaming oder die dateigestützte P2-Sperre vor dem Upstream.",
+    "buffered requires option http-buffer-request, rules-file, and request-spool-dir; it rejects the response-companion route.": "buffered benötigt option http-buffer-request, rules-file und request-spool-dir; die Response-Companion-Route wird abgelehnt.",
+    "Streaming can release bytes before P2; buffered releases request headers and replay bytes only after P2 allow.": "Streaming kann Bytes vor P2 freigeben; buffered gibt Requestheader und Replaybytes erst nach P2-Allow frei.",
+    "absolute private directory with Linux O_TMPFILE support": "absolutes privates Verzeichnis mit Linux-O_TMPFILE-Unterstützung",
+    "none; required with buffered": "keines; bei buffered erforderlich",
+    "native HTX parser has no spool-directory default": "Der native HTX-Parser hat kein Standard-Spool-Verzeichnis",
+    "Private directory for anonymous request replay files.": "Privates Verzeichnis für anonyme Request-Replaydateien.",
+    "Startup pins a no-follow directory descriptor, rejects group/other permissions, and probes an anonymous 0600 file.": "Beim Start wird ein Verzeichnis-Descriptor ohne Symlink-Folgen fixiert; Gruppen-/Fremdrechte werden abgelehnt und eine anonyme 0600-Datei wird erprobt.",
+    "Provision a worker-writable private directory; no environment or public temporary-directory fallback. Synchronous disk IO can stall a worker.": "Ein für den Worker beschreibbares privates Verzeichnis bereitstellen; kein Fallback über die Umgebung oder öffentliche temporäre Verzeichnisse. Synchrone Datenträger-IO kann einen Worker anhalten.",
+    "decimal bytes, 1..1073741824": "dezimale Bytes, 1..1073741824",
+    "native HTX parser request_spool_limit": "request_spool_limit im nativen HTX-Parser",
+    "Per-request replay-storage ceiling, separate from native engine body limits.": "Replay-Speicherobergrenze je Request, getrennt von nativen Engine-Body-Limits.",
+    "Duplicate, zero, malformed, and over-limit values fail parsing; storage-budget exhaustion returns HTTP 413, while real IO failures remain errors.": "Doppelte, nullwertige, fehlerhafte und zu große Werte werden abgelehnt; ein ausgeschöpftes Speicherbudget liefert HTTP 413, echte IO-Fehler bleiben Fehler.",
+    "Budget active requests and filesystem capacity separately; this is not an aggregate reservation or an engine inspection limit.": "Aktive Requests und Dateisystemkapazität getrennt einplanen; dies ist keine gemeinsame Reservierung und kein Inspection-Limit der Engine.",
+    "one required rules-file argument; optional phase4-mode and direct request-spool controls": "ein erforderliches rules-file-Argument; optional phase4-mode und direkte Request-Spool-Steuerung",
+    "P4 only. Safe logs valid rule interventions at every response size; native errors remain failures. P1/P2/P3 enforcement is unchanged.": "Nur P4. Safe protokolliert gültige Regelinterventionen bei jeder Antwortgröße; native Fehler bleiben Fehler. P1/P2/P3 werden unverändert durchgesetzt.",
+    "Direct Strict retains an 8192-byte terminal tail until P4 and requests a stream abort on deny; transport resets require host verification. This does not qualify SPOP, HTTP/3, SSE, or gRPC.": "Direktes Strict hält einen terminalen Rest von 8192 Bytes bis P4 zurück und fordert bei Deny einen Streamabbruch an; Transport-Resets benötigen einen Hostnachweis. Dies qualifiziert weder SPOP noch HTTP/3, SSE oder gRPC.",
+    "Direct Strict inspects at most 32768 new bytes per callback and withholds response completion until P4; Safe preserves valid-rule response bytes.": "Direktes Strict prüft höchstens 32768 neue Bytes pro Callback und hält den Antwortabschluss bis P4 zurück; Safe erhält die Antwortbytes bei gültigen Regeltreffern.",
     "268435456": "268435456",
     "67108864": "67108864",
     "SIDECAR_DEFAULT_SPOOL_CAPACITY": "SIDECAR_DEFAULT_SPOOL_CAPACITY",

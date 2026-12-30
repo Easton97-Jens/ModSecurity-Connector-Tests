@@ -13,13 +13,11 @@ import unittest
 from unittest import mock
 from unittest.mock import patch
 from pathlib import Path
+import modsecurity_connector_ci.checks.documentation.connector_config_reference as REFERENCE
 
 
 ROOT = connector_root()
 DOCUMENTATION_CHECKS = source_path('ci/checks/documentation', root=ROOT)
-
-
-import modsecurity_connector_ci.checks.documentation.connector_config_reference as REFERENCE
 
 
 class ConnectorConfigReferenceTests(unittest.TestCase):
@@ -401,6 +399,88 @@ class ConnectorConfigReferenceTests(unittest.TestCase):
             with self.subTest(case=label), patch.object(REFERENCE, "_read", return_value=source):
                 with self.assertRaisesRegex(ValueError, "output-filter source contract"):
                     REFERENCE.apache_phase4_runtime_effect(ROOT)
+
+    @staticmethod
+    def haproxy_spool_fixture() -> str:
+        # A small parser/lifecycle fixture; no runtime qualification is inferred.
+        return '''/* modsecurity-htx rules-file phase4-mode */
+static int haproxy_modsecurity_htx_filter_parse(void)
+{
+    config->request_spool_limit = UINT64_C(67108864);
+    if (strcmp(args[pos], "request-spool-dir") == 0) { parse_directory(); }
+    if (strcmp(args[pos], "request-spool-limit") == 0) {
+        haproxy_modsecurity_htx_parse_u64(args[pos + 1], 1U,
+            UINT64_C(1073741824), &config->request_spool_limit);
+    }
+}
+static int haproxy_modsecurity_htx_filter_init(void)
+{
+    if (config->request_spool_dir == NULL || !(px->options & PR_O_WREQ_BODY)) { return -1; }
+    open(directory, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if ((info.st_mode & 0077) != 0) { return -1; }
+    openat(directory_fd, ".", O_TMPFILE | O_RDWR | O_CLOEXEC, 0600);
+}
+static int haproxy_modsecurity_htx_spool_write(void)
+{
+    if (value.len > ctx->config->request_spool_limit - spool->stored) { return -2; }
+}
+static int haproxy_modsecurity_htx_buffered_request_payload(void)
+{
+    haproxy_modsecurity_htx_spool_capture(ctx);
+    if (!eom) { flags |= STRM_FLT_FL_HOLD_HTTP_HDRS; return 0; }
+    if (quota_exhausted) { http_reply_and_close(s, 413, http_error_message(s)); return -1; }
+    haproxy_modsecurity_htx_finish_request(s, filter, msg, ctx);
+    haproxy_modsecurity_htx_spool_replay(spool, htx);
+}
+static int haproxy_modsecurity_htx_strict_response_payload(void)
+{
+    ctx->response.tail = malloc(8192U);
+    if (value.len > 32768U) { value.len = 32768U; }
+    htx->flags &= ~HTX_FL_EOM;
+    haproxy_modsecurity_htx_finish_response(s, filter, msg, ctx);
+}
+static int haproxy_modsecurity_htx_filter_response_payload(void)
+{
+    if (!ctx->companion.mode && ctx->config->common_config.phase4_mode == MSCONNECTOR_PHASE4_MODE_STRICT) {
+        return haproxy_modsecurity_htx_strict_response_payload(s, filter, msg, offset, len);
+    }
+}
+'''
+
+    def test_haproxy_native_reference_matches_complete_spool_and_tail_contract(self) -> None:
+        source = self.haproxy_spool_fixture()
+        self.assertEqual(REFERENCE.haproxy_native_contract(source), (True, True))
+        with patch.object(REFERENCE, "_read", return_value=source):
+            options = {option["name"]: option for option in REFERENCE.extract_haproxy(ROOT)}
+        self.assertEqual(options["request-spool-limit"]["default"], "67108864")
+        self.assertIn("1..1073741824", options["request-spool-limit"]["allowed_values"])
+        self.assertIn("HTTP 413", options["request-spool-limit"]["validation"])
+        self.assertIn("required with buffered", options["request-spool-dir"]["default"])
+        self.assertIn("only after P2 allow", options["request-body-mode"]["security_relevance"])
+        self.assertIn("every response size", options["phase4-mode"]["phase_relevance"])
+        self.assertIn("does not qualify SPOP", options["phase4-mode"]["security_relevance"])
+        self.assertEqual(REFERENCE.german_translation_errors(options.values()), [])
+        self.assertIn("Replaydateien", REFERENCE._german_option(options["request-spool-dir"])["description"])
+
+    def test_haproxy_native_reference_rejects_partial_or_comment_only_upgrades(self) -> None:
+        source = self.haproxy_spool_fixture()
+        self.assertEqual(REFERENCE.haproxy_native_contract("/* " + source.replace("/*", "").replace("*/", "") + " */"), (False, False))
+        mutations = {
+            "changed quota": source.replace("UINT64_C(1073741824)", "UINT64_C(2147483648)"),
+            "public directory": source.replace("(info.st_mode & 0077) != 0", "0"),
+            "missing anonymous files": source.replace("O_TMPFILE", "O_CREAT"),
+            "no held headers": source.replace("STRM_FLT_FL_HOLD_HTTP_HDRS", "UNRELATED_FLAG"),
+            "replay before P2": source.replace("haproxy_modsecurity_htx_finish_request(s, filter, msg, ctx);", "").replace(
+                "haproxy_modsecurity_htx_spool_replay(spool, htx);", "haproxy_modsecurity_htx_spool_replay(spool, htx);\nhaproxy_modsecurity_htx_finish_request(s, filter, msg, ctx);"),
+            "capture missing": source.replace("haproxy_modsecurity_htx_spool_capture(ctx);", ""),
+            "wrong tail bound": source.replace("malloc(8192U)", "malloc(65536U)"),
+            "companion incorrectly promoted": source.replace("!ctx->companion.mode &&", ""),
+            "completion not held": source.replace("htx->flags &= ~HTX_FL_EOM;", ""),
+            "duplicate definition": source + source,
+        }
+        for label, changed in mutations.items():
+            with self.subTest(case=label), self.assertRaisesRegex(ValueError, "source contract is incomplete"):
+                REFERENCE.haproxy_native_contract(changed)
 
     def test_haproxy_spop_limits_match_runtime_contract(self) -> None:
         options = {

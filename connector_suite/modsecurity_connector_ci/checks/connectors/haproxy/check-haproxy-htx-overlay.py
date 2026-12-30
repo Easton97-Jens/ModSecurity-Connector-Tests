@@ -25,7 +25,17 @@ HTX_RUNTIME = source_path('connectors/haproxy/harness/run_haproxy_htx_runtime.sh
 
 
 def function_body(text: str, signature: str) -> str:
-    start = text.index(signature)
+    # A Strict payload callback can call a forward-declared EOS helper.
+    # Select its definition, never the first later brace after a prototype.
+    starts = []
+    for match in re.finditer(r"^" + re.escape(signature), text, re.M):
+        brace = text.find("{", match.end())
+        semicolon = text.find(";", match.end())
+        if brace != -1 and (semicolon == -1 or brace < semicolon):
+            starts.append(match.start())
+    if len(starts) != 1:
+        raise ValueError(f"expected one function definition: {signature}")
+    start = starts[0]
     open_brace = text.index("{", start)
     depth = 0
     for position in range(open_brace, len(text)):
@@ -119,7 +129,7 @@ def lifecycle_checks(source: str, binding: str, binding_header: str, bodies: dic
             < request_headers.rindex("register_data_filter(s, msg->chn, filter);"),
             "request headers dispatch to the current handler, which starts the per-stream transaction before payload forwarding",
         ),
-        ("haproxy_modsecurity_transaction_append_request_body_chunk" in request_append and "return (int)len;" in request_callback, "request payload forwards borrowed chunks without a connector-owned body buffer"),
+        ("haproxy_modsecurity_transaction_append_request_body_chunk" in request_append and "return (int)len;" in request_callback, "streamed request payload keeps its borrowed-chunk path; buffered gating has a separate replay path"),
         (
             "if (ctx->request.finished)" in request_end
             and "ctx->request.finished = 1;" in request_end
@@ -151,7 +161,7 @@ def lifecycle_checks(source: str, binding: str, binding_header: str, bodies: dic
         ),
         (source.count("haproxy_modsecurity_transaction_finish_response_body(") == 1, "source has one binding finish_response_body callsite"),
         ("msconnector_late_intervention_policy_init" in source and "msconnector_late_intervention_resolve" in source and "msconnector_late_intervention_action_name" in source and "resolved_policy_action" in source, "post-commit Phase 4 outcomes use the shared late-intervention policy"),
-        (all(token not in source for token in ("bodyless", "request_advertises_body", "request_body_bytes", "wait-for-body", "res.body", "chunk_memcat")), "overlay has no bodyless-request bypass or connector-owned response buffer"),
+        (all(token not in source for token in ("bodyless", "request_advertises_body", "request_body_bytes", "wait-for-body", "res.body", "chunk_memcat")), "overlay has no bodyless-request bypass or unbounded response materializer"),
         ("register_data_filter" in source and "unregister_data_filter" in source, "overlay registers only the active HAProxy data callbacks"),
     ]
 
