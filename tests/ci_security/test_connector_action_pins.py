@@ -280,9 +280,11 @@ class ConnectorActionPinsTests(unittest.TestCase):
         # amendments. Neither losing diagnostics nor losing output allocation
         # may be accepted as the current source.
         for line in current.splitlines(keepends=True):
-            if ('report_root="$verified_root/build/runtime-component-reports"' in line
-                    or "create_external_output_root(sys.argv[1]" in line
-                    or '"RUNTIME_REPORT_OUTPUT_ROOT=$report_root"' in line):
+            if (
+                'report_root="$verified_root/build/runtime-component-reports"' in line
+                or "create_external_output_root(sys.argv[1]" in line
+                or '"RUNTIME_REPORT_OUTPUT_ROOT=$report_root"' in line
+            ):
                 self.assertEqual(baseline.count(line), 1)
                 baseline = baseline.replace(line, "", 1)
         self.assertEqual(
@@ -307,8 +309,10 @@ class ConnectorActionPinsTests(unittest.TestCase):
             ),
             ("steps.runtime.outcome != 'success'", "true"),
             ("create_external_output_root(sys.argv[1]", "print(sys.argv[1]"),
-            ('"RUNTIME_REPORT_OUTPUT_ROOT=$report_root"',
-             '"RUNTIME_REPORT_OUTPUT_ROOT=$GITHUB_WORKSPACE"'),
+            (
+                '"RUNTIME_REPORT_OUTPUT_ROOT=$report_root"',
+                '"RUNTIME_REPORT_OUTPUT_ROOT=$GITHUB_WORKSPACE"',
+            ),
             (
                 "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
                 "actions/upload-artifact@" + "0" * 40,
