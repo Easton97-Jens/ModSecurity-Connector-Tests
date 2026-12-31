@@ -362,6 +362,43 @@ static int run_spop_body_lifecycle(
     return 0;
 }
 
+static int run_request_version_boundary_self_test(
+        haproxy_modsecurity_engine *engine,
+        haproxy_modsecurity_request *request,
+        haproxy_modsecurity_decision *decision) {
+    static const char *const supported[] = { "1.0", "1.1", "2.0", "3.0" };
+    static const char *const rejected[] = { NULL, "3", "3.1", "HTTP/3.0", "4.0", "3.0junk" };
+    haproxy_modsecurity_transaction *transaction;
+    haproxy_modsecurity_decision observed;
+    int result = 0;
+
+    for (size_t i = 0; i < sizeof(supported) / sizeof(supported[0]); ++i) {
+        request->http_version = supported[i];
+        transaction = NULL;
+        int rc = haproxy_modsecurity_transaction_begin_request_with_profile(
+            engine, request, "haproxy-htx", &observed, &transaction);
+        if (rc != 0 || transaction == NULL || observed.disruptive) {
+            result = lifecycle_failure(decision, "supported HTTP version rejected");
+        }
+        if (transaction != NULL) { haproxy_modsecurity_transaction_abort(transaction); }
+        if (result != 0) { goto done; }
+    }
+    for (size_t i = 0; i < sizeof(rejected) / sizeof(rejected[0]); ++i) {
+        request->http_version = rejected[i];
+        transaction = NULL;
+        int rc = haproxy_modsecurity_transaction_begin_request_with_profile(
+            engine, request, "haproxy-htx", &observed, &transaction);
+        if (rc == 0 || transaction != NULL) {
+            result = lifecycle_failure(decision, "unsupported HTTP version accepted");
+        }
+        if (transaction != NULL) { haproxy_modsecurity_transaction_abort(transaction); }
+        if (result != 0) { goto done; }
+    }
+done:
+    request->http_version = "1.1";
+    return result;
+}
+
 static int run_body_wrapper_lifecycle_self_test(
         const char *rules_file,
         haproxy_modsecurity_decision *decision) {
@@ -473,6 +510,9 @@ static int run_body_wrapper_lifecycle_self_test(
     transaction = 0;
 
     if (run_request_id_boundary_self_test(engine, &request, &observed, decision) != 0) {
+        goto cleanup;
+    }
+    if (run_request_version_boundary_self_test(engine, &request, decision) != 0) {
         goto cleanup;
     }
 

@@ -969,7 +969,7 @@
     {
       "framework_path": "connector_suite/adapters/haproxy/src/haproxy_modsecurity_binding_self_test.c",
       "source": "connectors/haproxy/src/haproxy_modsecurity_binding_self_test.c",
-      "source_sha256": "374a2a87cca07eb04f35ea43925c6583f0b32be6c2cf2f18db36f7e8f3c1b1e0"
+      "source_sha256": "37a4b5d674d8d740b1ee9d91399cd9634d8a6b2b971caafb4d6b1232dc4a45ee"
     },
     {
       "framework_path": "connector_suite/adapters/lighttpd/stock_sidecar/runtime_begin_smoke.c",
@@ -1382,7 +1382,7 @@
       "source_sha256": "0e59c41f53c8d1113d19be2ba65d527a802fbf2677a33349dceabf83614af6a5"
     }
   ],
-  "on_demand_definition_count": 10003,
+  "on_demand_definition_count": 10006,
   "purpose": "Framework-owned definition archive; connector_suite/config/testing/active-cases.json alone selects Connector defaults.",
   "schema_version": 2,
   "sources": [
@@ -2021,6 +2021,7 @@
       "contains_selected_definitions": [],
       "framework_path": "connector_suite/adapters/haproxy/htx-overlay/test_response_handle_contract.py",
       "on_demand_definitions": [
+        "connector_suite.adapters.haproxy.htx-overlay.test_response_handle_contract.ResponseHandleContractTest.test_function_contract_selects_definition_after_prototype",
         "connector_suite.adapters.haproxy.htx-overlay.test_response_handle_contract.ResponseHandleContractTest.test_response_handle_is_bounded_and_lower_hex_only",
         "connector_suite.adapters.haproxy.htx-overlay.test_response_handle_contract.ResponseHandleContractTest.test_companion_path_uses_the_typed_mrc1_client",
         "connector_suite.adapters.haproxy.htx-overlay.test_response_handle_contract.ResponseHandleContractTest.test_companion_error_mapping_preserves_supported_failure_classes",
@@ -2041,7 +2042,7 @@
         "connector_suite.adapters.haproxy.htx-overlay.test_response_handle_contract.ResponseHandleContractTest.test_spop_ack_registers_response_handle"
       ],
       "source": "connectors/haproxy/htx-overlay/test_response_handle_contract.py",
-      "source_sha256": "8fd81fe60356827c3e27502577da0da95863e45a90cc63b67cf896e1fa6bc310"
+      "source_sha256": "a51681e8d472be16ff817d4a507b369ac45bf0a0828c262fe34d07a63d852a55"
     },
     {
       "contains_selected_definitions": [],
@@ -5326,6 +5327,8 @@
         "modsecurity_connector_tests.test_connector_config_reference.ConnectorConfigReferenceTests.test_apache_phase4_descriptions_follow_each_parent_without_shared_state",
         "modsecurity_connector_tests.test_connector_config_reference.ConnectorConfigReferenceTests.test_apache_phase4_hold_selects_its_own_complete_description",
         "modsecurity_connector_tests.test_connector_config_reference.ConnectorConfigReferenceTests.test_apache_phase4_unknown_partial_or_reordered_paths_are_rejected",
+        "modsecurity_connector_tests.test_connector_config_reference.ConnectorConfigReferenceTests.test_haproxy_native_reference_matches_complete_spool_and_tail_contract",
+        "modsecurity_connector_tests.test_connector_config_reference.ConnectorConfigReferenceTests.test_haproxy_native_reference_rejects_partial_or_comment_only_upgrades",
         "modsecurity_connector_tests.test_connector_config_reference.ConnectorConfigReferenceTests.test_haproxy_spop_limits_match_runtime_contract",
         "modsecurity_connector_tests.test_connector_config_reference.ConnectorConfigReferenceTests.test_generator_preserves_disabled_remote_and_secure_nginx_file_contracts",
         "modsecurity_connector_tests.test_connector_config_reference.ConnectorConfigReferenceTests.test_german_translation_literal_keys_are_unique",
@@ -5340,7 +5343,7 @@
         "modsecurity_connector_tests.test_connector_config_reference.ConnectorConfigProjectionTests.test_projected_bytes_keep_exact_structural_and_other_output_checks"
       ],
       "source": "tests/test_connector_config_reference.py",
-      "source_sha256": "b1763dd5de4444607844d4fc7435e2ccd362a4f3a951083e6fc495e3f4464393"
+      "source_sha256": "e33a6ce1fde36a982c2195bb2d9fde7f1e2ca8f48b4625a70f9be71b406be664"
     },
     {
       "contains_selected_definitions": [],
