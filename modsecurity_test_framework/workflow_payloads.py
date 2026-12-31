@@ -24,7 +24,7 @@ from yaml.tokens import AliasToken, AnchorToken, TagToken
 MAX_WORKFLOW_BYTES = 1024 * 1024
 MAX_PAYLOAD_FILES = 64
 MAX_PAYLOAD_BYTES = 512 * 1024
-_APPROVED_CONTRACT_HASHES = frozenset({'bf5ed010dfcab68b4bad83e7c28bf9e022cd5ca79b5ea173aec0075bc96d2d59'})
+_APPROVED_CONTRACT_HASHES = frozenset({'a4b792754d6fc5dcada206a5ec7e8ac9c434d2e9802722d050abb1688dee53b1'})
 
 class WorkflowPayloadError(ValueError):
     """A canonical workflow payload or immutable contract differs."""

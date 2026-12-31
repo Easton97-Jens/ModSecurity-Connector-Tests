@@ -3,8 +3,10 @@ from modsecurity_test_framework.connector_context import connector_root
 from modsecurity_test_framework.storage import storage_root
 
 import json
+import io
 import os
 from pathlib import Path
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -16,11 +18,11 @@ from modsecurity_test_framework.storage import storage_root
 from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
 from modsecurity_test_framework.workflow_test_payloads import materialized_workflow_files
 
-_PAYLOAD_CONTRACT_SHA256 = 'bf5ed010dfcab68b4bad83e7c28bf9e022cd5ca79b5ea173aec0075bc96d2d59'
+_PAYLOAD_CONTRACT_SHA256 = 'a4b792754d6fc5dcada206a5ec7e8ac9c434d2e9802722d050abb1688dee53b1'
 _PAYLOAD_CONTRACT = trusted_workflow_contract(
     "sonarqube.yml", "contracts/private-diagnostics.py", _PAYLOAD_CONTRACT_SHA256,
     job_id="sonarqube", step_id="support-payload")
-_PAYLOAD_PATHS = {'ci/checks/analysis/sonar-native-security/validate.py': 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/validate.py', 'ci/checks/analysis/sonar-native-security/go_provenance.py': 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/go_provenance.py', 'private-path-routing': 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar_support_paths.py'}
+_PAYLOAD_PATHS = {'ci/checks/analysis/sonar-native-security/build-target.py': 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/build-target.py', 'ci/checks/analysis/sonar-native-security/validate.py': 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/validate.py', 'ci/checks/analysis/sonar-native-security/go_provenance.py': 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar-native-security/go_provenance.py', 'private-path-routing': 'connector_suite/modsecurity_connector_ci/checks/analysis/sonar_support_paths.py'}
 _PAYLOAD_STACK = ExitStack()
 _PAYLOAD_TREE = _PAYLOAD_STACK.enter_context(materialized_workflow_files(
     "sonarqube.yml", tuple(_PAYLOAD_PATHS.values()),
@@ -36,6 +38,7 @@ def payload_source(logical):
 
 
 VALIDATOR = _PAYLOAD_TREE.load_source(payload_source('ci/checks/analysis/sonar-native-security/validate.py'))
+BUILD_TARGET = _PAYLOAD_TREE.load_source(payload_source('ci/checks/analysis/sonar-native-security/build-target.py'))
 
 
 class NativeSecurityCaptureTest(unittest.TestCase):
@@ -258,6 +261,75 @@ if os.environ.get("ON_DEMAND_TESTS") != "1":
     def load_tests(loader, standard_tests, pattern):
         from modsecurity_connector_ci.lib.active_test_inventory import module_load_tests
         return module_load_tests(loader, standard_tests, pattern)
+
+
+class HaproxyPinnedSourceTest(unittest.TestCase):
+    """Only the exact patched bytes pinned by the Parent contract are admitted."""
+
+    UPSTREAM = b"int upstream;\n"
+    PATCHED = b"int patched;\n"
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="sonar-haproxy-unit-", dir=storage_root())
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        self.checkout, self.source, self.worktree = root / "checkout", root / "haproxy-9.9.9", root / "worktree"
+        self.checkout.mkdir()
+        for tree in (self.source, self.worktree):
+            (tree / "src").mkdir(parents=True)
+        (self.source / "src/fd.c").write_bytes(self.UPSTREAM)
+        self.compiled = self.worktree / "src/fd.c"
+        self.archive = root / "haproxy-9.9.9.tar.gz"
+        with tarfile.open(self.archive, "w:gz") as bundle:
+            member = tarfile.TarInfo("haproxy-9.9.9/src/fd.c")
+            member.size = len(self.UPSTREAM)
+            bundle.addfile(member, io.BytesIO(self.UPSTREAM))
+        original, patched = root / "original", root / "patched"
+        original.write_bytes(self.UPSTREAM)
+        patched.write_bytes(self.PATCHED)
+        self.hashes = {"before": VALIDATOR.digest(original), "after": VALIDATOR.digest(patched)}
+
+    def pin(self, files=None):
+        pin = {"version": "9.9.9"}
+        return pin if files is None else {**pin, "native_source_patch": {"source_files": files}}
+
+    def build(self, data, pin):
+        self.compiled.write_bytes(data)
+        foreign = {}
+        BUILD_TARGET.record_haproxy_foreign_sources(
+            {"sources": [str(self.compiled)]}, self.checkout, self.worktree,
+            self.source, "haproxy-9.9.9", foreign, pin)
+        return foreign
+
+    def validate(self, data, pin):
+        self.compiled.write_bytes(data)
+        expected = VALIDATOR.digest(self.compiled)
+        receipt = {"archive_sources": {str(self.compiled): {
+            "archive_member": "haproxy-9.9.9/src/fd.c", "sha256": expected}}}
+        VALIDATOR._verify_haproxy_sources(
+            self.archive, {str(self.compiled): expected}, self.worktree, receipt, pin)
+
+    def test_exact_upstream_or_pinned_patch_is_admitted(self):
+        for data, pin in ((self.UPSTREAM, self.pin()),
+                          (self.UPSTREAM, self.pin({"src/other.c": self.hashes})),
+                          (self.PATCHED, self.pin({"src/fd.c": self.hashes}))):
+            with self.subTest(data=data, pin=pin):
+                foreign = self.build(data, pin)
+                self.assertEqual(foreign[str(self.compiled)], {
+                    "archive_member": "haproxy-9.9.9/src/fd.c", "sha256": VALIDATOR.digest(self.compiled)})
+                self.validate(data, pin)
+
+    def test_every_other_source_is_rejected(self):
+        for data, pin in ((self.PATCHED, self.pin()),
+                          (self.PATCHED, self.pin({"src/other.c": self.hashes})),
+                          (b"int altered;\n", self.pin({"src/fd.c": self.hashes})),
+                          (self.UPSTREAM, self.pin({"src/fd.c": self.hashes})),
+                          (self.PATCHED, self.pin({"src/fd.c": {**self.hashes, "before": "0" * 64}}))):
+            with self.subTest(data=data, pin=pin):
+                with self.assertRaisesRegex(ValueError, "pinned archive member"):
+                    self.build(data, pin)
+                with self.assertRaisesRegex(ValueError, "pinned archive member"):
+                    self.validate(data, pin)
 
 
 if __name__ == "__main__":
