@@ -6,7 +6,7 @@
 
 | Feld | Wert |
 | --- | --- |
-| Änderungs-ID | CR-20261231-sonar-pinned-haproxy-patch |
+| Change-ID | CR-20261231-sonar-pinned-haproxy-patch |
 | Datum (UTC) | 2026-12-31 |
 | Basisrevision | `7cc749c69a17e482e895931a66ebaae25089af0b` |
 
@@ -22,11 +22,11 @@ Die workflow-eigenen Nutzdaten `build-target.py` und `validate.py` ändern sich,
 
 Eine Quelle ohne gepinnten Patch-Eintrag muss weiterhin ihrer Archivdatei entsprechen. Eine Quelle mit Eintrag wird nur zugelassen, wenn die Archivdatei die gepinnte Prüfsumme `before` und die kompilierte Datei die gepinnte Prüfsumme `after` hat. Jede andere Kombination wird abgelehnt.
 
-## Geprüfte Alternativen
+## Untersuchte Alternativen
 
 Den Vergleich für das HTX-Ziel auszulassen oder trotz des roten Checks zu mergen, würde die Herkunftsprüfung für alle HAProxy-Quellen entfernen.
 
-## Umsetzungsentscheidung
+## Implementierungsentscheidung
 
 Builder und Validator wenden dieselbe Regel unabhängig voneinander an. Der Validator liest das Archiv erneut und vertraut dem Beleg des Builders nicht. Der Aufbau des Belegs bleibt gleich.
 
@@ -44,7 +44,7 @@ Es ändern sich der Nutzdatentransport in `sonarqube.yml`, die geprüfte Vertrag
 
 Die Prüfung bleibt verpflichtend. Die zugelassene Abweichung ist auf exakte Dateiprüfsummen im Parent-Vertrag begrenzt, der bereits die Archivprüfsumme festlegt. Ein anderes Patch-Ergebnis braucht eine geprüfte Vertragsänderung.
 
-## Dokumentation und Laufzeitbelege
+## Dokumentation und Runtime-Evidenz
 
 Dieser Nachweis beschreibt CI-Verhalten. Es wurden keine Laufzeitbelege erhoben oder behauptet.
 
@@ -56,6 +56,6 @@ Der vollständige native HTX-Build mit Scan lief nicht lokal. Er läuft nach dem
 
 Auch der Parent speichert die geprüfte Vertragsprüfsumme. `test_sonar_support_bootstrap_identities_match_the_canonical_sources` schlägt deshalb gegen den aktuellen Parent fehl, bis dessen Submodul-Update die neue Prüfsumme übernimmt. Die Regel gilt für kompilierte Quelldateien. Gepatchte Header prüft der Parent-Producer beim Anwenden des Patches.
 
-## Abschließender Diff und Reviewstatus
+## Finaler Diff- und Review-Status
 
 Die Lieferung erfolgt über einen eigenen Framework-Pull-Request. Gitlink und Prüfsummen des Parents folgen in einem eigenen Parent-Pull-Request.
