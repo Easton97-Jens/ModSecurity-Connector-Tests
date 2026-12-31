@@ -206,7 +206,7 @@
     "tests/cases/transformations/v3_transformation_trim_block.yaml"
   ],
   "generator": "connector_suite/modsecurity_connector_ci/tools/update-test-archive.py",
-  "inventory_sha256": "8e33af7955a03974074d1cdeaee5fe216d2ceb5ad8bb91bbae624b877f1b971a",
+  "inventory_sha256": "afa8abbc5766c6220285dfb155c5835cb08e81752d4b49bf6aab792ccdb5c501",
   "native_extracted_definitions": [
     {
       "automatic_case": false,
@@ -11271,7 +11271,7 @@
         "modsecurity_connector_tests.test_remote_rules_disabled.RemoteRulesDisabledTest.test_all_connector_capabilities_report_remote_rules_disabled"
       ],
       "source": "tests/test_remote_rules_disabled.py",
-      "source_sha256": "b280f08a8005756ec3db0b334136eb1376bcace6ccc17428d3495879a1144eb4"
+      "source_sha256": "413ada8d9fa3fa7fc7a94623de3b539317950f3d65c3595406e84d3ecf8b3f51"
     },
     {
       "contains_selected_definitions": [],

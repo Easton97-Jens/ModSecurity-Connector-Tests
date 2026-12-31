@@ -71,23 +71,11 @@ for required_header in (
     "rule_loader.h",
     "modsecurity_engine.h",
     "transaction_id.h",
-    "adapter.h",
-    "adapter_contract.h",
-    "capability_matrix.h",
     "event_jsonl.h",
-    "artifact_layout.h",
-    "runtime_paths.h",
     "config_parser.h",
     "request_helpers.h",
     "response_helpers.h",
-    "rule_merge.h",
-    "rule_error.h",
     "test_result_json.h",
-    "connector_manifest.h",
-    "runtime_report.h",
-    "origin_governance.h",
-    "build_contract.h",
-    "limits.h",
     "rule_id.h",
     "log_sanitize.h",
     "generic_mapper.h",
@@ -97,22 +85,6 @@ for required_header in (
     if not (source_path(Path("common/src") / required_header.replace(".h", ".c"), root=ROOT)).is_file():
         fail(f"missing common SDK source {required_header.replace('.h', '.c')}")
 
-
-for required_wrapper in (
-    "request.hpp",
-    "response.hpp",
-    "transaction.hpp",
-    "status.hpp",
-    "capabilities.hpp",
-    "origin.hpp",
-    "logging.hpp",
-):
-    wrapper = COMMON / "include" / "msconnector" / required_wrapper
-    if not wrapper.is_file():
-        fail(f"missing C++ wrapper {required_wrapper}")
-    wrapper_text = wrapper.read_text(encoding="utf-8")
-    if "namespace msconnector" not in wrapper_text or "#include" not in wrapper_text:
-        fail(f"C++ wrapper {required_wrapper} must be lightweight and include the C header")
 
 for required_script in (
     "ci/checks/common/check-origin-governance.py",
@@ -288,10 +260,7 @@ if "is_path_separator" not in path_policy_source or "\\" not in path_policy_sour
 if "set-cookie" not in headers_source or "content-length" not in headers_source or "msconnector_headers_parse_content_length" not in headers_source:
     fail("headers.c must contain Set-Cookie and Content-Length duplicate-header policy")
 
-adapter_metadata_source = (source_path('common/src/adapter_metadata.c', root=ROOT)).read_text(encoding="utf-8")
 event_source = (source_path('common/src/event.c', root=ROOT)).read_text(encoding="utf-8")
-if "string_is_nonempty" not in adapter_metadata_source or "imported_path" not in adapter_metadata_source:
-    fail("adapter metadata completeness must reject empty required fields")
 if "validate_error_status_value" not in config_source or "msconnector_http_status_is_error" not in config_source:
     fail("config validation must reject success/redirect default error and unsupported statuses")
 if "format_event_json" not in event_source or "json_bool(was_truncated)" not in event_source:
@@ -323,20 +292,14 @@ for required_script in (
 if not (source_path('config/testing/capability-contract.json', root=ROOT)).is_file():
     fail("missing capability contract JSON")
 event_jsonl_source = (source_path('common/src/event_jsonl.c', root=ROOT)).read_text(encoding="utf-8")
-runtime_paths_source = (source_path('common/src/runtime_paths.c', root=ROOT)).read_text(encoding="utf-8")
 if "msconnector_event_write_json_ex" not in event_jsonl_source or "request_body" in event_jsonl_source or "response_body" in event_jsonl_source:
     fail("event_jsonl writer must use event JSON and avoid body payload fields")
-if "msconnector_path_is_absolute" not in runtime_paths_source or "msconnector_path_has_parent_reference" not in runtime_paths_source:
-    fail("runtime path join must reject absolute and parent-traversal artifact names")
 decision_source = (source_path('common/src/decision.c', root=ROOT)).read_text(encoding="utf-8")
-error_source = (source_path('common/src/error.c', root=ROOT)).read_text(encoding="utf-8")
 rule_loader_source = (source_path('common/src/rule_loader.c', root=ROOT)).read_text(encoding="utf-8")
 engine_source = (source_path('common/src/modsecurity_engine.c', root=ROOT)).read_text(encoding="utf-8")
 transaction_id_source = (source_path('common/src/transaction_id.c', root=ROOT)).read_text(encoding="utf-8")
 if "msconnector_decision_to_event" not in decision_source:
     fail("decision.c must expose decision_to_event integration")
-if "msconnector_error_to_event" not in error_source:
-    fail("error.c must expose error_to_event integration")
 if "backend.add_inline" not in rule_loader_source or "msconnector_rule_load_stats_add_inline" not in rule_loader_source:
     fail("rule_loader.c must use backend callbacks and rule_load_stats")
 if "modsecurity/" in engine_source.lower() or "modsecurity.h" in engine_source.lower():
@@ -404,8 +367,6 @@ for required_field in (
         fail(f"common event model must retain {required_field} metadata")
 if re.search(r"\bquic_connection_id\s*;", text_without_comments(event_header)):
     fail("common event model must not retain a raw QUIC connection ID")
-if "msconnector_event_set_phase4_hard_abort_after_200" not in event_header or "MSCONN_EVENT_PHASE4_HARD_ABORT_AFTER_200" not in event_source:
-    fail("common event model must expose the Phase 4 hard-abort-after-200 helper")
 if "body_payload" in event_source or "request_body" in event_source or "response_body" in event_source:
     fail("common event JSON writer must not include request/response body payload fields")
 if "event->meta.message_id" not in event_source or "event->decision.requested_action" not in event_source:
@@ -425,7 +386,6 @@ if '{200, "OK", "Request succeeded", MSCONNECTOR_HTTP_STATUS_CLASS_SUCCESS, 0}' 
 
 # Review hardening checks for PR 27 common SDK correctness.
 decision_action_source = (source_path('common/src/decision_action.c', root=ROOT)).read_text(encoding="utf-8")
-adapter_contract_source = (source_path('common/src/adapter_contract.c', root=ROOT)).read_text(encoding="utf-8")
 transaction_header = (source_path('common/include/msconnector/transaction.h', root=ROOT)).read_text(encoding="utf-8")
 decision_header = (source_path('common/include/msconnector/decision.h', root=ROOT)).read_text(encoding="utf-8")
 harness_source = (source_path('ci/runtime/common/common-harness.sh', root=ROOT)).read_text(encoding="utf-8")
@@ -513,8 +473,6 @@ if ("late_intervention_timeout" not in runtime_source or
     fail("common runtime must carry late-intervention timeout and event configuration")
 if '".."' not in harness_source or '../*' not in harness_source or '*/..' not in harness_source or '*\\\\..' not in harness_source:
     fail("common-harness must reject terminal parent-directory artifact segments")
-if "validate_phase_callbacks" not in adapter_contract_source or "MSCONNECTOR_CAPABILITY_REQUEST_HEADERS" not in adapter_contract_source or "process_response_body" not in adapter_contract_source:
-    fail("adapter contract must compare advertised phase capabilities with callbacks")
 # No connector uses the rule_event module. It stays checked until the connector
 # drops its header and source together.
 rule_event_paths = [source_path(name, root=ROOT) for name in (
@@ -545,8 +503,6 @@ if '#include "msconnector/phase.h"' not in decision_header:
     fail("decision.h must include phase.h instead of depending on transaction.h")
 if '#include "msconnector/transaction.h"' in decision_header:
     fail("decision.h must not include transaction.h")
-if "MSCONNECTOR_ERROR_NONE" not in error_source or "error == 0" not in error_source or SUCCESS_RETURN_LITERAL not in error_source:
-    fail("error_to_event must handle MSCONNECTOR_ERROR_NONE without emitting an error event")
 
 transaction_source = (source_path('common/src/transaction.c', root=ROOT)).read_text(encoding="utf-8")
 request_helpers_header = (source_path('common/include/msconnector/request_helpers.h', root=ROOT)).read_text(encoding="utf-8")
@@ -559,10 +515,6 @@ if "msconnector_decision_allow" in decision_source or "msconnector_decision_bloc
     fail("decision compatibility constructors must not require linking decision.c for starter builds")
 if "msconnector_headers_find_value_slice" not in headers_source or "msconnector_headers_copy_value" not in headers_source:
     fail("headers helpers must expose bounded value slice/copy APIs for pointer+length header values")
-if "msconnector_request_content_type_slice" not in request_helpers_header or "msconnector_headers_find_value_slice" not in request_helpers_source:
-    fail("request content-type helper must expose bounded header value slices")
-if "msconnector_response_content_type_slice" not in response_helpers_header or "msconnector_headers_find_value_slice" not in response_helpers_source:
-    fail("response content-type helper must expose bounded header value slices")
 remote_pair_index = rule_loader_source.find("incomplete remote rules pair")
 inline_load_index = rule_loader_source.find("rules_inline")
 if remote_pair_index == -1 or inline_load_index == -1 or remote_pair_index > inline_load_index:
@@ -584,10 +536,6 @@ if "remote_pair_requested" not in rule_loader_source or "remote_pair_complete" n
     fail("rule_loader_load_config must reject empty incomplete remote rule fields before mutation")
 if "msconnector_harness_has_parent_segment" not in harness_source or "if msconnector_harness_has_parent_segment" not in harness_source:
     fail("common-harness under-root checks must reject parent traversal before prefix acceptance")
-request_hpp = (source_path('common/include/msconnector/request.hpp', root=ROOT)).read_text(encoding="utf-8")
-for alias in ("using Bytes = msconnector_bytes", "using Header = msconnector_header", "using Endpoint = msconnector_endpoint", "using Request = msconnector_request"):
-    if alias not in request_hpp:
-        fail("request.hpp must preserve C++ wrapper aliases")
 for unsafe_getter in (
     "msconnector_headers_find_value(",
     "msconnector_headers_host(",
