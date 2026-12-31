@@ -459,6 +459,7 @@ runs:
             expected_cell_root="$expected_cell_parent/$TRUSTED_CRS_RUNTIME_RUN_ID"
             expected_verified_root="$expected_cell_root/verified"
             expected_build_root="$expected_verified_root/build"
+            expected_report_root="$expected_build_root/runtime-component-reports"
             expected_tmp_root="$expected_verified_root/tmp"
             expected_log_root="$expected_verified_root/logs"
             expected_cache_root="$expected_verified_root/cache-v2"
@@ -474,6 +475,7 @@ runs:
             test "$(/usr/bin/stat -Lc '%d:%i:%u:%g:%a' -- "$expected_cell_root")" = "$RUNTIME_CELL_ROOT_IDENTITY"
             test "$VERIFIED_RUN_ROOT" = "$expected_verified_root"
             test "$BUILD_ROOT" = "$expected_build_root"
+            test "$RUNTIME_REPORT_OUTPUT_ROOT" = "$expected_report_root"
             test "$TMP_ROOT" = "$expected_tmp_root"
             test "$LOG_ROOT" = "$expected_log_root"
             test "$CACHE_ROOT" = "$expected_cache_root"
@@ -530,6 +532,7 @@ runs:
                     RUNNER_TEMP="$TRUSTED_RUNNER_TEMP" \
                     VERIFIED_RUN_ROOT="$expected_verified_root" \
                     BUILD_ROOT="$expected_build_root" \
+                    RUNTIME_REPORT_OUTPUT_ROOT="$expected_report_root" \
                     SOURCE_ROOT="$expected_crs_source_root" \
                     CRS_SOURCE_DIR="$expected_crs_source_dir" \
                     TMP_ROOT="$expected_tmp_root" \

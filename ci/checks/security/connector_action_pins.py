@@ -54,11 +54,12 @@ REVIEWED_CURRENT_SOURCE_AMENDMENTS = {
     },
     ".github/actions/connector-ci/test-connectors-with-crs-no-mrts/connector-mode/action.yml": {
         "baseline_sha256": "748352eec501d6c8220cb64b405ebbd5ba1e6e2aa10d265d59610894685372c3",
-        "current_sha256": "cf58f54708d0765b236a903084a4142eda262c5c618f807fe4d4e5101b2fff4c",
+        "current_sha256": "bec8de1eddb3ca069bfc85e05c8f75fad3962f194ffd7b05aec89b0254a6614c",
         "reason": "Retain bounded Apache build diagnostics and allocate the invocation-local"
         " private report root before exporting it to the existing producers; verify"
-        " exact recorded MRTS provenance through the explicit no-MRTS preflight mode.",
-        "change_record": "CR-20261230-no-mrts-revision-preflight",
+        " exact recorded MRTS provenance through the explicit no-MRTS preflight mode;"
+        " carry the exact selected report root across the HAProxy clean environment.",
+        "change_record": "CR-20261230-haproxy-report-output-context",
     },
     ".github/actions/connector-ci/test-connectors-with-crs-no-mrts/aggregate-with-crs-no-mrts/action.yml": {
         "baseline_sha256": "00d7026f0d1d807f45883d3bfca1e7ab6afad7d4fa9971f4bcff7850e13e812b",
