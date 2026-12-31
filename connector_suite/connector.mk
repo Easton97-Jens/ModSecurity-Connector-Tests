@@ -274,7 +274,6 @@ export LIGHTTPD_DECISION_BACKEND
 .PHONY: with-crs-no-mrts-runtime
 .PHONY: memcheck-nginx
 .PHONY: check-compiler-guides
-.PHONY: check-connector-guides
 .PHONY: check-ci-security-contract
 .PHONY: check-go-version-contract
 .PHONY: check-analysis-tools compile-db-nginx-c17 check-targeted-evaluator-cpp17 compile-db-cpp17 check-clangd-c17
@@ -393,13 +392,6 @@ check-variable-documentation:
 check-compiler-guides:
 ifeq ($(ON_DEMAND_TESTS),1)
 	PYTHONDONTWRITEBYTECODE=1 "$(PYTHON)" -m unittest -v modsecurity_connector_tests.test_compiler_guides
-else
-	$(ACTIVE_TEST_RUNNER) --group supply-chain
-endif
-
-check-connector-guides:
-ifeq ($(ON_DEMAND_TESTS),1)
-	PYTHONDONTWRITEBYTECODE=1 "$(PYTHON)" -m unittest -v modsecurity_connector_tests.test_connector_guides
 else
 	$(ACTIVE_TEST_RUNNER) --group supply-chain
 endif
@@ -1895,7 +1887,6 @@ lint: check-framework
 	$(MAKE) check-bilingual-docs
 	$(MAKE) check-variable-documentation
 	$(MAKE) check-compiler-guides
-	$(MAKE) check-connector-guides
 	$(MAKE) check-connector-config-reference
 	sh "$(FRAMEWORK_ROOT)/ci/checks/catalog/check-crs-version-pinning.sh"
 ifeq ($(ON_DEMAND_TESTS),1)

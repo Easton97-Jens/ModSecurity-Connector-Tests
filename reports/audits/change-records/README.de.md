@@ -16,6 +16,7 @@ beschrieben.
 
 ## Aktuelle Records
 
+- [Entfernter Connector-Guide-Test (2026-12-31)](CR-20261231-retire-connector-guide-test.de.md)
 - [Geschlossenes natives C/C++-Quellprofil (2026-12-27)](CR-20261227-native-cpp-source-profile.de.md)
 - [Lebenszyklus-Matrix P1 bis P4 (2026-12-25)](20261225-07-lifecycle-matrix.de.md)
 - [Traefik-H1-Runner-Auswahl (2026-12-11)](20261211-01-traefik-h1-runner-selection.de.md)

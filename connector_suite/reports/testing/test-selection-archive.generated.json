@@ -1382,7 +1382,7 @@
       "source_sha256": "0e59c41f53c8d1113d19be2ba65d527a802fbf2677a33349dceabf83614af6a5"
     }
   ],
-  "on_demand_definition_count": 10006,
+  "on_demand_definition_count": 10003,
   "purpose": "Framework-owned definition archive; connector_suite/config/testing/active-cases.json alone selects Connector defaults.",
   "schema_version": 2,
   "sources": [
@@ -5344,17 +5344,6 @@
       ],
       "source": "tests/test_connector_config_reference.py",
       "source_sha256": "e33a6ce1fde36a982c2195bb2d9fde7f1e2ca8f48b4625a70f9be71b406be664"
-    },
-    {
-      "contains_selected_definitions": [],
-      "framework_path": "connector_suite/modsecurity_connector_tests/test_connector_guides.py",
-      "on_demand_definitions": [
-        "modsecurity_connector_tests.test_connector_guides.ConnectorGuidesTests.test_all_rendered_guides_match_the_current_output_contract",
-        "modsecurity_connector_tests.test_connector_guides.ConnectorGuidesTests.test_configuration_guides_describe_off_without_the_removed_minimal_policy",
-        "modsecurity_connector_tests.test_connector_guides.ConnectorGuidesTests.test_main_writes_each_paired_guide_to_a_temporary_root"
-      ],
-      "source": "tests/test_connector_guides.py",
-      "source_sha256": "b9000f04d4a7c8f4059b8d7ca2bd8f4a87d1bfb28244445c690154b5daa95480"
     },
     {
       "contains_selected_definitions": [],

@@ -943,7 +943,6 @@
     "tests/test_compiler_guides.py": "connector_suite/modsecurity_connector_tests/test_compiler_guides.py",
     "tests/test_connector_capabilities.py": "connector_suite/modsecurity_connector_tests/test_connector_capabilities.py",
     "tests/test_connector_config_reference.py": "connector_suite/modsecurity_connector_tests/test_connector_config_reference.py",
-    "tests/test_connector_guides.py": "connector_suite/modsecurity_connector_tests/test_connector_guides.py",
     "tests/test_engine_lifecycle_artifacts.py": "connector_suite/modsecurity_connector_tests/test_engine_lifecycle_artifacts.py",
     "tests/test_engine_response_limits.py": "connector_suite/modsecurity_connector_tests/test_engine_response_limits.py",
     "tests/test_ensure_test_matrix_language_switches.py": "connector_suite/modsecurity_connector_tests/test_ensure_test_matrix_language_switches.py",
