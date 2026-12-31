@@ -54,6 +54,8 @@ Der vollständige native HTX-Build mit Scan lief nicht lokal. Er läuft nach dem
 
 ## Einschränkungen und Restrisiko
 
+`test_ci_security_workflows.py` legt den geprüften Inhalt beider Sonar-Workflows des Parents fest. Ein Folge-Pull-Request setzt diese zwei Prüfsummen auf den Inhalt des Submodul-Updates im Parent.
+
 Auch der Parent speichert die geprüfte Vertragsprüfsumme. `test_sonar_support_bootstrap_identities_match_the_canonical_sources` schlägt deshalb gegen den aktuellen Parent fehl, bis dessen Submodul-Update die neue Prüfsumme übernimmt. Die Regel gilt für kompilierte Quelldateien. Gepatchte Header prüft der Parent-Producer beim Anwenden des Patches.
 
 ## Finaler Diff- und Review-Status

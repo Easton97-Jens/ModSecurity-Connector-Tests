@@ -54,6 +54,8 @@ The complete native HTX build and scan was not run locally. It runs in Parent CI
 
 ## Limitations and residual risk
 
+`test_ci_security_workflows.py` pins the reviewed content of both Parent Sonar workflows. A follow-up pull request sets these two digests to the content of the Parent submodule update.
+
 The Parent stores the reviewed contract digest too. `test_sonar_support_bootstrap_identities_match_the_canonical_sources` therefore fails against the current Parent until its submodule update adopts the new digest. The rule covers compiled source files. Patched headers are verified by the Parent producer when it applies the patch.
 
 ## Final diff and review status
