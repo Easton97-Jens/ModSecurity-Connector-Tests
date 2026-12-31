@@ -33,7 +33,7 @@ Den Test, sein Make-Ziel `check-connector-guides` und seinen Eintrag in der Sour
 
 ## Geänderte Dateien und Tests
 
-Geändert: `connector_suite/connector.mk`, `connector_suite/source-map.json`, das erzeugte Testarchiv, `.codex/inheritance-manifest.toml` und dieses Recordpaar; entfernt: `connector_suite/modsecurity_connector_tests/test_connector_guides.py`. `test_compiler_guides.py` prüft weiterhin die Guides, die das Parent-Repository veröffentlicht.
+Geändert: `connector_suite/connector.mk`, `connector_suite/source-map.json`, das erzeugte Testarchiv, der Quelldigest in `connector_suite/config/testing/active-cases.json`, `.codex/inheritance-manifest.toml` und dieses Recordpaar; entfernt: `connector_suite/modsecurity_connector_tests/test_connector_guides.py`. `test_compiler_guides.py` prüft weiterhin die Guides, die das Parent-Repository veröffentlicht.
 
 ## Befehle und Ergebnisse
 
@@ -41,6 +41,7 @@ Geändert: `connector_suite/connector.mk`, `connector_suite/source-map.json`, da
 | --- | --- | --- | --- |
 | `python connector_suite/modsecurity_connector_ci/tools/update-test-archive.py` | 0 | Archiv neu erzeugt | Keine |
 | `python connector_suite/modsecurity_connector_ci/tools/update-test-archive.py --check` | 0 | Archiv aktuell | Keine |
+| `python -P connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --check` | 0 | Bindungen nach `--apply` bestätigt | Keine |
 | `python .codex/bin/update-codex-inheritance.py --target framework --write` (Parent) | 0 | acht Digests aktualisiert | Keine |
 
 ## Sicherheitsauswirkung

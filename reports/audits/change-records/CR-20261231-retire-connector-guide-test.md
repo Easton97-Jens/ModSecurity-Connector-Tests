@@ -33,7 +33,7 @@ Remove the test, its `check-connector-guides` make target, and its source-map en
 
 ## Changed files and tests
 
-`connector_suite/connector.mk`, `connector_suite/source-map.json`, the generated test archive, `.codex/inheritance-manifest.toml`, and this record pair changed; `connector_suite/modsecurity_connector_tests/test_connector_guides.py` was removed. `test_compiler_guides.py` still covers the guides that the Parent publishes.
+`connector_suite/connector.mk`, `connector_suite/source-map.json`, the generated test archive, the source digest in `connector_suite/config/testing/active-cases.json`, `.codex/inheritance-manifest.toml`, and this record pair changed; `connector_suite/modsecurity_connector_tests/test_connector_guides.py` was removed. `test_compiler_guides.py` still covers the guides that the Parent publishes.
 
 ## Commands and results
 
@@ -41,6 +41,7 @@ Remove the test, its `check-connector-guides` make target, and its source-map en
 | --- | --- | --- | --- |
 | `python connector_suite/modsecurity_connector_ci/tools/update-test-archive.py` | 0 | archive regenerated | None |
 | `python connector_suite/modsecurity_connector_ci/tools/update-test-archive.py --check` | 0 | archive current | None |
+| `python -P connector_suite/modsecurity_connector_ci/tools/update-inventory-bindings.py --check` | 0 | bindings verified after `--apply` | None |
 | `python .codex/bin/update-codex-inheritance.py --target framework --write` (Parent) | 0 | eight digests updated | None |
 
 ## Security impact
