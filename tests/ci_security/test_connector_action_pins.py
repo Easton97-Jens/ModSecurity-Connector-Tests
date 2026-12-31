@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import runpy
 import subprocess
+import sys
 import tempfile
 import textwrap
 import unittest
@@ -179,7 +180,7 @@ class ConnectorActionPinsTests(unittest.TestCase):
             ),
             AMENDED: (
                 "748352eec501d6c8220cb64b405ebbd5ba1e6e2aa10d265d59610894685372c3",
-                "cf58f54708d0765b236a903084a4142eda262c5c618f807fe4d4e5101b2fff4c",
+                "bec8de1eddb3ca069bfc85e05c8f75fad3962f194ffd7b05aec89b0254a6614c",
             ),
             NO_MRTS_AGGREGATE: (
                 "00d7026f0d1d807f45883d3bfca1e7ab6afad7d4fa9971f4bcff7850e13e812b",
@@ -283,6 +284,121 @@ class ConnectorActionPinsTests(unittest.TestCase):
                 _, recorded = self.run_no_crs_build_step(connector)
                 self.assertEqual(recorded, {"ARGS": f"build-{connector}"})
 
+    def run_haproxy_report_context(
+        self, *, omit_report=False, wrong_report=False, unsafe_root=None
+    ):
+        """Execute the actual clean-environment assignments and real output guard."""
+        source = (ROOT / AMENDED).read_text()
+        marker = "    - name: Run selected real with-CRS no-MRTS runtime\n"
+        self.assertEqual(source.count(marker), 1)
+        step = source.split(marker, 1)[1].split("\n    - name:", 1)[0]
+        script = textwrap.dedent(step.split("      run: |\n", 1)[1])
+        declaration = next(
+            line
+            for line in script.splitlines()
+            if line.strip().startswith("expected_report_root=")
+        )
+        binding = next(
+            line
+            for line in script.splitlines()
+            if 'test "$RUNTIME_REPORT_OUTPUT_ROOT"' in line
+        )
+        clean_marker = "-- /usr/bin/env -i \\\n"
+        self.assertEqual(script.count(clean_marker), 1)
+        command = (
+            '/usr/bin/python3 -P "$GITHUB_WORKSPACE/modules/ModSecurity-test-Framework/'
+            'connector_suite/modsecurity_connector_ci/tools/run-active-tests.py" --group runtime-crs-haproxy'
+        )
+        transport = "/usr/bin/env -i \\\n" + script.split(clean_marker, 1)[1]
+        self.assertEqual(transport.count(command), 1)
+        transport = (
+            transport.split(command, 1)[0]
+            + '"$SETUP_PYTHON_PATH" -P -c "$REPORT_ROOT_PROBE"\n'
+        )
+        if omit_report:
+            assignment = next(
+                line
+                for line in transport.splitlines(keepends=True)
+                if "RUNTIME_REPORT_OUTPUT_ROOT=" in line
+            )
+            transport = transport.replace(assignment, "", 1)
+        temporary = tempfile.TemporaryDirectory(dir=os.environ.get("RUNNER_TEMP"))
+        self.addCleanup(temporary.cleanup)
+        base = Path(temporary.name).resolve()
+        workspace = base / "checkout"
+        framework = workspace / "modules/ModSecurity-test-Framework"
+        package = framework / "connector_suite/modsecurity_connector_ci/lib"
+        package.mkdir(parents=True)
+        (package.parent / "__init__.py").write_text("")
+        (package / "__init__.py").write_text("")
+        guard = "connector_suite/modsecurity_connector_ci/lib/report_output_paths.py"
+        (package / "report_output_paths.py").write_bytes((ROOT / guard).read_bytes())
+        build = (workspace if unsafe_root == "source" else base / "external") / "build"
+        report = build / "runtime-component-reports"
+        report.mkdir(mode=0o700, parents=True)
+        if unsafe_root == "symlink":
+            report.rmdir()
+            target = base / "real-report"
+            target.mkdir(mode=0o700)
+            report.symlink_to(target, target_is_directory=True)
+        environment = {
+            "PATH": "/usr/bin:/bin",
+            "HOME": str(base),
+            "GITHUB_WORKSPACE": str(workspace),
+            "SETUP_PYTHON_PATH": sys.executable,
+            "TRUSTED_RUNNER_TEMP": str(base),
+            "TRUSTED_CRS_RUNTIME_RUN_ID": "report-context",
+            "RUNTIME_PARENT_SHA": "1" * 40,
+            "RUNTIME_FRAMEWORK_SHA": "2" * 40,
+            "RUNTIME_MRTS_SHA": "3" * 40,
+            "expected_build_root": str(build),
+            "expected_tmp_root": str(base / "tmp"),
+            "expected_verified_root": str(base / "external"),
+            "expected_crs_source_root": str(base / "crs"),
+            "expected_crs_source_dir": str(base / "crs/coreruleset"),
+            "expected_log_root": str(base / "logs"),
+            "expected_cache_root": str(base / "cache"),
+            "expected_component_cache": str(base / "cache/shared"),
+            "expected_pycache_root": str(base / "pycache"),
+            "RUNTIME_REPORT_OUTPUT_ROOT": str(
+                base / "wrong-report" if wrong_report else report
+            ),
+            "REPORT_ROOT_PROBE": (
+                "import os; from pathlib import Path; "
+                "from modsecurity_connector_ci.lib.report_output_paths import resolve_external_output_root; "
+                "print(resolve_external_output_root(os.environ.get('RUNTIME_REPORT_OUTPUT_ROOT'), "
+                "connector_root=Path(os.environ['CONNECTOR_ROOT']), framework_root=Path(os.environ['TEST_ROOT'])))"
+            ),
+        }
+        process = subprocess.run(
+            ["bash", "-e", "-c", declaration + "\n" + binding + "\n" + transport],
+            cwd=base,
+            env=environment,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return report, process
+
+    def test_haproxy_runtime_keeps_private_report_root_across_clean_environment(self):
+        report, process = self.run_haproxy_report_context()
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertEqual(process.stdout.strip(), str(report))
+
+    def test_haproxy_runtime_missing_or_wrong_report_root_is_rejected(self):
+        for options in ({"omit_report": True}, {"wrong_report": True}):
+            with self.subTest(options=options):
+                _, process = self.run_haproxy_report_context(**options)
+                self.assertNotEqual(process.returncode, 0)
+                self.assertEqual(process.stdout, "")
+
+    def test_haproxy_runtime_report_root_validation_remains_required(self):
+        for kind in ("source", "symlink"):
+            with self.subTest(kind=kind):
+                _, process = self.run_haproxy_report_context(unsafe_root=kind)
+                self.assertNotEqual(process.returncode, 0)
+                self.assertEqual(process.stdout, "")
+
     def test_amended_source_cannot_return_to_baseline_without_diagnostics(self):
         root = self.fixture()
         path = root / AMENDED
@@ -306,6 +422,11 @@ class ConnectorActionPinsTests(unittest.TestCase):
                 'report_root="$verified_root/build/runtime-component-reports"' in line
                 or "create_external_output_root(sys.argv[1]" in line
                 or '"RUNTIME_REPORT_OUTPUT_ROOT=$report_root"' in line
+                or 'expected_report_root="$expected_build_root/runtime-component-reports"'
+                in line
+                or 'test "$RUNTIME_REPORT_OUTPUT_ROOT" = "$expected_report_root"'
+                in line
+                or 'RUNTIME_REPORT_OUTPUT_ROOT="$expected_report_root"' in line
             ):
                 self.assertEqual(baseline.count(line), 1)
                 baseline = baseline.replace(line, "", 1)
