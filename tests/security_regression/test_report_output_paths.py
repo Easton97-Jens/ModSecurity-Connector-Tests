@@ -84,6 +84,43 @@ class LegacyReportOutputTests(ReportOutputFixture):
     "external runtime output requires POSIX non-following directory descriptors",
 )
 class ExternalReportOutputTests(ReportOutputFixture):
+    def test_explicit_creation_allocates_missing_private_components(self) -> None:
+        selected = self.runtime / "new-build" / "runtime-component-reports"
+        self.assertEqual(
+            output_paths.create_external_output_root(selected, **self.roots()), selected
+        )
+        for path in (selected.parent, selected):
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o700)
+            self.assertEqual(path.stat().st_uid, os.geteuid())
+        self.assertEqual(
+            output_paths.resolve_external_output_root(selected, **self.roots()), selected
+        )
+
+    def test_creation_rejects_invalid_locations_before_writing(self) -> None:
+        for path in (
+            self.framework / "missing", self.connector / "missing", self.base,
+            self.runtime / ".git" / "missing", self.runtime / ".." / "missing",
+            Path("relative-output"), Path("/tmp"),
+        ):
+            with self.subTest(path=path):
+                self.rejected_without_creation(
+                    lambda: output_paths.create_external_output_root(path, **self.roots())
+                )
+
+    def test_creation_does_not_repair_nonprivate_existing_leaf(self) -> None:
+        self.runtime.chmod(0o755)
+        self.rejected_without_creation(
+            lambda: output_paths.create_external_output_root(self.runtime, **self.roots())
+        )
+        self.assertEqual(stat.S_IMODE(self.runtime.stat().st_mode), 0o755)
+
+    def test_creation_does_not_follow_an_ancestor_symlink(self) -> None:
+        link = self.base / "runtime-link"
+        link.symlink_to(self.runtime, target_is_directory=True)
+        self.rejected_without_creation(
+            lambda: output_paths.create_external_output_root(link / "missing", **self.roots())
+        )
+
     def test_explicit_private_external_directory_and_existing_report_tree(self) -> None:
         report_parent = self.runtime / "reports"
         report_parent.mkdir(mode=0o700)

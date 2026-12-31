@@ -10,6 +10,7 @@ import unittest
 from unittest import mock
 
 from modsecurity_connector_tests.framework_test_trust import trusted_framework_root
+from modsecurity_test_framework.workflow_sources import read_connector_workflow
 
 
 ROOT = connector_root()
@@ -547,7 +548,7 @@ class RuntimeEnvironmentSnapshotContractTest(unittest.TestCase):
             canonical_runner,
         )
         self.assertIn(
-            "LIGHTTPD_HOST_BINARY_RESOLVER=$CONNECTOR_ROOT/ci/runtime/lifecycle/resolve-lighttpd-host-binary.py",
+            "LIGHTTPD_HOST_BINARY_RESOLVER=$TEST_ROOT/connector_suite/modsecurity_connector_ci/runtime/lifecycle/resolve-lighttpd-host-binary.py",
             canonical_runner,
         )
         self.assertIn(
@@ -583,9 +584,10 @@ class RuntimeEnvironmentSnapshotContractTest(unittest.TestCase):
         edit from silently reintroducing a floating NGINX source for one
         full-smoke variant while the other remains pinned.
         """
-        workflow = (source_path('.github/workflows/test-full-smoke-sequential.yml', root=ROOT)).read_text(
-            encoding="utf-8"
+        workflow = read_connector_workflow(
+            source_path('.github/workflows/test-full-smoke-sequential.yml', root=ROOT)
         )
+        workflow = workflow.split("  manual-heavy-runtime-validation:\n", 1)[1]
         matrix_start = workflow.index("      matrix:\n        variant:\n")
         env_start = workflow.index("    env:\n", matrix_start)
         steps_start = workflow.index("    steps:\n", env_start)
@@ -598,13 +600,14 @@ class RuntimeEnvironmentSnapshotContractTest(unittest.TestCase):
                 self.assertIn('BUILD_NGINX_FROM_SOURCE: "1"', nginx_env)
                 self.assertIn("NGINX_SOURCE_MODE: github-release", nginx_env)
                 self.assertIn("NGINX_SOURCE_REPO_URL: https://github.com/nginx/nginx", nginx_env)
-                self.assertIn("NGINX_RELEASE_TAG: release-1.31.8", nginx_env)
-                self.assertIn("NGINX_SOURCE_GIT_REF: release-1.31.8", nginx_env)
-                self.assertIn("NGINX_RELEASE_ASSET_NAME: nginx-1.31.8.tar.gz", nginx_env)
-                self.assertIn(
-                    "NGINX_SHA256: 0652b760b3b772d2ec17b47c2fc15d9a95e6fe35cd5b877eadc1a62d9bc75af1",
-                    nginx_env,
-                )
+                reviewed = load_source(ROOT / "ci/lib/reviewed_nginx_transition.py").NEW_NGINX
+                for field, identity in (
+                    ("NGINX_RELEASE_TAG", "release_tag"),
+                    ("NGINX_SOURCE_GIT_REF", "source_ref"),
+                    ("NGINX_RELEASE_ASSET_NAME", "release_asset_name"),
+                    ("NGINX_SHA256", "archive_sha256"),
+                ):
+                    self.assertIn(f"{field}: {reviewed[identity]}", nginx_env)
                 self.assertIn('NGINX_REQUIRE_PINNED_PROVENANCE: "1"', nginx_env)
 
         self.assertNotIn("NGINX_RELEASE_TAG: latest", nginx_env)
@@ -617,7 +620,7 @@ class RuntimeEnvironmentSnapshotContractTest(unittest.TestCase):
 
     def test_with_crs_replaces_the_cache_owned_source_with_a_fresh_run_source(self) -> None:
         helper = source_path('ci/runtime/lifecycle/prepare-fresh-crs-source.sh', root=ROOT)
-        makefile = (source_path('Makefile', root=ROOT)).read_text(encoding="utf-8")
+        makefile = (FRAMEWORK_ROOT / "connector_suite/connector.mk").read_text(encoding="utf-8")
         target_start = makefile.index("test-with-crs: check-framework prepare-runtime-components")
         target_end = makefile.index("\n\nmrts-generate:", target_start)
         target = makefile[target_start:target_end]
@@ -931,8 +934,8 @@ class RuntimeEnvironmentSnapshotContractTest(unittest.TestCase):
                 self.assertIn("Error 77", result.stderr)
 
     def test_full_smoke_cleanup_is_opt_in_and_skipping_it_keeps_the_matrix_eligible(self) -> None:
-        workflow = (source_path('.github/workflows/test-full-smoke-sequential.yml', root=ROOT)).read_text(
-            encoding="utf-8"
+        workflow = read_connector_workflow(
+            source_path('.github/workflows/test-full-smoke-sequential.yml', root=ROOT)
         )
         dispatch_start = workflow.index("  workflow_dispatch:\n")
         permissions_start = workflow.index("\npermissions:", dispatch_start)
@@ -946,29 +949,30 @@ class RuntimeEnvironmentSnapshotContractTest(unittest.TestCase):
         self.assertIn("required: false", dispatch)
         self.assertIn("default: false", dispatch)
         self.assertIn("type: boolean", dispatch)
-        self.assertIn("if: ${{ inputs.cleanup_artifacts }}", cleanup_job)
+        self.assertIn("if: ${{ inputs.on_demand && inputs.cleanup_artifacts }}", cleanup_job)
         self.assertIn("needs: cleanup-artifacts", matrix_job)
-        self.assertIn("if: ${{ always() }}", matrix_job)
+        self.assertIn("if: ${{ always() && inputs.on_demand }}", matrix_job)
 
     def test_full_smoke_variants_use_isolated_verified_state_and_pycache_roots(self) -> None:
-        workflow = (source_path('.github/workflows/test-full-smoke-sequential.yml', root=ROOT)).read_text(
-            encoding="utf-8"
+        workflow = read_connector_workflow(
+            source_path('.github/workflows/test-full-smoke-sequential.yml', root=ROOT)
         )
         paths_start = workflow.index("      - name: Initialize paths\n")
         next_step = workflow.index("\n      - name: Lint and py-compile\n", paths_start)
         initialize_paths = workflow[paths_start:next_step]
 
         self.assertIn('functional_job_root="$(/usr/bin/sudo -n /usr/bin/mktemp -d /tmp/ModSecurity-conector-nginx-functional-root.XXXXXX)"', initialize_paths)
+        self.assertIn("readonly ownership_mode_format='%u:%g:%a'", initialize_paths)
         for fragment in (
-            'test "$(/usr/bin/stat -c \'%u:%g:%a\' "$functional_job_root")" = 0:0:700',
+            'test "$(/usr/bin/stat -c "$ownership_mode_format" "$functional_job_root")" = 0:0:700',
             '/usr/bin/sudo -n /bin/chmod 711 "$functional_job_root"',
-            'test "$(/usr/bin/stat -c \'%u:%g:%a\' "$functional_job_root")" = 0:0:711',
+            'test "$(/usr/bin/stat -c "$ownership_mode_format" "$functional_job_root")" = 0:0:711',
             'verified_root="$functional_job_root/ModSecurity-conector-nginx-exact-head"',
             'functional_parent="$functional_job_root/ModSecurity-conector-nginx-functional-parent"',
             '/usr/bin/sudo -n /bin/chown "$runner_uid:$runner_gid" "$verified_root"',
             '/usr/bin/sudo -n /bin/chmod 700 "$verified_root"',
-            'test "$(/usr/bin/stat -c \'%u:%g:%a\' "$verified_root")" = "$runner_uid:$runner_gid:700"',
-            'test "$(/usr/bin/stat -c \'%u:%g:%a\' "$functional_parent")" = 0:0:711',
+            'test "$(/usr/bin/stat -c "$ownership_mode_format" "$verified_root")" = "$runner_uid:$runner_gid:700"',
+            'test "$(/usr/bin/stat -c "$ownership_mode_format" "$functional_parent")" = 0:0:711',
             'test "$worker_uid" -ne 0', 'test "$worker_gid" -ne 0',
             'echo "XDG_STATE_HOME=$verified_root/state"',
             'echo "PYTHONPYCACHEPREFIX=$verified_root/python-pycache"',
@@ -979,7 +983,9 @@ class RuntimeEnvironmentSnapshotContractTest(unittest.TestCase):
         self.assertNotIn('verified_root="$RUNNER_TEMP/ModSecurity-conector-verified"', initialize_paths)
 
     def test_legacy_collector_retains_current_normalized_result_without_cache_trees(self) -> None:
-        workflow = (source_path('.github/workflows/open-connectors-smoke.yml', root=ROOT)).read_text()
+        workflow = read_connector_workflow(
+            source_path('.github/workflows/open-connectors-smoke.yml', root=ROOT)
+        )
         initialize = workflow.split("      - name: Initialize runtime paths\n", 1)[1].split("\n      - name:", 1)[0]
         self.assertIn('echo "RUNTIME_EVIDENCE_ROOT=$verified_root/evidence/runtime-evidence"', initialize)
         step = workflow.split("      - name: Collect smoke evidence\n", 1)[1].split("\n      - name:", 1)[0]

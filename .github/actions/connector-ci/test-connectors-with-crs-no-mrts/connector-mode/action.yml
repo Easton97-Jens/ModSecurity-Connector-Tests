@@ -68,7 +68,7 @@ runs:
         test "$parent_commit" = "$EXPECTED_PARENT_SHA"
         test "$base_commit" = "$EXPECTED_BASE_SHA"
         python3 -I ci/tools/read-framework-revisions.py \
-          --parent-sha "$EXPECTED_PARENT_SHA" --format github-output >> "$GITHUB_OUTPUT"
+          --parent-sha "$EXPECTED_PARENT_SHA" --no-mrts-runtime --format github-output >> "$GITHUB_OUTPUT"
 
     - name: Install hash-locked Framework CI dependency
       id: install-framework-ci
@@ -122,6 +122,8 @@ runs:
         test ! -L "$cell_root"
         mkdir "$cell_root"
         chmod 700 "$cell_parent" "$cell_root"
+        report_root="$verified_root/build/runtime-component-reports"
+        python3 -P -B -c 'import os, sys; from pathlib import Path; from modsecurity_connector_ci.lib.report_output_paths import create_external_output_root; create_external_output_root(sys.argv[1], connector_root=Path(os.environ["CONNECTOR_ROOT"]), framework_root=Path(os.environ["TEST_ROOT"]))' "$report_root"
         {
           printf '%s\n' "VERIFIED_RUN_ROOT=$verified_root"
           printf '%s\n' "BUILD_ROOT=$verified_root/build"
@@ -130,6 +132,7 @@ runs:
           printf '%s\n' "LOG_ROOT=$verified_root/logs"
           printf '%s\n' "CACHE_ROOT=$verified_root/cache-v2"
           printf '%s\n' "CONNECTOR_COMPONENT_CACHE=$verified_root/cache-v2/shared"
+          printf '%s\n' "RUNTIME_REPORT_OUTPUT_ROOT=$report_root"
           printf '%s\n' "FRAMEWORK_ROOT=$GITHUB_WORKSPACE/modules/ModSecurity-test-Framework"
           printf '%s\n' "PYTHON=$SETUP_PYTHON_PATH"
           printf '%s\n' "PYTHONPYCACHEPREFIX=$RUNNER_TEMP/python-pycache"
@@ -456,6 +459,7 @@ runs:
             expected_cell_root="$expected_cell_parent/$TRUSTED_CRS_RUNTIME_RUN_ID"
             expected_verified_root="$expected_cell_root/verified"
             expected_build_root="$expected_verified_root/build"
+            expected_report_root="$expected_build_root/runtime-component-reports"
             expected_tmp_root="$expected_verified_root/tmp"
             expected_log_root="$expected_verified_root/logs"
             expected_cache_root="$expected_verified_root/cache-v2"
@@ -471,6 +475,7 @@ runs:
             test "$(/usr/bin/stat -Lc '%d:%i:%u:%g:%a' -- "$expected_cell_root")" = "$RUNTIME_CELL_ROOT_IDENTITY"
             test "$VERIFIED_RUN_ROOT" = "$expected_verified_root"
             test "$BUILD_ROOT" = "$expected_build_root"
+            test "$RUNTIME_REPORT_OUTPUT_ROOT" = "$expected_report_root"
             test "$TMP_ROOT" = "$expected_tmp_root"
             test "$LOG_ROOT" = "$expected_log_root"
             test "$CACHE_ROOT" = "$expected_cache_root"
@@ -527,6 +532,7 @@ runs:
                     RUNNER_TEMP="$TRUSTED_RUNNER_TEMP" \
                     VERIFIED_RUN_ROOT="$expected_verified_root" \
                     BUILD_ROOT="$expected_build_root" \
+                    RUNTIME_REPORT_OUTPUT_ROOT="$expected_report_root" \
                     SOURCE_ROOT="$expected_crs_source_root" \
                     CRS_SOURCE_DIR="$expected_crs_source_dir" \
                     TMP_ROOT="$expected_tmp_root" \

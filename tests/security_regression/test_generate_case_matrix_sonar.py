@@ -107,6 +107,17 @@ class GenerateCaseMatrixSonarTests(unittest.TestCase):
                 self.assertEqual(module.main(["--framework-root", str(framework),
                                              "--connector-root", str(connector),
                                              "--output-root", str(framework), "--skip-root-summary"]), 0)
+                # Existing outputs must be refreshed when this reader-facing
+                # note is missing, even if all source tables are unchanged.
+                coverage = module.active_report_layout().generated_reports[module.COVERAGE_SUMMARY_REPORT]
+                german = coverage.with_name(module.generated_de_filename(coverage.name))
+                original = german.read_text(encoding="utf-8")
+                self.assertIn(module.GERMAN_GENERATED_COMPANION_NOTE, original)
+                german.write_text(original.replace(module.GERMAN_GENERATED_COMPANION_NOTE, ""), encoding="utf-8")
+                self.assertEqual(module.main(["--framework-root", str(framework),
+                                             "--connector-root", str(connector),
+                                             "--output-root", str(framework), "--skip-root-summary"]), 0)
+                self.assertIn(module.GERMAN_GENERATED_COMPANION_NOTE, german.read_text(encoding="utf-8"))
             self.assertFalse(module.RUNTIME_OBSERVATIONS_ENABLED)
             coverage = module.active_report_layout().generated_reports[module.COVERAGE_SUMMARY_REPORT]
             for path in (coverage, coverage.with_name(module.generated_de_filename(coverage.name))):
@@ -114,6 +125,9 @@ class GenerateCaseMatrixSonarTests(unittest.TestCase):
                 self.assertIn("mrts: 1", text)
                 self.assertNotIn("Golden Drift", text)
                 self.assertNotIn("observed classifications", text)
+            self.assertNotIn(module.GERMAN_GENERATED_COMPANION_NOTE, coverage.read_text(encoding="utf-8"))
+            self.assertIn(module.GERMAN_GENERATED_COMPANION_NOTE,
+                          coverage.with_name(module.generated_de_filename(coverage.name)).read_text(encoding="utf-8"))
             matrix = module.active_report_layout().generated_reports[module.CASE_MATRIX_REPORT]
             self.assertIn("declared-mrts-case", matrix.read_text(encoding="utf-8"))
             for name in (module.RUNTIME_MATRIX_REPORT, module.APACHE_RUNTIME_RESULTS_REPORT,

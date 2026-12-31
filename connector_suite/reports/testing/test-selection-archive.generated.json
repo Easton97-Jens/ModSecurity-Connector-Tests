@@ -206,7 +206,7 @@
     "tests/cases/transformations/v3_transformation_trim_block.yaml"
   ],
   "generator": "connector_suite/modsecurity_connector_ci/tools/update-test-archive.py",
-  "inventory_sha256": "632eeba28914c6300c60f25528cbec5fbcc0966e6e858bb9c4cd548b88e0f7c5",
+  "inventory_sha256": "a1de310aa3dfe949cfc6a409e0cb06cf14b1c058b2d5c98603e11a6049aa0869",
   "native_extracted_definitions": [
     {
       "automatic_case": false,
@@ -1382,7 +1382,7 @@
       "source_sha256": "0e59c41f53c8d1113d19be2ba65d527a802fbf2677a33349dceabf83614af6a5"
     }
   ],
-  "on_demand_definition_count": 9983,
+  "on_demand_definition_count": 10006,
   "purpose": "Framework-owned definition archive; connector_suite/config/testing/active-cases.json alone selects Connector defaults.",
   "schema_version": 2,
   "sources": [
@@ -5037,6 +5037,7 @@
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_untrusted_pull_request_model",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_sonar_secret_contract_rejects_fork_guard_bypass",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_native_sonar_workflow_meets_closed_contract",
+        "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_sonar_support_bootstrap_identities_match_the_canonical_sources",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_native_sonar_workflow_rejects_contract_mutations",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_native_sonar_action_updates_require_matching_canonical_lock",
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_native_sonar_retry_reuses_successful_sdk_identity",
@@ -5063,7 +5064,7 @@
         "modsecurity_connector_tests.test_ci_security_workflows.CiSecurityWorkflowTest.test_permission_contract_fixtures_reject_unsafe_and_accept_safe"
       ],
       "source": "tests/test_ci_security_workflows.py",
-      "source_sha256": "e280ab6fed53064fd65f5183b5bf36709d78852c1e437b9ffb7f36060bb82072"
+      "source_sha256": "44467671288562d257eedbd0c2efd614840a67a3df2a3709a93d2a67d543c6be"
     },
     {
       "contains_selected_definitions": [],
@@ -5916,11 +5917,14 @@
         "modsecurity_connector_tests.test_framework_revision_pins.RevisionProvenanceTests.test_lock_cannot_override_framework_mrts_gitlink",
         "modsecurity_connector_tests.test_framework_revision_pins.RevisionProvenanceTests.test_framework_and_mrts_materialized_head_mismatches_are_rejected",
         "modsecurity_connector_tests.test_framework_revision_pins.RevisionProvenanceTests.test_absent_independent_nested_repository_is_rejected",
+        "modsecurity_connector_tests.test_framework_revision_pins.RevisionProvenanceTests.test_no_mrts_runtime_accepts_only_the_recorded_unmaterialized_gitlink",
+        "modsecurity_connector_tests.test_framework_revision_pins.RevisionProvenanceTests.test_no_mrts_runtime_rejects_a_present_but_unselected_checkout",
+        "modsecurity_connector_tests.test_framework_revision_pins.RevisionProvenanceTests.test_no_mrts_runtime_still_requires_exact_parent_and_framework",
         "modsecurity_connector_tests.test_framework_revision_pins.RevisionProvenanceTests.test_regular_tree_entry_cannot_replace_gitlink",
         "modsecurity_connector_tests.test_framework_revision_pins.RevisionProvenanceTests.test_fixed_root_cli_emits_only_validated_github_outputs"
       ],
       "source": "tests/test_framework_revision_pins.py",
-      "source_sha256": "7396598e9d2040a459b57cb9d1e5c22a97d02a56d2aa8856fc383ae3f00f9277"
+      "source_sha256": "88c4a56b7c98b68bc5b56c282c937f0f03b5e2580eb9652c5d3cd8ef3b5329ed"
     },
     {
       "contains_selected_definitions": [],
@@ -11862,7 +11866,7 @@
         "modsecurity_connector_tests.test_runtime_env_snapshot_contract.RuntimeEnvironmentSnapshotContractTest.test_legacy_collector_retains_current_normalized_result_without_cache_trees"
       ],
       "source": "tests/test_runtime_env_snapshot_contract.py",
-      "source_sha256": "7b2fc6e87b75e1633cfbaf0e9e1cd0d6626c214f21800606f6d0b76ae1fb462b"
+      "source_sha256": "116b52ab2717bfb144d0a905cafb049fc6021a73b28fa754a86c4bfaf3c6f1a8"
     },
     {
       "contains_selected_definitions": [
@@ -12036,11 +12040,12 @@
       "on_demand_definitions": [
         "modsecurity_connector_tests.test_runtime_path_utils.RuntimePathUtilsTest.test_execute_only_ancestors_preserve_readable_private_leaf",
         "modsecurity_connector_tests.test_runtime_path_utils.RuntimePathUtilsTest.test_execute_only_traversal_keeps_unsafe_ancestor_rejections",
+        "modsecurity_connector_tests.test_runtime_path_utils.RuntimePathUtilsTest.test_report_root_below_execute_only_ancestor_retains_its_private_mode",
         "modsecurity_connector_tests.test_runtime_path_utils.RuntimePathUtilsTest.test_execute_only_leaf_is_not_accepted_as_readable_runtime_root",
         "modsecurity_connector_tests.test_runtime_path_utils.RuntimePathUtilsTest.test_missing_path_descriptor_support_fails_closed"
       ],
       "source": "tests/test_runtime_path_utils.py",
-      "source_sha256": "f607b94d2eee4e0815fc1ad3b57c347fdf6a7ec2f1d8d3774c1798ccfdca7648"
+      "source_sha256": "4279812c9877172e5236ad0f153c2e3ea4672557e544bb149cbf7e49c6efd972"
     },
     {
       "contains_selected_definitions": [],
@@ -12189,7 +12194,7 @@
         "modsecurity_connector_tests.test_sonar_coverage.SonarCoverageTests.test_finalization_rejects_other_or_unbound_framework_before_combining"
       ],
       "source": "tests/test_sonar_coverage.py",
-      "source_sha256": "650a34abd62e33f8bcdc7383ecbdd30969dfca4cc746420fe944ee2a230622cd"
+      "source_sha256": "add524757495ac5d93b7bf311130da4a23848496e1363002e2d55635ef2e29b9"
     },
     {
       "contains_selected_definitions": [],
@@ -12235,7 +12240,7 @@
         "modsecurity_connector_tests.test_sonar_native_ci.SonarNativeCiTests.test_ctu_limits_reject_insufficient_resources"
       ],
       "source": "tests/test_sonar_native_ci.py",
-      "source_sha256": "fa0dd18c9868f81db6bcfea86368d4e36e081e74d4783a9302ea002443fcf107"
+      "source_sha256": "5cd91d9a6d364fea282ae69ee946bb039fb50beb24f3eed6859af7e6e1f39c8a"
     },
     {
       "contains_selected_definitions": [],
@@ -12266,7 +12271,7 @@
         "modsecurity_connector_tests.test_sonar_native_context.SonarNativeContextTests.test_nginx_generated_includes_do_not_backtrack_across_near_matches"
       ],
       "source": "tests/test_sonar_native_context.py",
-      "source_sha256": "29e9ee5c123e2e11a27bc8f600da742e39fdeb86277a11779549780dafbaf8ae"
+      "source_sha256": "3ccefd33104b2cecaa6a9108030c36d2dec05c4a3bd467bc55cb7e978321f9df"
     },
     {
       "contains_selected_definitions": [],
@@ -12285,7 +12290,7 @@
         "modsecurity_connector_tests.test_sonar_native_security.NativeSecurityCaptureTest.test_internal_lto_limit_rejects_unknown_parent_object"
       ],
       "source": "tests/test_sonar_native_security.py",
-      "source_sha256": "aac3298382f6de3219800b5fddb6e4e4e64373e14f40c2fd423233acbdd83045"
+      "source_sha256": "6137954ac1582fdb51a9b0190ec359439a8ae57f87d5da4e71708c84da4e06a2"
     },
     {
       "contains_selected_definitions": [],
@@ -12310,7 +12315,7 @@
         "modsecurity_connector_tests.test_sonar_native_security_capture.NativeGoOutputAuthorityTest.test_partial_receipt_write_fails_without_valid_certificate"
       ],
       "source": "tests/test_sonar_native_security_capture.py",
-      "source_sha256": "12f01ef393361b1da3f36f3d198b591b729ac5a6f55322e89c2feee086678376"
+      "source_sha256": "1dd02ec3d4d22fc616e641c6619238e22c121f81df3b6b4d7632293026b64d0d"
     },
     {
       "contains_selected_definitions": [],
@@ -12320,7 +12325,7 @@
         "modsecurity_connector_tests.test_sonar_native_security_go.GoNativeProducerChainTest.test_unexpected_postlink_mutation_rejected"
       ],
       "source": "tests/test_sonar_native_security_go.py",
-      "source_sha256": "aac1cd45259337b1f1aa8f38e057e1fb48ed893d69afcf2ee09c207885a5dbec"
+      "source_sha256": "a33393a72fe5ba6841b476c47e3de6a44ac47b45a7d8a9cb0ec74ec4f8e0088c"
     },
     {
       "contains_selected_definitions": [],
@@ -12332,7 +12337,7 @@
         "modsecurity_connector_tests.test_sonar_native_security_mapping.NativeSourceMappingTest.test_shared_writable_ancestor_rejected"
       ],
       "source": "tests/test_sonar_native_security_mapping.py",
-      "source_sha256": "5ca3f2fb6e22d7441756d551d0b68da3854675a883c7a5a7d69f86fa8c4762d2"
+      "source_sha256": "8df538ff8cb01df1508ab6d773cebdc20faeeb9e1b0095a4132ee7d4ffa9e80b"
     },
     {
       "contains_selected_definitions": [],
@@ -12361,6 +12366,8 @@
       "contains_selected_definitions": [],
       "framework_path": "connector_suite/modsecurity_connector_tests/test_sonar_scope.py",
       "on_demand_definitions": [
+        "modsecurity_connector_tests.test_sonar_scope.SonarScopeTests.test_document_only_config_keeps_all_tracked_paths_in_scope",
+        "modsecurity_connector_tests.test_sonar_scope.SonarScopeTests.test_document_only_config_cannot_be_excluded",
         "modsecurity_connector_tests.test_sonar_scope.SonarScopeTests.test_preserves_cfamily_tests_and_connector_build_scripts",
         "modsecurity_connector_tests.test_sonar_scope.SonarScopeTests.test_rejects_python_minor_drift",
         "modsecurity_connector_tests.test_sonar_scope.SonarScopeTests.test_rejects_language_blind_test_scope",
@@ -12388,7 +12395,7 @@
         "modsecurity_connector_tests.test_sonar_scope.SonarScopeTests.test_requires_review_when_go_module_inventory_changes"
       ],
       "source": "tests/test_sonar_scope.py",
-      "source_sha256": "1a5ea701f08236949115fd1c9b320a146291e0be55371996d4ac117b6f0e7028"
+      "source_sha256": "db5c2c8af8755d39f659a37cac87ac70886f95b0120aa5f7170a717c127e336b"
     },
     {
       "contains_selected_definitions": [],
@@ -13545,6 +13552,8 @@
         "modsecurity_connector_tests.test_update_framework_versions.SyncFrameworkVersionsTests.test_positive_future_series_map_and_sync_separates_generic_and_htx",
         "modsecurity_connector_tests.test_update_framework_versions.SyncFrameworkVersionsTests.test_framework_nginx_tuple_cannot_change_parent",
         "modsecurity_connector_tests.test_update_framework_versions.SyncFrameworkVersionsTests.test_framework_sha_projection_updates_only_revision_lock",
+        "modsecurity_connector_tests.test_update_framework_versions.SyncFrameworkVersionsTests.test_sonar_support_pin_projection_keeps_the_independent_revision",
+        "modsecurity_connector_tests.test_update_framework_versions.SyncFrameworkVersionsTests.test_sonar_support_pin_projection_rejects_missing_duplicate_or_stale_identity",
         "modsecurity_connector_tests.test_update_framework_versions.SyncFrameworkVersionsTests.test_framework_sha_projection_rejects_malformed_lock_without_writes",
         "modsecurity_connector_tests.test_update_framework_versions.SyncFrameworkVersionsTests.test_explicit_mrts_handoff_updates_joint_lock_and_primary_publication",
         "modsecurity_connector_tests.test_update_framework_versions.SyncFrameworkVersionsTests.test_explicit_mrts_handoff_rejects_unapproved_or_dishonest_inputs_without_writes",
@@ -13578,7 +13587,7 @@
         "modsecurity_connector_tests.test_update_framework_versions.SyncFrameworkVersionsTests.test_framework_postwrite_admission_failure_rolls_back_transaction"
       ],
       "source": "tests/test_update_framework_versions.py",
-      "source_sha256": "084c737822390ce50b129020083ce461c1f3d4e3b33647da7b83bb034aa7c9a6"
+      "source_sha256": "f539eeb5bb9e9e6745d4e4270e7bf99d08271396115faed2c2056b627253603d"
     },
     {
       "contains_selected_definitions": [
@@ -13760,7 +13769,7 @@
         "modsecurity_connector_tests.test_verify_framework_candidate_contract.VerifyFrameworkCandidateGitContextTests.test_missing_selected_action_blob_is_rejected"
       ],
       "source": "tests/test_verify_framework_candidate_contract.py",
-      "source_sha256": "0c047d6a700a3e18c55b517343e18a9c8f530a3a2852d4a9402ad5435760afbb"
+      "source_sha256": "9a39a8907d24d74d76ae7b16e8931a7cc8bd0749b933db00cc5acfb29746c62d"
     },
     {
       "contains_selected_definitions": [],
@@ -13821,6 +13830,11 @@
         "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_workflow_summary_exposes_failed_runtime_without_promoting_capability",
         "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_workflow_summary_rejects_missing_outcome",
         "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_workflow_summary_requires_a_runner_owned_step_summary_file",
+        "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_selected_mrts_revision_uses_committed_gitlink_without_checkout",
+        "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_selected_mrts_revision_does_not_require_gitlink_directory",
+        "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_selected_mrts_revision_ignores_uncommitted_index_change",
+        "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_selected_mrts_revision_rejects_missing_gitlink",
+        "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_selected_mrts_revision_rejects_regular_file_entry",
         "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_closed_dispatcher_rejects_every_unlisted_connector_before_setup",
         "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_closed_dispatcher_allows_only_listed_connectors_to_reach_prerequisites",
         "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_runner_rejects_unsafe_run_ids_before_runtime_setup",
@@ -13884,7 +13898,7 @@
         "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_runner_prepares_crs_under_its_private_build_root"
       ],
       "source": "tests/test_with_crs_no_mrts_runtime.py",
-      "source_sha256": "170d1e52cc3dafb4133beb4cebe4a04db221fd2eefd7aa0178b7cd9feabe8eb7"
+      "source_sha256": "39a956cc215fd0d7aa8ee43c2dfb4d708119e6b12f37581afa9f0ed95b3d10d6"
     },
     {
       "contains_selected_definitions": [],
@@ -14073,7 +14087,7 @@
         "modsecurity_test_framework.selftests.ci_security.test_common_canonical_pins.CanonicalGoToolInventoryTest.test_incomplete_go_tool_group_is_reported"
       ],
       "source": "framework/tests/ci_security/test_common_canonical_pins.py",
-      "source_sha256": "5b8247d74a93b4b2047b6260fef015605ce3d4fcfb88e5d249e3e36fd3aae1b8"
+      "source_sha256": "d91bf95060de5f95670653627d70f9e8935eb33f3e6e505b13eabd08083a17b5"
     },
     {
       "contains_selected_definitions": [],
@@ -14158,14 +14172,18 @@
         "modsecurity_test_framework.selftests.ci_security.test_connector_action_pins.ConnectorActionPinsTests.test_protected_runner_and_permission_changes_are_rejected",
         "modsecurity_test_framework.selftests.ci_security.test_connector_action_pins.ConnectorActionPinsTests.test_unknown_source_path_cannot_borrow_the_integration_authority",
         "modsecurity_test_framework.selftests.ci_security.test_connector_action_pins.ConnectorActionPinsTests.test_current_amendments_retain_exact_immutable_migration_anchors",
+        "modsecurity_test_framework.selftests.ci_security.test_connector_action_pins.ConnectorActionPinsTests.test_no_mrts_preflight_amendments_preserve_exact_revision_checks",
         "modsecurity_test_framework.selftests.ci_security.test_connector_action_pins.ConnectorActionPinsTests.test_no_crs_build_step_exports_staged_lighttpd_paths",
         "modsecurity_test_framework.selftests.ci_security.test_connector_action_pins.ConnectorActionPinsTests.test_no_crs_build_step_keeps_other_connectors_unchanged",
+        "modsecurity_test_framework.selftests.ci_security.test_connector_action_pins.ConnectorActionPinsTests.test_haproxy_runtime_keeps_private_report_root_across_clean_environment",
+        "modsecurity_test_framework.selftests.ci_security.test_connector_action_pins.ConnectorActionPinsTests.test_haproxy_runtime_missing_or_wrong_report_root_is_rejected",
+        "modsecurity_test_framework.selftests.ci_security.test_connector_action_pins.ConnectorActionPinsTests.test_haproxy_runtime_report_root_validation_remains_required",
         "modsecurity_test_framework.selftests.ci_security.test_connector_action_pins.ConnectorActionPinsTests.test_amended_source_cannot_return_to_baseline_without_diagnostics",
         "modsecurity_test_framework.selftests.ci_security.test_connector_action_pins.ConnectorActionPinsTests.test_amendment_cannot_broaden_paths_or_change_security_boundaries",
         "modsecurity_test_framework.selftests.ci_security.test_connector_action_pins.ConnectorActionPinsTests.test_current_amendment_rejects_wrong_immutable_baseline_anchor"
       ],
       "source": "framework/tests/ci_security/test_connector_action_pins.py",
-      "source_sha256": "71a1eadd074d4a1b1fb01b7a194e1ff0b23ea7187a10dd2ca72f7f72864b772c"
+      "source_sha256": "c44a02b0704a5c90b1afaa66efd994d6e52e5fa7df879f4b1922db1e33501a31"
     },
     {
       "contains_selected_definitions": [],
@@ -14703,6 +14721,7 @@
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.FrameworkRevisionCacheTests.test_changed_requested_revision_cannot_reuse_a_cached_identity",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.FrameworkRevisionCacheTests.test_failed_checkout_checks_are_never_cached",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.FrameworkRevisionCacheTests.test_fresh_validation_detects_head_change_for_the_same_identity",
+        "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_native_sonar_role_admits_only_complete_fixed_scanner_data",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_actual_composition_preserves_job_permissions_conditions_and_outputs",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_legacy_repository_composes_the_same_pinned_action_source",
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowSourcesTests.test_runtime_markers_outside_the_exact_sonar_contract_are_rejected",
@@ -14740,7 +14759,7 @@
         "modsecurity_test_framework.selftests.connector_adapter.test_workflow_sources.WorkflowLiteralTransportTests.test_contract_observes_transport_and_decoder_mutations"
       ],
       "source": "framework/tests/connector_adapter/test_workflow_sources.py",
-      "source_sha256": "889b400bad2c14c6c712f5724c71869d24d9474fe1d53432cb08426958623f44"
+      "source_sha256": "c7c4c6da25333eec2c8d1c145450dd6d6cd2f39cf8a2f3d1d88f1410c41631b9"
     },
     {
       "contains_selected_definitions": [],
@@ -16469,7 +16488,7 @@
         "modsecurity_test_framework.selftests.security_regression.test_generate_case_matrix_sonar.GenerateCaseMatrixSonarTests.test_runtime_snapshot_sections_keep_shared_status_and_evidence_order"
       ],
       "source": "framework/tests/security_regression/test_generate_case_matrix_sonar.py",
-      "source_sha256": "09f83191629cfba2c846eb639bf2a86d333ae4309137f3168b9b326b2e79094a"
+      "source_sha256": "3ee1693b1f74b49f1e3492fde2b1b95fd69bfa2869f1841c111b0f3d67acdf94"
     },
     {
       "contains_selected_definitions": [],
@@ -16908,6 +16927,10 @@
       "on_demand_definitions": [
         "modsecurity_test_framework.selftests.security_regression.test_report_output_paths.LegacyReportOutputTests.test_default_authority_still_selects_only_exact_source_roots",
         "modsecurity_test_framework.selftests.security_regression.test_report_output_paths.LegacyReportOutputTests.test_allow_external_does_not_change_source_root_branches",
+        "modsecurity_test_framework.selftests.security_regression.test_report_output_paths.ExternalReportOutputTests.test_explicit_creation_allocates_missing_private_components",
+        "modsecurity_test_framework.selftests.security_regression.test_report_output_paths.ExternalReportOutputTests.test_creation_rejects_invalid_locations_before_writing",
+        "modsecurity_test_framework.selftests.security_regression.test_report_output_paths.ExternalReportOutputTests.test_creation_does_not_repair_nonprivate_existing_leaf",
+        "modsecurity_test_framework.selftests.security_regression.test_report_output_paths.ExternalReportOutputTests.test_creation_does_not_follow_an_ancestor_symlink",
         "modsecurity_test_framework.selftests.security_regression.test_report_output_paths.ExternalReportOutputTests.test_explicit_private_external_directory_and_existing_report_tree",
         "modsecurity_test_framework.selftests.security_regression.test_report_output_paths.ExternalReportOutputTests.test_existing_0755_build_parent_is_allowed_but_is_not_an_output_root",
         "modsecurity_test_framework.selftests.security_regression.test_report_output_paths.ExternalReportOutputTests.test_group_writable_build_parent_is_rejected_without_repair",
@@ -16922,7 +16945,7 @@
         "modsecurity_test_framework.selftests.security_regression.test_report_output_paths.ExternalReportOutputTests.test_missing_descriptor_capability_does_not_fall_back"
       ],
       "source": "framework/tests/security_regression/test_report_output_paths.py",
-      "source_sha256": "f3e911eeb3f4a8f8d62ebad447a769aef84cde6a40b7360c48d96781637c94e2"
+      "source_sha256": "7ad9803c5b9b603bbb176f39eaa653cea144719c4f701576d4690e4dff959e5e"
     },
     {
       "contains_selected_definitions": [],
@@ -17143,7 +17166,7 @@
         "modsecurity_test_framework.selftests.security_regression.test_sonar_analysis_contract.ApprovedSdkPreparationTests.test_symlinked_sdk_run_root_preserves_external_directory"
       ],
       "source": "framework/tests/security_regression/test_sonar_analysis_contract.py",
-      "source_sha256": "7c03d74258b310ae0ef9e1ee56221733c337500ee8257e5a435f74cba2599d9b"
+      "source_sha256": "0d32b8f76b356bb3c3bbd4a64c010c41c95882858a794b0bb8f94411769db36f"
     },
     {
       "contains_selected_definitions": [],
@@ -17156,7 +17179,7 @@
         "modsecurity_test_framework.selftests.security_regression.test_sonar_diagnostics_callers.DiagnosticCallerTests.test_expander_preserves_only_the_complete_parent_role"
       ],
       "source": "framework/tests/security_regression/test_sonar_diagnostics_callers.py",
-      "source_sha256": "112bd040168f1167104043d827fe2202c8e169e2995f3f30faf877eedfb251dd"
+      "source_sha256": "91520d6cfbe8890447f3dfe358c6fb148d146b98f03840fcee8122f53b43235f"
     },
     {
       "contains_selected_definitions": [],

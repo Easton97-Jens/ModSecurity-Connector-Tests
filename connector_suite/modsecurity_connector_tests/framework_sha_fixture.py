@@ -9,7 +9,7 @@ from modsecurity_test_framework.workflow_payloads import trusted_workflow_contra
 
 _SONAR_CONTRACT = trusted_workflow_contract(
     "sonarqube.yml", "contracts/private-diagnostics.py",
-    "abe9d169e8e0f22ea0a646440cb7fec0d1cd76da4db5c9df3a8bbead8e411c92", job_id="sonarqube", step_id="support-payload")
+    "bf5ed010dfcab68b4bad83e7c28bf9e022cd5ca79b5ea173aec0075bc96d2d59", job_id="sonarqube", step_id="support-payload")
 SONAR_PARENT_REFERENCES = _SONAR_CONTRACT.PARENT_REFERENCES
 
 SOURCE_ROOT = connector_root()
@@ -47,9 +47,10 @@ def _render_fixture_workflows(root, framework_sha):
     # A copied migration checkout may contain temporary pin markers. They are
     # fixture inputs only: the product projector accepts exact SHA-40 values.
     patterns = (
-        r"(?m)^([ \t]*(?:-[ \t]+)?uses:[ \t]+Easton97-Jens/ModSecurity-test-Framework/[^\s@]+@)[^\s#]+",
+        r"(?m)^([ \t]*(?:-[ \t]+)?uses:[ \t]+Easton97-Jens/(?:ModSecurity-test-Framework|ModSecurity-Connector-Tests)/[^\s@]+@)[^\s#]+",
         r"(?m)^([ \t]*framework-revision:[ \t]+)(?!\$\{\{)[^\s#]+",
         r"(?m)^([ \t]*expected_framework=)[0-9a-f]{40}(?=[ \t]*(?:#.*)?$)",
+        r'(?m)^([ \t]*EXPECTED_FRAMEWORK_REVISION: ")[0-9a-f]{40}(?=")',
         r"(?m)^(# framework-caller-revision: )[^\s#]+",
     )
     for workflow in sorted((root / ".github/workflows").glob("*.yml")):
