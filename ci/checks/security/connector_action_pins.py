@@ -68,6 +68,12 @@ REVIEWED_CURRENT_SOURCE_AMENDMENTS = {
         " preflight mode before aggregating the five profile cells.",
         "change_record": "CR-20261230-no-mrts-revision-preflight",
     },
+    ".github/actions/connector-ci/test-common/common-structure/action.yml": {
+        "baseline_sha256": "994b7c995961d9be71fafc55ff95fc1fb171308e330e0a2b4be62da039c52285",
+        "current_sha256": "3da9bd7de8192b811115cf2bf25ff9b8f8171043df47a6f8a159fc6de62b1420",
+        "reason": "Stop requiring common/src/origin.c, whose only function no connector called.",
+        "change_record": "CR-20261231-active-common-code-only",
+    },
 }
 WORKFLOWS = frozenset({"connector-nginx-root-broker-historical.yml",
     "connector-protected-nginx-exact-head.yml", "connector-protected-nginx-root-broker-caller.yml",

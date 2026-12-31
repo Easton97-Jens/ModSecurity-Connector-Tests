@@ -22,7 +22,7 @@ Die Prüfungen der Common-Verträge, der Common-Helfer-Smoke, die C-Standardprü
 
 Die geänderten Prüfungen bestehen mit der Connector-Revision, die die unbenutzten Module enthält, und mit der Revision ohne sie.
 
-## Geprüfte Alternativen
+## Untersuchte Alternativen
 
 Eine Abfrage mit `__has_include` je Modul würde Tests für Code behalten, den niemand verwendet.
 
@@ -46,7 +46,7 @@ Eine Abfrage mit `__has_include` je Modul würde Tests für Code behalten, den n
 
 Es wurde keine Sicherheitslücke behoben. Die Ablehnung von Remote-Regeln bleibt für Konfiguration, Loader und Runtime geprüft.
 
-## Dokumentation und Runtime-Nachweise
+## Dokumentation und Runtime-Evidenz
 
 Der generierte Common-Überblick nennt keine entfernten Teile mehr. Es wurden keine Runtime-Nachweise erhoben.
 
@@ -58,6 +58,6 @@ Profile mit echten Hosts liefen nicht. Diese Änderung berührt sie nicht.
 
 `test_apache_and_nginx_directives_fail_before_native_conversion` schlägt schon auf der Basis fehl, weil der NGINX-Connector die erwartete Meldung nicht mehr enthält. Daran ändert sich hier nichts. Zwischen dieser Änderung und dem Entfernen im Connector-Repository haben die unbenutzten Module keinen Test.
 
-## Abschließender Diff- und Prüfstatus
+## Finaler Diff- und Review-Status
 
 Als vollständiger Diff geprüft. Es kamen keine Geheimnisse oder Nutzdaten hinzu.
