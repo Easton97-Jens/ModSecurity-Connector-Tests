@@ -20,7 +20,7 @@ from modsecurity_test_framework.storage import storage_root
 from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
 from modsecurity_test_framework.workflow_test_payloads import materialized_workflow_files
 
-_PAYLOAD_CONTRACT_SHA256 = 'bf5ed010dfcab68b4bad83e7c28bf9e022cd5ca79b5ea173aec0075bc96d2d59'
+_PAYLOAD_CONTRACT_SHA256 = 'a4b792754d6fc5dcada206a5ec7e8ac9c434d2e9802722d050abb1688dee53b1'
 _PAYLOAD_CONTRACT = trusted_workflow_contract(
     "sonarqube.yml", "contracts/private-diagnostics.py", _PAYLOAD_CONTRACT_SHA256,
     job_id="sonarqube", step_id="support-payload")

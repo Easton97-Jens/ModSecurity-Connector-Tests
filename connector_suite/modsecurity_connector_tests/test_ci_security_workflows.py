@@ -17,7 +17,7 @@ import yaml
 from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
 _SONAR_POLICY = trusted_workflow_contract(
     "sonarqube.yml", "contracts/private-diagnostics.py",
-    "bf5ed010dfcab68b4bad83e7c28bf9e022cd5ca79b5ea173aec0075bc96d2d59", job_id="sonarqube", step_id="support-payload")
+    "a4b792754d6fc5dcada206a5ec7e8ac9c434d2e9802722d050abb1688dee53b1", job_id="sonarqube", step_id="support-payload")
 SONAR_PARENT_REFERENCES = _SONAR_POLICY.PARENT_REFERENCES
 scanner_allowed = _SONAR_POLICY.scanner_allowed
 from modsecurity_test_framework.workflow_sources import (
@@ -71,8 +71,8 @@ LOCKED_ACTION_USE = re.compile(
     r"(?P<sha>[a-f0-9]{40})(?:\s+#\s*v[^\n]+)?"
 )
 SUBMODULE_PUBLISHER_NORMALIZED_SHA256 = "57af01511903bddd3adc117ed43f0202e74a317d7254eaf023600666475ae44c"
-SONAR_PARENT_WORKFLOW_NORMALIZED_SHA256 = "4793abbc88ee84086e10fcdb2946e8dc1a997947872f126f9c1ec69781d9f24d"
-SONAR_NATIVE_WORKFLOW_NORMALIZED_SHA256 = "5cbfb993c536173c67f4c18b0f25e44e152c9fcbebc97f5ac9a3d36deb8ea718"
+SONAR_PARENT_WORKFLOW_NORMALIZED_SHA256 = "f4c4c4ac2af61de87b0087581ec9636d78dbf084ddadfb098283f46388153049"
+SONAR_NATIVE_WORKFLOW_NORMALIZED_SHA256 = "0a8c353e7f2ba7fc1585ee5d5747a2b88d6b5d29da530d825b50061e660db3d6"
 SUBMODULE_PUBLISHER_APP_TOKEN_ACTION = "actions/create-github-app-token"
 SUBMODULE_PUBLISHER_APP_TOKEN_INPUTS = {
     "client-id": "${{ vars.WORKFLOW_UPDATER_APP_CLIENT_ID }}",

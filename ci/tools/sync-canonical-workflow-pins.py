@@ -94,7 +94,7 @@ def _workflow_contract():
     from modsecurity_test_framework.workflow_payloads import trusted_workflow_contract
     return trusted_workflow_contract(
         "sonarqube.yml", "contracts/private-diagnostics.py",
-        "bf5ed010dfcab68b4bad83e7c28bf9e022cd5ca79b5ea173aec0075bc96d2d59", job_id="sonarqube", step_id="support-payload")
+        "a4b792754d6fc5dcada206a5ec7e8ac9c434d2e9802722d050abb1688dee53b1", job_id="sonarqube", step_id="support-payload")
 
 
 class PinError(RuntimeError):
