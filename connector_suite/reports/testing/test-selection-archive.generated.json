@@ -1382,7 +1382,7 @@
       "source_sha256": "0e59c41f53c8d1113d19be2ba65d527a802fbf2677a33349dceabf83614af6a5"
     }
   ],
-  "on_demand_definition_count": 9998,
+  "on_demand_definition_count": 10003,
   "purpose": "Framework-owned definition archive; connector_suite/config/testing/active-cases.json alone selects Connector defaults.",
   "schema_version": 2,
   "sources": [
@@ -13827,6 +13827,11 @@
         "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_workflow_summary_exposes_failed_runtime_without_promoting_capability",
         "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_workflow_summary_rejects_missing_outcome",
         "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_workflow_summary_requires_a_runner_owned_step_summary_file",
+        "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_selected_mrts_revision_uses_committed_gitlink_without_checkout",
+        "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_selected_mrts_revision_does_not_require_gitlink_directory",
+        "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_selected_mrts_revision_ignores_uncommitted_index_change",
+        "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_selected_mrts_revision_rejects_missing_gitlink",
+        "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_selected_mrts_revision_rejects_regular_file_entry",
         "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_closed_dispatcher_rejects_every_unlisted_connector_before_setup",
         "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_closed_dispatcher_allows_only_listed_connectors_to_reach_prerequisites",
         "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_runner_rejects_unsafe_run_ids_before_runtime_setup",
@@ -13890,7 +13895,7 @@
         "modsecurity_connector_tests.test_with_crs_no_mrts_runtime.WithCrsNoMrtsRuntimeContractTest.test_runner_prepares_crs_under_its_private_build_root"
       ],
       "source": "tests/test_with_crs_no_mrts_runtime.py",
-      "source_sha256": "170d1e52cc3dafb4133beb4cebe4a04db221fd2eefd7aa0178b7cd9feabe8eb7"
+      "source_sha256": "39a956cc215fd0d7aa8ee43c2dfb4d708119e6b12f37581afa9f0ed95b3d10d6"
     },
     {
       "contains_selected_definitions": [],

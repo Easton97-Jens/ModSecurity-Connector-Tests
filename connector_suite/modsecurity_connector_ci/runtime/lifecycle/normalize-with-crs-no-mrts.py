@@ -1049,6 +1049,30 @@ def commit_identity(root: Path, label: str) -> str:
     return value
 
 
+def selected_mrts_commit(framework_root: Path) -> str:
+    """Read the selected Gitlink without opening an unused MRTS checkout."""
+    framework = repository_root(framework_root, "Framework")
+    try:
+        result = subprocess.run(
+            ["git", "ls-tree", "-z", "HEAD", "--", "tools/MRTS"],
+            cwd=framework,
+            check=True,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            env={"PATH": os.defpath, "LC_ALL": "C"},
+        )
+    except (OSError, subprocess.CalledProcessError) as exc:
+        fail("cannot resolve selected MRTS Gitlink")
+        raise AssertionError from exc
+    entry = re.fullmatch(r"160000 commit ([0-9a-f]{40})\ttools/MRTS\x00", result.stdout)
+    if entry is None:
+        fail("selected MRTS Gitlink is missing or malformed")
+        raise AssertionError
+    return entry.group(1)
+
+
 def framework_pins(framework_root: Path) -> tuple[str, str, str, str]:
     framework = repository_root(framework_root, "Framework")
     common = contained(framework / "ci/lib/common.sh", framework, "Framework common.sh")
@@ -1246,7 +1270,7 @@ def normalize(args: argparse.Namespace) -> Path:
     # The no-MRTS profile records the selected MRTS revision for provenance
     # while its structured isolation facts prove that no MRTS runner, inventory,
     # process, listener, or artifact was used.
-    mrts_commit = commit_identity(args.framework_root / "tools" / "MRTS", "MRTS")
+    mrts_commit = selected_mrts_commit(args.framework_root)
     observed = observed_runtime(runtime_root, connector, run_id)
     allow = observed["allow"]
     block = observed["block"]

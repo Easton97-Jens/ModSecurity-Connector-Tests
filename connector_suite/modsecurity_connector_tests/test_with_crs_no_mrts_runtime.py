@@ -968,10 +968,79 @@ class WithCrsNoMrtsRuntimeContractTest(unittest.TestCase):
         with mock.patch.object(
             NORMALIZER,
             "commit_identity",
-            side_effect=("b" * 40, "c" * 40, "d" * 40),
-        ):
+            side_effect=("b" * 40, "c" * 40),
+        ), mock.patch.object(
+            NORMALIZER, "selected_mrts_commit", return_value="d" * 40
+        ) as selected_mrts:
             event = NORMALIZER.normalize(args)
+            selected_mrts.assert_called_once_with(framework)
         return event, evidence
+
+    def git_fixture(self, root: Path, *arguments: str) -> str:
+        result = subprocess.run(
+            ["git", "-C", str(root), *arguments],
+            check=True, text=True, capture_output=True,
+            env={**os.environ, "GIT_CONFIG_NOSYSTEM": "1",
+                 "GIT_CONFIG_GLOBAL": os.devnull, "GIT_TERMINAL_PROMPT": "0"},
+        )
+        return result.stdout.strip()
+
+    def make_gitlink_fixture(self, root: Path, *, tracked: bool = True) -> str:
+        self.git_fixture(root, "init", "--quiet")
+        private_file(root / "fixture.txt", "fixture\n")
+        self.git_fixture(root, "add", "--", "fixture.txt")
+        if tracked:
+            self.git_fixture(root, "update-index", "--add", "--cacheinfo",
+                             "160000," + "d" * 40 + ",tools/MRTS")
+        self.git_fixture(root, "-c", "user.name=Fixture", "-c",
+                         "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false",
+                         "commit", "--quiet", "-m", "fixture")
+        return self.git_fixture(root, "rev-parse", "HEAD")
+
+    def test_selected_mrts_revision_uses_committed_gitlink_without_checkout(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="crs-gitlink-") as temporary:
+            root = Path(temporary)
+            framework_commit = self.make_gitlink_fixture(root)
+            unused = root / "tools/MRTS"
+            unused.mkdir(parents=True)
+            self.assertEqual(self.git_fixture(unused, "rev-parse", "HEAD"), framework_commit)
+            self.assertNotEqual(framework_commit, "d" * 40)
+            self.assertEqual(NORMALIZER.selected_mrts_commit(root), "d" * 40)
+            self.assertEqual(list(unused.iterdir()), [])
+
+    def test_selected_mrts_revision_does_not_require_gitlink_directory(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="crs-gitlink-absent-") as temporary:
+            root = Path(temporary)
+            self.make_gitlink_fixture(root)
+            self.assertEqual(NORMALIZER.selected_mrts_commit(root), "d" * 40)
+            self.assertFalse((root / "tools/MRTS").exists())
+
+    def test_selected_mrts_revision_ignores_uncommitted_index_change(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="crs-gitlink-index-") as temporary:
+            root = Path(temporary)
+            self.make_gitlink_fixture(root)
+            self.git_fixture(root, "update-index", "--cacheinfo",
+                             "160000," + "e" * 40 + ",tools/MRTS")
+            self.assertEqual(NORMALIZER.selected_mrts_commit(root), "d" * 40)
+
+    def test_selected_mrts_revision_rejects_missing_gitlink(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="crs-gitlink-missing-") as temporary:
+            root = Path(temporary)
+            self.make_gitlink_fixture(root, tracked=False)
+            with self.assertRaisesRegex(RuntimeError, "missing or malformed"):
+                NORMALIZER.selected_mrts_commit(root)
+
+    def test_selected_mrts_revision_rejects_regular_file_entry(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="crs-gitlink-file-") as temporary:
+            root = Path(temporary)
+            self.make_gitlink_fixture(root, tracked=False)
+            private_file(root / "tools/MRTS", "not a Gitlink\n")
+            self.git_fixture(root, "add", "--", "tools/MRTS")
+            self.git_fixture(root, "-c", "user.name=Fixture", "-c",
+                             "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false",
+                             "commit", "--quiet", "-m", "regular file")
+            with self.assertRaisesRegex(RuntimeError, "missing or malformed"):
+                NORMALIZER.selected_mrts_commit(root)
 
     def framework_raw_record(self, path: Path) -> dict[str, str]:
         fields: dict[str, str] = {}
