@@ -1,8 +1,8 @@
 Generated file - do not edit manually.
 
-<!-- coverage-summary revision=6b0c4799a9e879434b6ecedcdfcd2a7a2b9688e9 cases-tree=5d5fadd4c1dc911f3e855384dfa204723e0a2358 generated=2026-12-28 status=current -->
+<!-- coverage-summary revision=086a3d65afddc240db233cd3d7ed4ae501a8a38c cases-tree=cd250657b319315f054ab376ffdd4cd0a4e0eafd generated=2027-01-01 status=current -->
 
-> Aktualität: **aktuell** – erzeugt am 2026-12-28 aus Framework-Commit `6b0c4799a9e8`.
+> Aktualität: **aktuell** – erzeugt am 2027-01-01 aus Framework-Commit `086a3d65afdd`.
 
 **Sprache:** [English](TEST-COVERAGE-SUMMARY.md) | Deutsch
 
