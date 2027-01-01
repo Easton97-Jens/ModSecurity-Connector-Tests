@@ -271,6 +271,14 @@ LIGHTTPD_SIDECAR_WAIT_HELPERS = (
     "sidecar_progress_wait_end",
     "sidecar_progress_add",
 )
+# Helpers split from the function they precede. Older Products lack them.
+LIGHTTPD_SIDECAR_SPLIT_HELPERS = {
+    "sidecar_send_all_observed": ("sidecar_send_all_flags",),
+    "sidecar_exchange_response": (
+        "sidecar_receive_response_headers",
+        "sidecar_response_has_body",
+    ),
+}
 
 
 def defines_helper(definition, source: str, name: str) -> bool:
@@ -374,6 +382,8 @@ def lighttpd_sidecar_definitions(definition, sidecar: str) -> str:
     position = names.index(anchor)
     names[position:position] = chunked
     insert_defined("sidecar_read_response_body", LIGHTTPD_SIDECAR_HOLD_HELPERS)
+    for following, helpers in LIGHTTPD_SIDECAR_SPLIT_HELPERS.items():
+        insert_defined(following, helpers)
     return "\n".join(definition(sidecar, name) for name in names)
 
 
