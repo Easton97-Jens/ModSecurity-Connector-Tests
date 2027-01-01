@@ -16,6 +16,7 @@ beschrieben.
 
 ## Aktuelle Records
 
+- [NGINX-C-Liste für beide Connector-Stände (2027-01-01)](CR-20270101-nginx-c-list-both-trees.de.md)
 - [Nur aktiver Common-Code (2026-12-31)](CR-20261231-active-common-code-only.de.md)
 - [Entfernter Connector-Guide-Test (2026-12-31)](CR-20261231-retire-connector-guide-test.de.md)
 - [Geschlossenes natives C/C++-Quellprofil (2026-12-27)](CR-20261227-native-cpp-source-profile.de.md)
