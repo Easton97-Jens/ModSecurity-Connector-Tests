@@ -370,6 +370,34 @@ class ApacheOffProofTests(unittest.TestCase):
                                 verify_ingress(proof, audit_path=root / "audit",
                                                case_id=proof["case_id"], run_id="run", authority=root)
 
+    def test_deny_accepts_the_connector_abort_only_with_its_own_reason(self):
+        with tempfile.TemporaryDirectory(dir=storage_root("tmp")) as temp:
+            root = Path(temp)
+            for action, reason, accepted in (
+                    ("abort_connection", "response_committed_off", True),
+                    ("abort_connection", "native_phase4_mode_off", False),
+                    ("log_only", "response_committed_off", False)):
+                with self.subTest(action=action, reason=reason):
+                    proof = self.proof(root, True)
+                    event = json.loads((root / "phase4").read_bytes())
+                    event.update(actual_action=action, reason=reason)
+                    raw = json.dumps(event).encode()
+                    (root / "phase4").write_bytes(raw)
+                    proof["hashes"]["phase4"] = digest(raw)
+                    window = json.loads((root / "request-window.json").read_bytes())
+                    window.update(end_offset=len(raw), interval_sha256=digest(raw))
+                    (root / "request-window.json").write_text(json.dumps(window))
+
+                    def check(proof=proof):
+                        proof["native_request_witness"] = deny_witness(proof, authority=root)
+                        verify(proof, case_id=proof["case_id"], run_id="run", authority=root)
+
+                    if accepted:
+                        check()
+                    else:
+                        with self.assertRaises(ValueError):
+                            check()
+
     def test_deny_allows_unrelated_transactions_without_losing_target(self):
         with tempfile.TemporaryDirectory(dir=storage_root("tmp")) as temp:
             root = Path(temp)

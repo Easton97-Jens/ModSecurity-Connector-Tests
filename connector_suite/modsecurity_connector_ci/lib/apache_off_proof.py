@@ -11,6 +11,12 @@ BODY = PREFIX + b"no-crs-phase4-exec-sentinel"
 DENY_BODY = PREFIX + b"no-crs-response-body-marker"
 # tests.runners.runner_core.READY_BODY, written by the native materializer.
 READY_BODY = b"ready\n"
+# (actual_action, reason) of a late Off denial: ended by the connector itself,
+# or, in older product revisions, left to the native status path.
+LATE_OFF_OUTCOMES = frozenset({
+    ("abort_connection", "response_committed_off"),
+    ("deny", "native_phase4_mode_off"),
+})
 TRANSACTION_ID_PATTERN = r"[A-Za-z0-9][A-Za-z0-9._:-]{0,255}"
 REQUEST_WINDOW_FILENAME = "request-window.json"
 CASE_IDS = {"apache_phase4_off_sentinel", "apache_phase4_off_deny"}
@@ -417,9 +423,9 @@ def _verify_deny(proof: dict, data: dict, rule: str, transaction: str) -> None:
         raise ValueError("Apache off target transaction has multiple native decisions")
     if not (str(event.get("rule_id")) == rule
             and event.get("requested_action") == "deny"
-            and event.get("actual_action") == "deny" and event.get("late_intervention_mode") == "off"
-            and event.get("response_committed") is True and event.get("eos_seen") is True
-            and event.get("reason") == "native_phase4_mode_off"):
+            and (event.get("actual_action"), event.get("reason")) in LATE_OFF_OUTCOMES
+            and event.get("late_intervention_mode") == "off"
+            and event.get("response_committed") is True and event.get("eos_seen") is True):
         raise ValueError("Apache off native late deny missing")
 
 

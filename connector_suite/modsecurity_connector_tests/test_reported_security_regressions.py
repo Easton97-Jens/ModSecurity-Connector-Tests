@@ -10,6 +10,7 @@ not establish a full live-host deployment acceptance result.
 from __future__ import annotations
 from modsecurity_test_framework.connector_context import connector_root, source_path
 from modsecurity_connector_ci.lib.common_runtime_source import read_common_runtime
+from modsecurity_connector_tests.c_source_contract import function_definition
 
 import re
 import shutil
@@ -272,6 +273,16 @@ int main(void)
         """Source contract only; this is not a real event-normalization test."""
         source = SIDECAR.read_text(encoding="utf-8")
         marker = "if (phase4_mode == MSCONNECTOR_PHASE4_MODE_OFF)"
+        if "MSCONNECTOR_PHASE4_MODE_OFF" not in source:
+            # Off ends a late response like Strict. Only Safe records log_only.
+            self.assertIn("msconnector_phase4_mode_ends_late_response(phase4_mode)",
+                function_definition(source, "sidecar_phase4_action"))
+            exchange = function_definition(source, "sidecar_exchange_response")
+            abort = exchange.index("if (action == MSCONNECTOR_LATE_INTERVENTION_ABORT_CONNECTION)")
+            self.assertIn("return sidecar_finish_strict_response(state);",
+                balanced_block(exchange, exchange.index("{", abort)))
+            self.assertLess(abort, exchange.index("MSCONNECTOR_DECISION_ACTION_LOG_ONLY"))
+            return
         if marker not in source:
             # Newer Products let Off share the log-only branch of the late policy.
             selection = " ".join(source[source.index("action = phase4_mode =="):].split())

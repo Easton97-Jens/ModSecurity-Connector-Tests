@@ -94,8 +94,10 @@ class ApacheAdoptionCheckBatchingTests(unittest.TestCase):
         # one delta since then replaces the ban on ap_save_brigade with
         # phase4_hold_contract and its two PHASE4_HOLD_ specifications. The
         # strict-end body no longer casts the uint64_t response counter.
+        # phase4_direct_contract then admits the one Product form that keeps
+        # no brigade: its exact output tail replaces the hold and split rules.
         digest = hashlib.sha256(reviewed_ast_dump(tree).encode()).hexdigest()
-        self.assertEqual(digest, "21cdb8c77b9e0fbd38b3ecba626d7e5f54e3e0540afee1158f60f9afa7319836")
+        self.assertEqual(digest, "02162315b7a543a056c45d2fb96f6c427efc7186c1249ab92c6b705b32f23a9d")
 
     def test_reviewed_dump_retains_every_semantic_change(self) -> None:
         source = "checks.append((predicate == 1, 'first'))\nchecks.append((other, 'second'))"

@@ -13,6 +13,7 @@ described in [change traceability](../../../docs/change-traceability.md).
 
 ## Current records
 
+- [Phase 4 without a held response (2027-01-01)](CR-20270101-phase4-native-dispatch.md)
 - [NGINX C list for both connector states (2027-01-01)](CR-20270101-nginx-c-list-both-trees.md)
 - [Active Common code only (2026-12-31)](CR-20261231-active-common-code-only.md)
 - [Retired connector-guide test (2026-12-31)](CR-20261231-retire-connector-guide-test.md)

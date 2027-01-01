@@ -130,9 +130,12 @@ keine Connector-Runtime-Unterstützung.
 
 `make check-connector-parity` vergleicht einen laufenden Host mit dem gemeinsamen
 Verhalten aller Connectoren. Der Vertrag steht in
-`ci/checks/protocol/connector-parity-contract.json`. Er umfasst die vier Phasen, das
-Zurückhalten von Antworten bis 64 KiB, späte Abbrüche, `HEAD`, Request-Größe,
-Header und 120 parallele Anfragen.
+`ci/checks/protocol/connector-parity-contract.json`. Er umfasst die vier Phasen,
+späte Abbrüche, `HEAD`, Request-Größe, Header und 120 parallele Anfragen.
+
+Bei einem Treffer in Phase 4 akzeptiert der Vertrag den Status der Regel, solange
+die Header nicht gesendet waren. Danach müssen `off` und `strict` die Antwort für
+den Client erkennbar vorzeitig beenden, und `safe` muss sie vollständig liefern.
 
 1. Den Host mit `tests/rules/no-crs-baseline.conf`, dem zu prüfenden Modus und
    einem freien Loopback-Port als Upstream konfigurieren. Dort keine Anwendung starten: Das

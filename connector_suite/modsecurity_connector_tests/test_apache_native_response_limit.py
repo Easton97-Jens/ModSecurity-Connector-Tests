@@ -242,7 +242,12 @@ class ApacheNativeResponseLimitTests(unittest.TestCase):
         definitions += [function_definition(MODULE.read_text(), name) for name in MODULE_FUNCTIONS]
         declarations = [definition.split("{", 1)[0].strip() + ";" for definition in definitions]
         source = cls.directory / "fixture.c"
-        fixture = preamble + EXTRA + "\n".join(declarations) + "\n".join(definitions) + MAIN
+        main = MAIN
+        finish = function_definition(FILTERS.read_text(), "apache_output_filter_finish_response")
+        if "terminal_brigade" not in finish.split("{", 1)[0]:
+            # This Product keeps no tail apart from the current brigade.
+            main = main.replace("&filter, brigade, brigade)", "&filter, brigade)")
+        fixture = preamble + EXTRA + "\n".join(declarations) + "\n".join(definitions) + main
         source.write_text(fixture)
         def flags(*command):
             return shlex.split(subprocess.run(command, check=True, capture_output=True,
@@ -270,7 +275,10 @@ class ApacheNativeResponseLimitTests(unittest.TestCase):
         # Preserve the demonstrated former behavior as an executable negative
         # control, without changing the native engine or the surrounding callers.
         start = fixture.index("    /* Native Reject is a terminal inspection failure")
-        end = fixture.index("    if (msc_config_effective_phase4_mode(&conf->common_config) ==", start)
+        following = ("    if (msc_config_effective_phase4_mode(&conf->common_config) ==",
+            "    msconnector_late_intervention_policy_init(&policy);")
+        end = min(position for position in (fixture.find(text, start) for text in following)
+            if position >= 0)
         negative_fixture = fixture[:start] + fixture[end:]
         # Recreate the former Safe downgrade by removing both independent
         # native-error guards; the production fixture retains both guards.

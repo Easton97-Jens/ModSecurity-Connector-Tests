@@ -129,7 +129,10 @@ int main(void) {
         else:
             # Newer Products return early for every other action.
             start = response.index("if (action != MSCONNECTOR_LATE_INTERVENTION_LOG_ONLY)")
-            branch = response[start:response.index("\n    }\n    return sidecar_release_held_response(state);", start)]
+            branch = response[start:response.index(
+                "\n    }\n    return sidecar_release_held_response(state);"
+                if "sidecar_release_held_response(" in source else
+                "\n    }\n    if (!has_body) return sidecar_forward_response(state);", start)]
         harness = r'''
 #include <assert.h>
 #include "common/runtime/msconnector_runtime.h"
@@ -212,7 +215,6 @@ int main(void) {
 #include "msconnector/late_intervention.h"
 #if __has_include("msconnector/phase4_hold.h")
 #include "msconnector/phase4_hold.h"
-#define PRODUCT_HOLDS_RESPONSES 1
 #endif
 typedef int handler_t;
 typedef int plugin_body_hook_result;
@@ -222,7 +224,6 @@ enum {HANDLER_GO_ON=0,HANDLER_ERROR=-1,PLUGIN_BODY_HOOK_CONTINUE=0,PLUGIN_BODY_H
 typedef struct { void *plugin_ctx[1]; struct {void *errh;unsigned short stream_response_body;} conf; int http_status;off_t resp_body_scratchpad;struct {off_t bytes_out;} write_queue;size_t resp_header_len; } request_st;
 typedef struct {int id,response_body_hooks_enabled; msconnector_runtime *runtime;} plugin_data;
 typedef struct {msconnector_runtime_transaction *transaction; int request_intervened,response_body_finished,response_processed,api_failed,response_body_aborted,technical_failed,failure_response_selected,host_response_attempted; off_t response_body_next_offset;unsigned short held_stream_flags;} handler_ctx;
-#ifdef PRODUCT_HOLDS_RESPONSES
 typedef struct {const char *ptr;} buffer;
 #define FDEVENT_STREAM_RESPONSE 1
 #define FDEVENT_STREAM_RESPONSE_BUFMIN 2
@@ -230,11 +231,10 @@ typedef struct {const char *ptr;} buffer;
 #define HTTP_HEADER_LOCATION 2
 #define CONST_STR_LEN(s) (s),(uint32_t)(sizeof(s)-1U)
 #define buffer_clen(b) ((uint32_t)strlen((b)->ptr))
-static const buffer *http_header_response_get(const request_st *r,int id,const char *n,uint32_t l) {(void)r;(void)id;(void)n;(void)l;return NULL;}
+__attribute__((unused)) static const buffer *http_header_response_get(const request_st *r,int id,const char *n,uint32_t l) {(void)r;(void)id;(void)n;(void)l;return NULL;}
 static void http_header_response_set(const request_st *r,int id,const char *n,uint32_t l,const char *v,uint32_t s) {(void)r;(void)id;(void)n;(void)l;(void)v;(void)s;}
 int msconnector_decision_is_redirect(const msconnector_decision *d) {(void)d;return 0;}
 int msconnector_runtime_transaction_response_body_rejected(const msconnector_runtime_transaction *t) {(void)t;return 0;}
-#endif
 static int http_chunk_msconnector_abort_response(const request_st *r) {(void)r;return 1;}
 int msconnector_decision_is_body_limit(const msconnector_decision *d) {(void)d;return 0;}
 static int commit_result=1,appends,finishes,commits,failures,disruptive,outcome_result=1,cancellations;
@@ -260,6 +260,7 @@ static void http_response_reset(request_st *r) {r->http_status=0;}
 static int mod_msconnector_emit_host_transaction_id(request_st *r,const plugin_data *p,const handler_ctx *c) {(void)r;(void)p;(void)c;return 1;}
 void msconnector_late_intervention_policy_init(msconnector_late_intervention_policy *p) {memset(p,0,sizeof(*p));}
 msconnector_late_intervention_action msconnector_late_intervention_resolve(const msconnector_late_intervention_policy *p,int h,int b,int s) {(void)p;(void)h;(void)b;(void)s;return MSCONNECTOR_LATE_INTERVENTION_LOG_ONLY;}
+int msconnector_phase4_mode_ends_late_response(enum msconnector_phase4_mode m) {return m!=MSCONNECTOR_PHASE4_MODE_SAFE;}
 int msconnector_runtime_transaction_record_host_action(msconnector_runtime_transaction *t,const msconnector_decision *d,msconnector_decision_action a,int h,const char *s,int b,msconnector_error *e) {(void)t;(void)d;(void)a;(void)h;(void)s;(void)b;(void)e;return outcome_result;}
 int msconnector_runtime_transaction_fail(msconnector_runtime_transaction *t,msconnector_transaction_error_class c,msconnector_error *e) {(void)t;(void)e;assert(c==MSCONNECTOR_TRANSACTION_ERROR_CONNECTOR || c==MSCONNECTOR_TRANSACTION_ERROR_UPSTREAM_DISCONNECT);++failures;return 1;}
 int msconnector_runtime_transaction_cancel(msconnector_runtime_transaction *t,int upstream,msconnector_error *e) {(void)t;(void)e;assert(upstream==1);++cancellations;return 1;}

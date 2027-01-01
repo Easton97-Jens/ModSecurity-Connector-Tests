@@ -276,7 +276,7 @@ int main(void) {
             self.assertNotEqual(value.returncode, 0, "native-limit/error guard mutation escaped assertions")
 
     def test_committed_abort_or_ack_failure_is_terminal(self):
-        for mode, operation in ((0, 12), (1, 12), (2, 12), (2, 13)):
+        for mode, operation in ((0, 12), (1, 12), (2, 12), (2, 13), (0, 13)):
             for fault in (11, 15):
                 with self.subTest(mode=mode, operation=operation, fault=fault):
                     value = self.call(mode, 2, operation, fault)
@@ -290,8 +290,6 @@ int main(void) {
                     self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_native_hold_flags_immediate_reject_and_host_responses(self):
-        if not (source_path('common/include', root=ROOT) / "msconnector/phase4_hold.h").is_file():
-            self.skipTest("bound Parent does not hold responses for Phase 4")
         for mode in (0, 1, 2):
             for operation in (15, 16, 17, 18):
                 with self.subTest(mode=mode, operation=operation):

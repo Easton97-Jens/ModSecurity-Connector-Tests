@@ -142,7 +142,7 @@ func TestP4LogOnlyResultPreservesCommittedChunkAndRecordsOutcome(t *testing.T) {
 
 func startP4Test(t *testing.T, engine processor.TransactionOpener, log composite.Observer, path string, body []byte) (*composite.Coordinator, net.Conn, string) {
 	t.Helper()
-	c, err := composite.New("traefik", []byte("01234567890123456789012345678901"), composite.Limits{}, engine, log)
+	c, err := composite.New("traefik", []byte("01234567890123456789012345678901"), composite.Limits{LateActionPolicy: processor.LateActionSafe}, engine, log)
 	if err != nil {
 		t.Fatal(err)
 	}

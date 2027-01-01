@@ -716,11 +716,12 @@ func newProcessFixtureWithActions(t *testing.T, headerAction, bodyAction process
 	return newProcessFixtureWithFailures(t, headerAction, bodyAction, statusCode, nil, nil)
 }
 
+// The fixture selects Safe, the one mode that completes a response after a late rule.
 func newProcessFixtureWithFailures(t *testing.T, headerAction, bodyAction processor.Action, statusCode int, commitErr, hostActionErr error) (*ExtProcServer, *responseOpener, *eventObserver, string) {
 	t.Helper()
 	opener := &responseOpener{action: headerAction, bodyAction: bodyAction, status: statusCode, commitErr: commitErr, hostActionErr: hostActionErr}
 	observer := &eventObserver{notify: make(chan composite.Event, 64)}
-	coordinator, err := composite.New("envoy", make([]byte, 32), composite.Limits{Capacity: 2}, opener, observer)
+	coordinator, err := composite.New("envoy", make([]byte, 32), composite.Limits{Capacity: 2, LateActionPolicy: processor.LateActionSafe}, opener, observer)
 	if err != nil {
 		t.Fatal(err)
 	}

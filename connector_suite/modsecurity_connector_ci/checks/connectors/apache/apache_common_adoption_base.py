@@ -397,21 +397,56 @@ PHASE4_HOLD_OUTPUT_TAIL = r"""
 }"""
 
 
+# The reviewed direct route. Every brigade is forwarded at once, and the brigade
+# with EOS waits only for its own P4 decision. Nothing is stored between calls.
+PHASE4_DIRECT_OUTPUT_TAIL = r"""
+    rc = apache_output_filter_prepare_response_brigade(msr, conf, f, &bb_in,
+        &eos_bucket);
+    if (rc != APR_SUCCESS)
+    {
+        return rc;
+    }
+    if (APR_BRIGADE_EMPTY(bb_in))
+    {
+        return APR_SUCCESS;
+    }
+    if (eos_bucket == NULL)
+    {
+        return apache_phase4_release_response_brigade(msr, f, bb_in, 0);
+    }
+    return apache_output_filter_finish_response(msr, conf, f, bb_in);
+}"""
+
+
+def _compact_contract(value: str) -> str:
+    return "".join(_mask_c_comments_and_literals(value).split())
+
+
+def phase4_direct_contract(text: str) -> bool:
+    """Accept exactly the reviewed route that never stores a response brigade."""
+    masked = _mask_c_comments_and_literals(text)
+    output = function_section(text, "output_filter")
+    return (
+        all(token not in masked for token in
+            ("ap_save_brigade(", "phase4_hold", "response_brigade;", "->response_brigade",
+             "apr_brigade_split_ex("))
+        and _compact_contract(output).endswith(_compact_contract(PHASE4_DIRECT_OUTPUT_TAIL))
+        and not has_forbidden_contract_control_flow(output)
+    )
+
+
 def phase4_hold_contract(text: str) -> bool:
     """Accept a route without a hold, or exactly the reviewed bounded hold."""
     masked = _mask_c_comments_and_literals(text)
     if "ap_save_brigade(" not in masked and "phase4_hold" not in masked:
         return True
 
-    def compact(value: str) -> str:
-        return "".join(_mask_c_comments_and_literals(value).split())
-
     return (
         masked.count("ap_save_brigade(") == 1
-        and all(compact(function_section(text, name).partition("{")[2]) == compact(body)
+        and all(_compact_contract(function_section(text, name).partition("{")[2]) == _compact_contract(body)
                 for name, body in PHASE4_HOLD_BODIES.items())
-        and compact(function_section(text, "output_filter")).endswith(
-            compact(PHASE4_HOLD_OUTPUT_TAIL))
+        and _compact_contract(function_section(text, "output_filter")).endswith(
+            _compact_contract(PHASE4_HOLD_OUTPUT_TAIL))
         and not has_forbidden_contract_control_flow(function_section(text, "output_filter"))
     )
 
@@ -587,19 +622,20 @@ checks.extend([
     ("msconnector_late_intervention_policy_init" in filters_c and "msconnector_late_intervention_resolve" in filters_c and "msconnector_late_intervention_action_name" in filters_c, "Apache Phase4 handling uses the Common late-intervention policy"),
     ("strcmp(input->actual, \"deny\")" in filters_c and "event->http.visible_http_status = msr->last_intervention_status" in filters_c and "response_not_committed" in filters_c, "Pre-commit deny events report the deny status as visible"),
     (
-        "apr_bucket_brigade *brigade;" in config_h
+        ("apr_bucket_brigade *brigade;" in config_h) != phase4_direct_contract(filters_c)
         and "response_body_scope_decided" not in config_h
         and "apache_output_filter_prepare_response_brigade(msr, conf, f, &bb_in," in filters_c
         and "apache_phase4_release_response_brigade" in filters_c
         and "apache_phase4_normalize_response_brigade" in filters_c
         and "APR_BUCKET_IS_FLUSH(bucket)" in filters_c
         and "if (eos_bucket == NULL)\n    {\n        return apache_phase4_release_response_brigade(msr, f, bb_in, 0);\n    }" in output_filter_c
-        and "apr_brigade_split_ex(bb_in, eos_bucket, NULL)" in output_filter_c
-        and "APR_BRIGADE_FIRST(bb_in) != APR_BRIGADE_SENTINEL(bb_in)" in output_filter_c
         and "apache_output_filter_finish_response(msr, conf, f," in output_filter_c
-        and phase4_hold_contract(filters_c)
-        and DISCARD_RESPONSE_BRIGADE_CALL in filters_c
-        and DISCARD_RESPONSE_BRIGADE_CALL in utils_c
+        and (phase4_direct_contract(filters_c) or (
+            "apr_brigade_split_ex(bb_in, eos_bucket, NULL)" in output_filter_c
+            and "APR_BRIGADE_FIRST(bb_in) != APR_BRIGADE_SENTINEL(bb_in)" in output_filter_c
+            and phase4_hold_contract(filters_c)
+            and DISCARD_RESPONSE_BRIGADE_CALL in filters_c
+            and DISCARD_RESPONSE_BRIGADE_CALL in utils_c))
         and "msconnector_body_limit_plan_chunk" not in phase4_append_helper
         and phase4_append_observation_contract(filters_c)
         and "apache_phase4_in_scope" not in filters_c
@@ -625,7 +661,6 @@ checks.extend([
             RC_NOT_SUCCESS,
             "MSC_PHASE4_TERMINAL_OUTPUT_SEALED",
         )
-        and DISCARD_RESPONSE_BRIGADE_CALL in filters_c
         and "MSC_PHASE4_TERMINAL_OUTPUT_EMITTING" in filters_c
         and "MSC_PHASE4_TERMINAL_OUTPUT_SEALED" in filters_c
         and 'ap_register_output_filter("MODSECURITY_PHASE4_GUARD"' in module_c

@@ -16,6 +16,7 @@ beschrieben.
 
 ## Aktuelle Records
 
+- [Phase 4 ohne zurückgehaltene Antwort (2027-01-01)](CR-20270101-phase4-native-dispatch.de.md)
 - [NGINX-C-Liste für beide Connector-Stände (2027-01-01)](CR-20270101-nginx-c-list-both-trees.de.md)
 - [Nur aktiver Common-Code (2026-12-31)](CR-20261231-active-common-code-only.de.md)
 - [Entfernter Connector-Guide-Test (2026-12-31)](CR-20261231-retire-connector-guide-test.de.md)

@@ -29,7 +29,7 @@ class MatrixShapeTest(unittest.TestCase):
 
 
 class ExpectationTest(unittest.TestCase):
-    def test_held_response_gets_the_rule_result_in_every_mode(self):
+    def test_unsent_response_gets_the_rule_result_in_every_mode(self):
         for mode in matrix.MODES:
             deny = matrix.Case(4, "deny", mode, "h1", "small").expected()
             self.assertEqual((deny["status"], deny["late"]), (403, False))
@@ -59,7 +59,7 @@ class BackendTest(unittest.TestCase):
         headers, body = matrix.backend_response({"p4": "deny", "size": "large"})
         self.assertEqual(len(body), matrix.LARGE_BODY)
         self.assertTrue(body.endswith(matrix.P4_MARKER["deny"].encode()))
-        self.assertNotIn(matrix.P4_MARKER["deny"].encode(), body[: matrix.HOLD_LIMIT])
+        self.assertNotIn(matrix.P4_MARKER["deny"].encode(), body[: matrix.LARGE_BODY // 2])
         self.assertEqual(headers["Content-Type"], "text/html")
 
     def test_phase3_trigger_is_a_response_header(self):
@@ -79,6 +79,22 @@ class EvaluateTest(unittest.TestCase):
         observed = {"status": 200, "bytes": matrix.LARGE_BODY, "exit_code": 0, "http_version": "1.1"}
         self.assertIn("response was not cut off", matrix.evaluate(case, observed, {910401}))
 
+    def test_small_phase4_response_passes_sent_or_unsent(self):
+        for mode in matrix.MODES:
+            case = matrix.Case(4, "deny", mode, "h1", "small")
+            unsent = {"status": 403, "bytes": 150, "exit_code": 0, "http_version": "1.1"}
+            self.assertEqual(matrix.evaluate(case, unsent, {910401}), [])
+            full = {"status": 200, "bytes": matrix.SMALL_BODY, "exit_code": 0, "http_version": "1.1"}
+            problems = matrix.evaluate(case, full, {910401})
+            self.assertEqual(problems, [] if mode == "safe" else ["response was not cut off"])
+            cut = dict(full, bytes=0, exit_code=18)
+            self.assertEqual(matrix.evaluate(case, cut, {910401}) == [], mode != "safe")
+            nothing = {"status": 0, "bytes": 0, "exit_code": 52, "http_version": "0"}
+            self.assertEqual(matrix.evaluate(case, nothing, {910401}) == [], mode != "safe")
+            self.assertNotEqual(matrix.evaluate(case, nothing, set()), [])
+        allowed = matrix.Case(4, "allow", "strict", "h1", "small")
+        self.assertEqual(matrix.evaluate(allowed, full, set()), [])
+
     def test_wrong_protocol_and_missing_rule_are_reported(self):
         case = matrix.Case(1, "deny", "safe", "h3")
         observed = {"status": 403, "bytes": 150, "exit_code": 0, "http_version": "2"}
@@ -88,10 +104,12 @@ class EvaluateTest(unittest.TestCase):
 
 
 class EdgeCaseTest(unittest.TestCase):
-    def test_sizes_sit_on_both_sides_of_the_hold_limit(self):
-        self.assertLess(matrix.SMALL_BODY, matrix.HOLD_LIMIT)
-        self.assertGreater(matrix.LARGE_BODY, matrix.HOLD_LIMIT)
-        self.assertFalse(matrix.Case(4, "deny", "strict", "h1", "small").expected()["late"])
+    def test_only_a_sent_response_is_late(self):
+        small = matrix.Case(4, "deny", "strict", "h1", "small")
+        self.assertFalse(small.expected()["late"])
+        self.assertTrue(small.expected(committed=True)["late"])
+        self.assertTrue(matrix.Case(4, "deny", "strict", "h1", "large").expected()["late"])
+        self.assertFalse(matrix.Case(3, "deny", "strict", "h1").expected(committed=True)["late"])
 
     def test_empty_query_gives_a_small_clean_body(self):
         headers, body = matrix.backend_response({})

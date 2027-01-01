@@ -15,8 +15,8 @@ MODES = ("off", "safe", "strict")
 PROTOCOLS = ("h1", "h2c", "h2", "h3")
 SIZES = ("small", "large")
 
-# The connectors hold a response of up to 64 KiB until Phase 4 is decided.
-HOLD_LIMIT = 64 * 1024
+# A small response may still be unsent when Phase 4 decides; the headers of a
+# large one have always left the host.
 SMALL_BODY = 1024
 LARGE_BODY = 128 * 1024
 
@@ -89,8 +89,12 @@ class Case:
             body = "p2=none"
         return {"method": method, "path": "/matrix?" + "&".join(query), "body": body}
 
-    def expected(self) -> dict[str, object]:
-        """What the client must observe, and whether a rule must be logged."""
+    def expected(self, committed: bool | None = None) -> dict[str, object]:
+        """What the client must observe, and whether a rule must be logged.
+
+        ``committed`` tells whether the headers left the host before Phase 4
+        decided. By default that is only assumed for a large body.
+        """
         if self.action == "allow":
             return {
                 "status": 200,
@@ -100,7 +104,7 @@ class Case:
                 "late": False,
             }
         rule_id = RULE_IDS[(self.phase, self.action)]
-        late = self.phase == 4 and self.body_size > HOLD_LIMIT
+        late = self.phase == 4 and (self.size == "large" if committed is None else committed)
         if not late:
             return {
                 "status": 403 if self.action == "deny" else 302,
@@ -148,8 +152,18 @@ def backend_response(query: dict[str, str]) -> tuple[dict[str, str], bytes]:
 
 def evaluate(case: Case, observed: dict[str, object], rule_ids_logged: set[int]) -> list[str]:
     """Return the differences between expectation and observation."""
-    expected = case.expected()
+    # The host decides when it sends the headers of a small response.
+    small_phase4 = case.phase == 4 and case.action != "allow" and case.size == "small"
+    expected = case.expected(
+        committed=True if small_phase4 and observed.get("status") == 200 else None)
     problems: list[str] = []
+    if (small_phase4 and case.mode != "safe" and observed.get("status") == 0
+            and observed.get("bytes") == 0 and observed.get("exit_code")):
+        # NGINX closes an HTTP/1 connection while the sent headers still wait in
+        # its output buffer, so the client gets the abort and no response.
+        if expected["rule_id"] not in rule_ids_logged:
+            problems.append(f"rule {expected['rule_id']} not logged")
+        return problems
     if observed.get("status") != expected["status"]:
         problems.append(f"status {observed.get('status')} != {expected['status']}")
     complete = observed.get("bytes") == case.body_size and observed.get("exit_code") == 0

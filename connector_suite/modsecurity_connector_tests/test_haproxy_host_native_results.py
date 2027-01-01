@@ -153,10 +153,25 @@ int main(int argc,char **argv) {
 '''
 
 
+WITHDRAW_FIXTURE = r'''
+static int haproxy_modsecurity_htx_withdraw_unsent_response(struct stream *s,struct haproxy_modsecurity_htx_filter_context *c) {(void)s;(void)c;return unsent;}
+static int haproxy_modsecurity_htx_apply_precommit_decision_or_fail_closed(struct stream *s,struct haproxy_modsecurity_htx_filter_context *c,const haproxy_modsecurity_decision *d,const char *why) {(void)s;(void)c;(void)why;assert(d->disruptive);++replied;return -1;}
+'''
+
+
+def withdraws_unsent_response(source: str) -> bool:
+    """Whether the product answers a response that has not left HAProxy with the rule."""
+    return "haproxy_modsecurity_htx_withdraw_unsent_response(" in source
+
+
 class HaproxyHostNativeResultsTests(unittest.TestCase):
     def test_actual_htx_eos_never_downgrades_native_reject_or_engine_failure(self):
         source = source_path("connectors/haproxy/htx-overlay/haproxy_modsecurity_htx_filter.c", root=ROOT).read_text()
         eos = function_definition(source, "haproxy_modsecurity_htx_finish_response")
+        withdraws = withdraws_unsent_response(source)
+        if withdraws:
+            eos = (WITHDRAW_FIXTURE + function_definition(
+                source, "haproxy_modsecurity_htx_ends_late_response") + "\n" + eos)
         program = r'''
 #include "haproxy_modsecurity_binding.h"
 #include "msconnector/late_intervention.h"
@@ -175,6 +190,7 @@ struct haproxy_modsecurity_htx_filter_context {
 };
 static haproxy_modsecurity_decision requested;
 static int native_calls, aborted, logged, finished;
+static int unsent, replied;
 static void unregister_data_filter(struct stream *s,void *c,struct filter *f) {(void)s;(void)c;(void)f;}
 static int haproxy_modsecurity_htx_finish_companion_response(struct stream *s,struct filter *f,struct http_msg *m,struct haproxy_modsecurity_htx_filter_context *c) {(void)s;(void)f;(void)m;(void)c;return -1;}
 static void haproxy_modsecurity_htx_fail_closed_postcommit(struct stream *s,struct haproxy_modsecurity_htx_filter_context *ctx,const char *why) {(void)s;(void)why;ctx->lifecycle.fail_closed=1;++aborted;}
@@ -186,6 +202,7 @@ static int haproxy_modsecurity_htx_finish_context(struct haproxy_modsecurity_htx
 /* ACTUAL EOS */
 int main(void) {
  struct rlimit no_core={0,0};assert(setrlimit(RLIMIT_CORE,&no_core)==0);
+ for (unsent=0;unsent<=UNSENT_CASES;++unsent)
  for (int mode=0;mode<=2;++mode) {
   for (int cause=0;cause<3;++cause) {
    struct haproxy_modsecurity_htx_filter_config cfg={0};
@@ -198,10 +215,14 @@ int main(void) {
    requested.body_limit=cause==0;
    requested.error_class=cause==0?MSCONNECTOR_TRANSACTION_ERROR_BODY_LIMIT:
      cause==2?MSCONNECTOR_TRANSACTION_ERROR_INVALID_ENGINE_RESPONSE:MSCONNECTOR_TRANSACTION_ERROR_NONE;
-   native_calls=aborted=logged=finished=0;
+   native_calls=aborted=logged=finished=replied=0;
    int result=haproxy_modsecurity_htx_finish_response(&stream,&filter,&msg,&ctx);
    assert(native_calls==1 && ctx.response.finished);
-   if (cause!=1 || mode==MSCONNECTOR_PHASE4_MODE_STRICT) {
+   if (unsent && cause!=2) {
+    /* The response has not left HAProxy: every mode answers with the decision. */
+    assert(result==-1 && replied==1 && aborted==0 && logged==1);
+   } else if (cause!=1 || mode==MSCONNECTOR_PHASE4_MODE_STRICT ||
+       (UNSENT_CASES && mode==MSCONNECTOR_PHASE4_MODE_OFF)) {
     assert(result==-1 && aborted==1 && ctx.lifecycle.fail_closed);
     if(cause!=1) assert(logged==0);
    } else {
@@ -227,7 +248,8 @@ int main(void) {
                 binary = directory / ("old-eos" if old_control else "eos")
                 command = shlex.split(os.environ.get("CC", "cc")) + [
                     "-std=c17", "-Wall", "-Wextra", "-Werror", "-I", str(ROOT / "common/include"),
-                    "-I", str(ROOT / "connectors/haproxy/src"), str(fixture),
+                    "-I", str(ROOT / "connectors/haproxy/src"),
+                    f"-DUNSENT_CASES={int(withdraws)}", str(fixture),
                     str(ROOT / "common/src/late_intervention.c"), "-o", str(binary)]
                 built = subprocess.run(command, capture_output=True, text=True, timeout=30)
                 self.assertEqual(built.returncode, 0, built.stderr)
@@ -246,7 +268,11 @@ int main(void) {
             spop = read_runtime_source(ROOT)
             binding = (source_path('connectors/haproxy/src/haproxy_modsecurity_binding.c', root=ROOT)).read_text()
             functions = [function_definition(binding, name) for name in ("contract_phase_from_decision", "haproxy_modsecurity_error_event_write_checked", "haproxy_modsecurity_error_event_write")]
-            functions += [function_definition(htx, name) for name in ("haproxy_modsecurity_htx_abort_context", "haproxy_modsecurity_htx_finish_context", "haproxy_modsecurity_htx_error_phase", "haproxy_modsecurity_htx_report_error", "haproxy_modsecurity_htx_fail_closed_precommit", "haproxy_modsecurity_htx_fail_closed_postcommit")]
+            functions += [function_definition(htx, name) for name in ("haproxy_modsecurity_htx_abort_context", "haproxy_modsecurity_htx_finish_context", "haproxy_modsecurity_htx_error_phase", "haproxy_modsecurity_htx_report_error", "haproxy_modsecurity_htx_fail_closed_precommit")]
+            if withdraws_unsent_response(htx):
+                functions.append("static int haproxy_modsecurity_htx_withdraw_unsent_response(struct stream *s,"
+                                 "struct haproxy_modsecurity_htx_filter_context *c){(void)s;(void)c;return 0;}")
+            functions.append(function_definition(htx, "haproxy_modsecurity_htx_fail_closed_postcommit"))
             functions += [function_definition(spop, name) for name in ("spop_bridge_error_event_flush", "spop_bridge_error_event_write", "spop_bridge_terminal_error", "run_spop_bridge_native_operation", "spop_bridge_operation_error", "spop_bridge_error_code", "record_spop_bridge_operation_failure", "spop_bridge_sink_ready", "run_spop_bridge_task")]
             fixture = directory / "fixture.c"
             fixture.write_text(PREAMBLE + "\n".join(functions) + MAIN)

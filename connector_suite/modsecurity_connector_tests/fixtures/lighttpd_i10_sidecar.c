@@ -8,9 +8,10 @@
 #include "common/runtime/msconnector_runtime.h"
 #include "connectors/profile_registry.h"
 #include "msconnector/late_intervention.h"
-/* Newer Products hold a response, and the end of its body, for Phase 4. */
-#if __has_include("msconnector/phase4_hold.h")
 #include "msconnector/headers.h"
+/* Older Products hold the start of a response for Phase 4. The next Product
+ * only lets the chunk that ends a Content-Length body wait for its decision. */
+#if __has_include("msconnector/phase4_hold.h")
 #include "msconnector/phase4_hold.h"
 #define FIXTURE_PRODUCT_HOLDS_RESPONSES 1
 #endif
@@ -153,13 +154,11 @@ int fixture_msconnector_runtime_transaction_append_response_body_chunk(
   }
   return 1;
 }
-#ifdef FIXTURE_PRODUCT_HOLDS_RESPONSES
 int fixture_msconnector_runtime_transaction_response_body_rejected(
     const msconnector_runtime_transaction *t) {
   (void)t;
   return 0;
 }
-#endif
 int fixture_msconnector_runtime_transaction_finalize_and_snapshot(
     msconnector_runtime_transaction **t,
     msconnector_runtime_transaction_snapshot *s, const msconnector_error *e) {
@@ -239,15 +238,6 @@ static int sidecar_replay_request_body(const sidecar_exchange_state *s) { (void)
 static void sidecar_finish_decision(sidecar_exchange_state *s) {
   s->handled = 1;
 }
-#ifndef FIXTURE_PRODUCT_HOLDS_RESPONSES
-static void sidecar_record_action(const msconnector_runtime_transaction *t,
-                                  const msconnector_decision *d,
-                                  const msconnector_error *e) {
-  (void)t;
-  (void)d;
-  (void)e;
-}
-#endif
 static void sidecar_record_decision_delivery_failure(
     int fd, const sidecar_owned_socket_stop *stop, const msconnector_runtime_transaction *t,
     const msconnector_decision *d, const msconnector_error *e) {
@@ -303,28 +293,33 @@ int fixture_msconnector_runtime_transaction_finish_response_body(
 }
 #include "native-lighttpd-sidecar-definitions.inc"
 
+static int fixture_send_last_chunk(sidecar_exchange_state *state) {
+#ifdef FIXTURE_PRODUCT_HOLDS_RESPONSES
+  return sidecar_release_held_response(state);
+#else
+  return sidecar_send_response_chunk(state, state->payload.chunk,
+                                     state->payload.last_chunk_size);
+#endif
+}
+
 static void fixture_body(sidecar_exchange_state *state, const int *client,
                          const int *upstream, int committed) {
 
   TEST_REQUIRE(send(upstream[1], "x", 1, 0) == 1);
   int result = sidecar_read_response_body(state);
-#ifdef FIXTURE_PRODUCT_HOLDS_RESPONSES
-  /* The only byte ends the declared body, so it is still held here. */
+  /* The only byte ends the declared body, so it still waits here. */
   char early = 0;
   assert(result == 0 || recv(client[1], &early, 1, MSG_DONTWAIT) < 0);
   if (result == 1)
-    result = sidecar_release_held_response(state);
-#endif
+    result = fixture_send_last_chunk(state);
   if (fault) {
     assert(result == 0);
     sidecar_exchange_error(state);
     int calls = native_calls;
     int actions = host_calls;
-#ifdef FIXTURE_PRODUCT_HOLDS_RESPONSES
     if (fault == 4)
-      assert(sidecar_release_held_response(state) == 0);
+      assert(fixture_send_last_chunk(state) == 0);
     else
-#endif
       assert(sidecar_read_response_body(state) == 0);
     sidecar_exchange_error(state);
     assert(native_calls == calls && host_calls == actions);
@@ -397,11 +392,6 @@ static void fixture_deadline(sidecar_exchange_state *state, const int *client,
 static void fixture_phases(sidecar_exchange_state *state, const int *client,
                            const int *upstream, int committed) {
   (void)committed;
-  int withheld = 0;
-#ifdef FIXTURE_PRODUCT_HOLDS_RESPONSES
-  withheld = 1;
-#endif
-
   phase_upstream = upstream[0];
   TEST_REQUIRE(send(upstream[1], "x", 1, 0) == 1);
   int result = sidecar_exchange_response(state);
@@ -409,23 +399,18 @@ static void fixture_phases(sidecar_exchange_state *state, const int *client,
   sidecar_exchange_error(state);
   char output[256];
   ssize_t n = recv(client[1], output, sizeof(output) - 1, 0);
-  assert(n > 0 || withheld);
+  assert(n >= 0);
   output[n] = '\0';
   if (fault == 5) {
     assert(strstr(output, "HTTP/1.1 500 Error"));
     assert(native_calls == 1);
-  } else if (withheld) {
-    /* Safe and Strict still answer; Off has already sent its headers. */
+  } else {
+    /* A held response can still be answered; sent headers only end here. */
     assert(fault == 6 && native_calls == 3);
     if (state->client_response_started)
       assert(n == 0);
     else
       assert(strstr(output, "HTTP/1.1 500 Error"));
-  } else {
-    assert(fault == 6);
-    assert(n == 1 && output[0] == 'x');
-    assert(native_calls == 3);
-    TEST_REQUIRE(recv(client[1], output, sizeof(output), 0) == 0);
   }
   close(state->upstream);
 }

@@ -8,8 +8,8 @@
 #include "connectors/lighttpd/src/lighttpd_modsecurity_mapper.h"
 #include "connectors/profile_registry.h"
 #include "msconnector/late_intervention.h"
-/* Newer Products hold a response for Phase 4. The host seams of that code are
- * only needed, and only defined, where the Product has it. */
+/* Older Products hold the start of a response for Phase 4. The next Product
+ * sends it at once, and Off then ends a late response as Strict does. */
 #if __has_include("msconnector/phase4_hold.h")
 #include "msconnector/phase4_hold.h"
 #define FIXTURE_PRODUCT_HOLDS_RESPONSES 1
@@ -236,19 +236,20 @@ int fixture_msconnector_runtime_transaction_record_host_action(
   ++ack_calls;
   return fault == 11 ? 0 : 1;
 }
-#ifdef FIXTURE_PRODUCT_HOLDS_RESPONSES
 static int body_rejected;
 int fixture_msconnector_runtime_transaction_response_body_rejected(
     const msconnector_runtime_transaction *t) {
   (void)t;
   return body_rejected;
 }
+#ifdef FIXTURE_PRODUCT_HOLDS_RESPONSES
 static const buffer *http_header_response_get(const request_st *r, int id,
                                               const char *name, uint32_t size) {
   (void)r;
   assert(id == HTTP_HEADER_CONTENT_TYPE && size == strlen(name));
   return NULL;
 }
+#endif
 static void http_header_response_set(const request_st *r, int id,
                                      const char *name, uint32_t name_size,
                                      const char *value, uint32_t size) {
@@ -258,7 +259,13 @@ static void http_header_response_set(const request_st *r, int id,
 }
 static uint32_t buffer_clen(const buffer *b) { return (uint32_t)strlen(b->ptr); }
 #define chunkqueue_length(q) ((q)->bytes_in - (q)->bytes_out)
+static int fixture_ends_late_response(const plugin_data *p) {
+#ifndef FIXTURE_PRODUCT_HOLDS_RESPONSES
+  if (p->runtime->mode == MSCONNECTOR_PHASE4_MODE_OFF)
+    return 1;
 #endif
+  return p->runtime->mode == MSCONNECTOR_PHASE4_MODE_STRICT;
+}
 int fixture_msconnector_runtime_transaction_append_response_body_chunk(
     const msconnector_runtime_transaction *t, const unsigned char *d, size_t n,
     msconnector_error *e) {
@@ -481,6 +488,21 @@ static void fixture_verify_hold(request_st *r, plugin_data *p,
   assert(r->conf.stream_response_body == flags);
   assert(ctx->held_stream_flags == 0);
 }
+#else
+/* No body byte changes the streaming flags of the request. */
+static void fixture_verify_hold(request_st *r, plugin_data *p,
+                                handler_ctx *ctx) {
+  const unsigned short flags =
+      FDEVENT_STREAM_RESPONSE | FDEVENT_STREAM_RESPONSE_BUFMIN;
+
+  r->conf.stream_response_body = flags;
+  ctx->response_processed = 0;
+  assert(mod_msconnector_handle_response_body(
+             r, (const unsigned char *)"x", 1, 0, 0, p) ==
+         PLUGIN_BODY_HOOK_CONTINUE);
+  assert(r->conf.stream_response_body == flags);
+}
+#endif
 /* The engine rejects the body before its end: the answer is chosen at once. */
 static void fixture_verify_immediate_reject(request_st *r, plugin_data *p) {
   body_rejected = 1;
@@ -511,7 +533,7 @@ static void fixture_verify_header_limit(void) {
   assert(mod_msconnector_headers_exceed_limit(&headers, 2, 17));
   assert(!mod_msconnector_headers_exceed_limit(&headers, 2, 0));
 }
-static void fixture_verify_product_hold(int operation, request_st *r,
+static void fixture_verify_response_start(int operation, request_st *r,
                                         plugin_data *p, handler_ctx *ctx) {
   if (operation == 15)
     fixture_verify_hold(r, p, ctx);
@@ -522,7 +544,6 @@ static void fixture_verify_product_hold(int operation, request_st *r,
   else
     fixture_verify_header_limit();
 }
-#endif
 static int fixture_dispatch(int operation, request_st *r, plugin_data *p,
                             handler_ctx *ctx, const msconnector_runtime *runtime) {
   int result;
@@ -616,7 +637,7 @@ static int fixture_expects_native_abort_failure(
     const fixture_verification_snapshot *snapshot, const plugin_data *p) {
   return snapshot->commit && snapshot->operation != 14 &&
          (snapshot->operation == 12 ||
-          p->runtime->mode == MSCONNECTOR_PHASE4_MODE_STRICT) &&
+          fixture_ends_late_response(p)) &&
          (fault == 15 || fault == 11);
 }
 
@@ -641,13 +662,14 @@ static void fixture_verify_native_response(
     assert(status_calls == 0 && ack_calls == 1 && abort_calls == 1 && r->http_status == 200);
     return;
   }
-  if (snapshot->commit && p->runtime->mode != MSCONNECTOR_PHASE4_MODE_OFF) {
-    const int strict = p->runtime->mode == MSCONNECTOR_PHASE4_MODE_STRICT;
-    assert(snapshot->result == (strict ? PLUGIN_BODY_HOOK_ABORT : PLUGIN_BODY_HOOK_CONTINUE));
+  if (snapshot->commit && (fixture_ends_late_response(p) ||
+                           p->runtime->mode != MSCONNECTOR_PHASE4_MODE_OFF)) {
+    const int ends = fixture_ends_late_response(p);
+    assert(snapshot->result == (ends ? PLUGIN_BODY_HOOK_ABORT : PLUGIN_BODY_HOOK_CONTINUE));
     assert(!ctx->technical_failed);
     assert(status_calls == 0 && r->http_status == 200);
     assert(ack_calls == 1);
-    assert(abort_calls == strict);
+    assert(abort_calls == ends);
     return;
   }
   if (snapshot->commit) {
@@ -741,12 +763,10 @@ int main(int argc, char **argv) {
   if (commit)
     r.write_queue.bytes_out = commit == 1 ? 20 : 21;
   invalid_return = fault == 2;
-#ifdef FIXTURE_PRODUCT_HOLDS_RESPONSES
   if (operation >= 15) {
-    fixture_verify_product_hold(operation, &r, &p, &ctx);
+    fixture_verify_response_start(operation, &r, &p, &ctx);
     return 0;
   }
-#endif
   int result = fixture_dispatch(operation, &r, &p, &ctx, &runtime);
   if (operation == 10 || operation == 11)
     return 0;

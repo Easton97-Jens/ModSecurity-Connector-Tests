@@ -305,15 +305,18 @@ def differences(expect: dict[str, Any], request: dict[str, Any], seen: Observati
     statuses = collections.Counter(item.status for item in seen.transfers)
     if "status" in expect and set(statuses) != {expect["status"]}:
         found.append(f"status {dict(statuses)} instead of {expect['status']}")
-    if "status_class" in expect and {status // 100 for status in statuses} != {expect["status_class"]}:
-        found.append(f"status {dict(statuses)} instead of {expect['status_class']}xx")
     if "location" in expect and {item.location for item in seen.transfers} != {expect["location"]}:
         found.append("different redirect target")
     if seen.backend != expect["backend"]:
         found.append(f"{seen.backend} requests at the backend instead of {expect['backend']}")
     if "complete" in expect:
-        # A host that has not sent anything yet may still answer with the status of the rule.
-        if not seen.transfers or {expect.get("or_status")} != set(statuses):
+        # A host that has not sent the headers yet still answers with the status of the rule
+        # or with its own gateway error.
+        replaced = bool(seen.transfers) and (
+            set(statuses) == {expect.get("or_status")}
+            or {status // 100 for status in statuses} == {expect.get("or_status_class")}
+        )
+        if not replaced:
             found += completeness(expect["complete"], request, seen)
     return found
 

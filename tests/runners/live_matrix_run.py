@@ -55,9 +55,14 @@ class Backend(BaseHTTPRequestHandler):
         self.send_response(200)
         for name, value in headers.items():
             self.send_header(name, value)
-        self.send_header("Content-Length", str(len(body)))
+        # NGINX delivers every byte of a declared length before Phase 4 decides,
+        # so only the missing end of a chunked body shows a late abort.
+        self.send_header("Transfer-Encoding", "chunked")
         self.end_headers()
-        self.wfile.write(body)
+        for start in range(0, len(body), 16384):
+            part = body[start:start + 16384]
+            self.wfile.write(b"%X\r\n%b\r\n" % (len(part), part))
+        self.wfile.write(b"0\r\n\r\n")
 
     do_GET = _serve
     do_POST = _serve

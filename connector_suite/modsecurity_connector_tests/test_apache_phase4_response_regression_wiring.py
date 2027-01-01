@@ -414,11 +414,25 @@ class ApachePhase4ResponseRegressionWiringTest(unittest.TestCase):
         filters = FILTERS.read_text(encoding="utf-8")
         utils = UTILS.read_text(encoding="utf-8")
         self.assertIn("apache_output_filter_prepare_response_brigade(msr, conf, f, &bb_in,", filters)
-        self.assertIn("apr_brigade_split_ex(bb_in, eos_bucket, NULL)", filters)
         self.assertIn("apache_phase4_release_response_brigade", filters)
         self.assertIn("apache_phase4_normalize_response_brigade", filters)
         self.assertIn("APR_BUCKET_IS_FLUSH(bucket)", filters)
         output = filters[filters.index("apr_status_t output_filter("):]
+        if "msconnector_phase4_mode_ends_late_response(" in filters:
+            # This Product only lets the brigade with EOS wait for Phase 4.
+            # Every other brigade moves on at once in every mode.
+            self.assertNotIn("ap_save_brigade(", filters)
+            self.assertNotIn("apr_brigade_split_ex(", filters)
+            self.assertNotIn("response_brigade;", filters)
+            prepared = output.index("rc = apache_output_filter_prepare_response_brigade(")
+            self.assertTrue(" ".join(output[prepared:].split()).endswith(
+                "if (eos_bucket == NULL) { return apache_phase4_release_response_brigade("
+                "msr, f, bb_in, 0); } return apache_output_filter_finish_response("
+                "msr, conf, f, bb_in); }"))
+            self.assertIn("next-filter invocation is the Apache commitment boundary", filters)
+            self.assertIn("A progressive downstream failure may already have exposed a body", filters)
+            return
+        self.assertIn("apr_brigade_split_ex(bb_in, eos_bucket, NULL)", filters)
         # A Product with the bounded hold keeps the start of a response back.
         holds = "apache_phase4_hold_response_brigade" in filters
         self.assertEqual(filters.count("ap_save_brigade("), int(holds))

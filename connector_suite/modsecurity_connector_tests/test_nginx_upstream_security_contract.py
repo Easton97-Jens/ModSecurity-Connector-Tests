@@ -703,6 +703,15 @@ class NginxUpstreamSecurityContractTests(unittest.TestCase):
         body_chain = function_definition(
             self.body, "ngx_http_modsecurity_process_response_body_chain"
         )
+        if "ngx_http_modsecurity_forward_response_body_prefix" not in self.body:
+            # This Product sends the whole chain on once, after the decision
+            # on a chain that ends the response.
+            self.assertEqual(body_chain.count("ngx_http_next_body_filter("), 1)
+            self.assertLess(
+                body_chain.index("ngx_http_modsecurity_finalize_terminal_response_body"),
+                body_chain.index("return ngx_http_next_body_filter(r, in);"),
+            )
+            return
         prefix = function_definition(
             self.body, "ngx_http_modsecurity_forward_response_body_prefix"
         )
@@ -757,10 +766,18 @@ class NginxUpstreamSecurityContractTests(unittest.TestCase):
         self.assertLess(final.index("msc_process_response_body"), native)
         self.assertLess(native, off)
         self.assertLess(off, policy)
-        self.assertIn(
-            "return ret;",
-            conditional_block(final, "if (mcf != NULL && mcf->phase4_mode == MSCONNECTOR_PHASE4_MODE_OFF)"),
-        )
+        precommit = "if (!r->header_sent || (mcf != NULL &&"
+        if precommit in final:
+            # Unsent headers still take the status of the rule in every mode,
+            # and Off ends a late response instead of completing it.
+            late_off = conditional_block(
+                final, "if (mcf != NULL && mcf->phase4_mode == MSCONNECTOR_PHASE4_MODE_OFF &&")
+            self.assertIn("r->header_sent && ctx->last_intervention_status > 0", late_off)
+            self.assertIn("r->connection->error = 1;", late_off)
+            self.assertIn("return NGX_ERROR;", late_off)
+        else:
+            precommit = "if (mcf != NULL && mcf->phase4_mode == MSCONNECTOR_PHASE4_MODE_OFF)"
+        self.assertIn("return ret;", conditional_block(final, precommit))
         phase4 = function_definition(self.body, "ngx_http_modsecurity_phase4_handle_intervention")
         self.assertNotIn("content_type_not_in_scope", phase4)
         reason = self.capabilities["capabilities"]["content_type_scope"]["reason"]

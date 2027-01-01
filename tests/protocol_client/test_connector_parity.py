@@ -34,7 +34,7 @@ class ModelHost(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     backend_port = 0
     mode = "safe"
-    hold = True
+    committed = True
 
     def log_message(self, format: str, *args: object) -> None:
         pass
@@ -56,6 +56,13 @@ class ModelHost(http.server.BaseHTTPRequestHandler):
         self.rfile.readline()
         return body
 
+    def _incomplete(self) -> None:
+        self.send_response(200)
+        self.send_header("Content-Length", "1024")
+        self.end_headers()
+        self.wfile.write(b"a" * 512)
+        self.close_connection = True
+
     def _serve(self) -> None:
         body = self._request_body()
         smoke = self.headers.get("X-Modsec-Smoke")
@@ -69,7 +76,7 @@ class ModelHost(http.server.BaseHTTPRequestHandler):
             response = connection.getresponse()
             payload = response.read()
         except http.client.IncompleteRead:
-            return self._send(502)
+            return self._incomplete() if self.committed else self._send(502)
         finally:
             connection.close()
         if response.getheader("X-Modsec-Upstream") == "redirect":
@@ -77,7 +84,7 @@ class ModelHost(http.server.BaseHTTPRequestHandler):
         if response.getheader("X-Modsec-Upstream"):
             return self._send(403)
         matched = parity.RESPONSE_MARKER in payload
-        if matched and self.hold and len(payload) <= CONTRACT["hold_bytes"]:
+        if matched and not self.committed:
             return self._send(403)
         self.send_response(200)
         self.send_header("Content-Length", str(len(payload)))
@@ -102,9 +109,9 @@ def free_port() -> int:
         return server.server_port
 
 
-def run_against_model(mode: str, *, hold: bool = True, profile: str = "nginx") -> tuple[int, dict[str, str]]:
+def run_against_model(mode: str, *, committed: bool = True, profile: str = "haproxy-htx") -> tuple[int, dict[str, str]]:
     port = free_port()
-    handler = type("Handler", (ModelHost,), {"backend_port": port, "mode": mode, "hold": hold})
+    handler = type("Handler", (ModelHost,), {"backend_port": port, "mode": mode, "committed": committed})
     server = ModelServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
@@ -127,25 +134,38 @@ class ModelHostTest(unittest.TestCase):
     def test_host_that_follows_the_contract_passes_every_case(self) -> None:
         for mode in CONTRACT["modes"]:
             with self.subTest(mode=mode):
-                code, results = run_against_model(mode)
+                code, results = run_against_model(mode, committed=True)
                 self.assertEqual({name for name, result in results.items() if result != "PASS"}, set())
                 self.assertEqual(set(results), set(CASES))
                 self.assertEqual(code, 0)
 
-    def test_host_without_response_hold_fails_exactly_the_hold_cases(self) -> None:
-        code, results = run_against_model("safe", hold=False)
+    def test_rule_status_passes_while_the_headers_are_not_sent(self) -> None:
+        _, results = run_against_model("off", committed=False)
+        self.assertEqual({name for name, result in results.items() if result != "PASS"}, set())
+        # Safe never withholds a response, so a late match must not replace a large one.
+        code, results = run_against_model("safe", committed=False)
         self.assertEqual(
-            {name for name, result in results.items() if result == "FAIL"},
-            {"p4-deny-small-length", "p4-deny-small-chunked", "p4-deny-at-hold-limit"},
+            {name for name, result in results.items() if result == "FAIL"}, {"p4-late-length", "p4-late-chunked"}
         )
         self.assertEqual(code, parity.EXIT_FAIL)
+
+    def test_nginx_limit_covers_only_the_late_abort_of_a_declared_length(self) -> None:
+        for mode, limited in (("off", {"p4-late-length"}), ("safe", set()), ("strict", {"p4-late-length"})):
+            with self.subTest(mode=mode):
+                _code, results = run_against_model(mode, profile="nginx")
+                self.assertEqual({name for name, result in results.items() if result == "LIMITED"}, limited)
+                self.assertLessEqual(set(results.values()), {"PASS", "LIMITED"})
 
     def test_limited_profile_is_reported_as_limited_and_not_as_pass(self) -> None:
         for profile in ("envoy-ext-authz", "traefik-forwardauth"):
             with self.subTest(profile=profile):
-                code, results = run_against_model("safe", hold=False, profile=profile)
-                self.assertEqual(results["p4-deny-small-length"], "LIMITED")
+                code, results = run_against_model("off", profile=profile)
+                self.assertEqual({name for name, result in results.items() if result == "LIMITED"}, {
+                    "p4-small-length", "p4-small-chunked", "p4-late-length", "p4-late-chunked",
+                })
                 self.assertEqual(code, 0)
+                code, results = run_against_model("safe", profile=profile)
+                self.assertEqual(set(results.values()), {"PASS"})
                 code, results = run_against_model("strict", profile=profile)
                 self.assertEqual(set(results.values()), {"LIMITED"})
                 self.assertEqual(code, parity.EXIT_BLOCKED)
@@ -171,6 +191,20 @@ class ComparisonTest(unittest.TestCase):
         seen = self.seen(403, 0)
         self.assertEqual(parity.differences(parity.expected_for(case, "strict"), case["request"], seen), [])
         self.assertTrue(parity.differences(parity.expected_for(case, "safe"), case["request"], seen))
+
+    def test_small_safe_response_is_complete_or_gets_the_status_of_the_rule(self) -> None:
+        case = CASES["p4-small-length"]
+        expect = parity.expected_for(case, "safe")
+        self.assertEqual(parity.differences(expect, case["request"], self.seen(200)), [])
+        self.assertEqual(parity.differences(expect, case["request"], self.seen(403, 0)), [])
+        self.assertTrue(parity.differences(expect, case["request"], self.seen(200, 512, curl_exit=18)))
+        self.assertTrue(parity.differences(parity.expected_for(case, "off"), case["request"], self.seen(200)))
+
+    def test_upstream_abort_is_a_gateway_error_or_visibly_incomplete(self) -> None:
+        case = CASES["upstream-abort"]
+        self.assertEqual(parity.differences(case["expect"], case["request"], self.seen(502, 0)), [])
+        self.assertEqual(parity.differences(case["expect"], case["request"], self.seen(200, 512, curl_exit=18)), [])
+        self.assertTrue(parity.differences(case["expect"], case["request"], self.seen(200, 512)))
 
     def test_hanging_client_is_reported_as_a_failure(self) -> None:
         expired = parity.subprocess.TimeoutExpired("curl", 30)
@@ -217,14 +251,14 @@ class EventLogTest(unittest.TestCase):
 
             def observer(request: dict) -> object:
                 return next(
-                    parity.Observation((parity.Transfer(case["expect"]["status"], 0, ""),), 0, case["expect"]["backend"])
+                    parity.Observation((parity.Transfer(403, 0, ""),), 0, parity.expected_for(case, "safe")["backend"])
                     for case in CONTRACT["cases"]
                     if case["request"] is request
                 )
 
-            selected = {"p1-deny", "p4-deny-small-length"}
+            selected = {"p1-deny", "p4-small-length"}
             results = parity.run_cases(CONTRACT, "nginx", "safe", observer, selected, log)
-        self.assertEqual({item["case"]: item["result"] for item in results}, {"p1-deny": "PASS", "p4-deny-small-length": "FAIL"})
+        self.assertEqual({item["case"]: item["result"] for item in results}, {"p1-deny": "PASS", "p4-small-length": "FAIL"})
 
 
 class ContractTest(unittest.TestCase):
