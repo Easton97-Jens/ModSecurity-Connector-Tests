@@ -13,6 +13,7 @@ described in [change traceability](../../../docs/change-traceability.md).
 
 ## Current records
 
+- [NGINX C list for both connector states (2027-01-01)](CR-20270101-nginx-c-list-both-trees.md)
 - [Active Common code only (2026-12-31)](CR-20261231-active-common-code-only.md)
 - [Retired connector-guide test (2026-12-31)](CR-20261231-retire-connector-guide-test.md)
 - [Closed native C/C++ source profile (2026-12-27)](CR-20261227-native-cpp-source-profile.md)

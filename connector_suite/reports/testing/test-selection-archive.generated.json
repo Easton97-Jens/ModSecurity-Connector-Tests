@@ -1382,7 +1382,7 @@
       "source_sha256": "0e59c41f53c8d1113d19be2ba65d527a802fbf2677a33349dceabf83614af6a5"
     }
   ],
-  "on_demand_definition_count": 10005,
+  "on_demand_definition_count": 10008,
   "purpose": "Framework-owned definition archive; connector_suite/config/testing/active-cases.json alone selects Connector defaults.",
   "schema_version": 2,
   "sources": [
@@ -14322,6 +14322,17 @@
       ],
       "source": "framework/tests/ci_security/test_mrts_update_lineage.py",
       "source_sha256": "7a7408444b9df10855617a557df499efda525f0cd653320a84384f6b119ff943"
+    },
+    {
+      "contains_selected_definitions": [],
+      "framework_path": "tests/ci_security/test_nginx_c_standard_sources.py",
+      "on_demand_definitions": [
+        "modsecurity_test_framework.selftests.ci_security.test_nginx_c_standard_sources.NginxCStandardSourcesTest.test_connector_with_the_old_modules",
+        "modsecurity_test_framework.selftests.ci_security.test_nginx_c_standard_sources.NginxCStandardSourcesTest.test_connector_without_the_old_modules",
+        "modsecurity_test_framework.selftests.ci_security.test_nginx_c_standard_sources.NginxCStandardSourcesTest.test_present_module_must_still_be_configured"
+      ],
+      "source": "framework/tests/ci_security/test_nginx_c_standard_sources.py",
+      "source_sha256": "72bb90e7044fd257306d60a2615a196a895076e0cec6fabeac9e041a4464f496"
     },
     {
       "contains_selected_definitions": [],
