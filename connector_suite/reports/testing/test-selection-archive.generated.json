@@ -14332,7 +14332,7 @@
         "modsecurity_test_framework.selftests.ci_security.test_nginx_c_standard_sources.NginxCStandardSourcesTest.test_present_module_must_still_be_configured"
       ],
       "source": "framework/tests/ci_security/test_nginx_c_standard_sources.py",
-      "source_sha256": "72bb90e7044fd257306d60a2615a196a895076e0cec6fabeac9e041a4464f496"
+      "source_sha256": "0b2fe893023e84b19f0dcbb385024bb2708c29dbb7eed5b2070dbea7dc7f68aa"
     },
     {
       "contains_selected_definitions": [],
