@@ -195,6 +195,8 @@ func newUDSTestMiddleware(t *testing.T, socketPath string, next http.Handler) *M
 	config.EngineSocketPath = socketPath
 	config.MaxRequestChunkBytes = 3
 	config.MaxResponseChunkBytes = 2
+	// Safe is the one mode that completes a response after a late rule.
+	config.Phase4Mode = "safe"
 	handler, err := New(context.Background(), next, config, "uds-test")
 	if err != nil {
 		t.Fatalf("New() error = %v", err)

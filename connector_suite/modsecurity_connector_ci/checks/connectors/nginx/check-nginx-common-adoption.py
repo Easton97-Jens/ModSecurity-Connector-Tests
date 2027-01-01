@@ -1427,6 +1427,95 @@ BODY_PRECOMMIT_MAIN_EOS_CONTRACT_PATTERN = c_reviewed_contract_pattern(
     BODY_PRECOMMIT_CHAIN_CONTRACT.replace(
         'chain->buf->last_in_chain;', '(r != r->main && chain->buf->last_in_chain);', 1)
 )
+
+# The reviewed direct route stores nothing between two calls. Headers and body
+# bytes leave at once, and only the chain with the terminal buffer waits for
+# its own Phase-4 decision.
+BODY_RESPONSE_DIRECT_CONTRACTS = (
+    ('static ngx_int_t\nngx_http_modsecurity_process_response_body_chain',
+     c_reviewed_contract_pattern(r"""
+static ngx_int_t
+ngx_http_modsecurity_process_response_body_chain(ngx_http_request_t *r,
+    ngx_chain_t *in, ngx_http_modsecurity_ctx_t *ctx)
+{
+    const ngx_http_modsecurity_conf_t *mcf;
+    int is_request_processed = 0;
+
+    mcf = ngx_http_get_module_loc_conf(r, ngx_http_modsecurity_module);
+    for (ngx_chain_t *chain = in; chain != NULL; chain = chain->next)
+    {
+        ngx_int_t ret;
+        ngx_uint_t final_body_forwarded;
+        ngx_uint_t terminal_processed;
+
+        ret = ngx_http_modsecurity_append_response_chain_buffer(r, ctx, mcf,
+            chain);
+        if (ret != NGX_OK) {
+            return ngx_http_modsecurity_phase4_fail_control(r, mcf, ctx,
+                MSCONNECTOR_TRANSACTION_ERROR_CONNECTOR);
+        }
+        is_request_processed = chain->buf->last_buf ||
+            (r != r->main && chain->buf->last_in_chain);
+        if (!is_request_processed) {
+            continue;
+        }
+        ret = ngx_http_modsecurity_finalize_terminal_response_body(r, ctx, mcf,
+            in, &final_body_forwarded, &terminal_processed);
+        if (ret != NGX_OK || final_body_forwarded) {
+            return ret;
+        }
+        if (!terminal_processed) {
+            continue;
+        }
+        break;
+    }
+    if (!is_request_processed)
+    {
+        dd("buffer was not fully loaded! ctx: %p", ctx);
+    }
+    return ngx_http_next_body_filter(r, in);
+}
+""")),
+    ('ngx_int_t\nngx_http_modsecurity_body_filter(ngx_http_request_t *r, ngx_chain_t *in)',
+     c_reviewed_contract_pattern(r"""
+ngx_int_t
+ngx_http_modsecurity_body_filter(ngx_http_request_t *r, ngx_chain_t *in)
+{
+    ngx_http_modsecurity_ctx_t *ctx;
+    ngx_int_t status;
+
+    status = ngx_http_modsecurity_prepare_response_body_filter(r, in, &ctx);
+    if (status == NGX_DONE) {
+        return ngx_http_modsecurity_discard_replaced_response_body(r, ctx, in);
+    }
+    if (status == NGX_DECLINED) {
+        return ngx_http_next_body_filter(r, in);
+    }
+    if (status != NGX_OK) {
+        return status;
+    }
+    status = ngx_http_modsecurity_process_response_body_chain(r, in, ctx);
+    if (status >= NGX_HTTP_SPECIAL_RESPONSE && !r->header_sent) {
+        return ngx_http_modsecurity_phase4_send_terminal_error(r, ctx, status);
+    }
+    if (status == NGX_ERROR && r->upstream != NULL) {
+        r->upstream->cacheable = 0;
+    }
+    return status;
+}
+""")),
+    ('static int\nngx_http_modsecurity_phase4_response_started', c_reviewed_contract_pattern(r"""
+static int
+ngx_http_modsecurity_phase4_response_started(const ngx_http_request_t *r,
+    const ngx_http_modsecurity_ctx_t *ctx)
+{
+    if (r->header_sent) {
+        return 1;
+    }
+    return ctx != NULL && ctx->response_body_seen;
+}
+""")),
+)
 HEADER_PRECOMMIT_ENCODED_ALLOW_CONTRACT_PATTERN = c_reviewed_contract_pattern(
     HEADER_PRECOMMIT_ALLOW_CONTRACT.replace(
         'if (r == r->main', 'if (!ctx->response_body_encoded && r == r->main', 1
@@ -1628,6 +1717,11 @@ V105_SUBREQUEST_GUARD_PATTERN = re.compile(
     }""").pattern[3:-3])
 V105_HEADER_COLLECTION_CONTRACT_PATTERN = re.compile(
     HEADER_PRECOMMIT_COLLECTION_CONTRACT_PATTERN.pattern.replace(
+        r'r\s*->\s*filter_need_in_memory\s*=\s*1\s*;\s*',
+        r'ngx_http_modsecurity_prepare_response_encoding\s*\(\s*r\s*,\s*ctx\s*\)\s*;\s*'
+        r'ngx_http_clear_accept_ranges\s*\(\s*r\s*\)\s*;\s*', 1))
+V105_DIRECT_HEADER_COLLECTION_CONTRACT_PATTERN = re.compile(
+    HEADER_RESPONSE_HEADER_COLLECTION_CONTRACT_PATTERN.pattern.replace(
         r'r\s*->\s*filter_need_in_memory\s*=\s*1\s*;\s*',
         r'ngx_http_modsecurity_prepare_response_encoding\s*\(\s*r\s*,\s*ctx\s*\)\s*;\s*'
         r'ngx_http_clear_accept_ranges\s*\(\s*r\s*\)\s*;\s*', 1))
@@ -2647,12 +2741,20 @@ body_response_chunk_raw_sinks = list(
     BODY_RESPONSE_RAW_SINK_PATTERN.finditer(body_response_append_chunk))
 body_response_raw_sink_occurrences = list(
     BODY_RESPONSE_RAW_SINK_NAME_PATTERN.finditer(nginx_source_contract_code))
+# The direct form is valid only without any stored header state. Otherwise a
+# deferring product could drop its guard for a repeated header call.
+header_direct_collection_matches = (
+    c_direct_matches(header_filter_all_branches, V105_DIRECT_HEADER_COLLECTION_CONTRACT_PATTERN)
+    if re.search(r'\bresponse_headers_pending\b', c_noncode_views(all_nginx)[0]) is None
+    else []
+)
 header_response_header_collection_contracts = (
     c_direct_matches(header_filter_all_branches,
                      HEADER_RESPONSE_HEADER_COLLECTION_CONTRACT_PATTERN)
     + c_direct_matches(header_filter_all_branches,
                        HEADER_PRECOMMIT_COLLECTION_CONTRACT_PATTERN)
     + c_direct_matches(header_filter_all_branches, V105_HEADER_COLLECTION_CONTRACT_PATTERN)
+    + header_direct_collection_matches
 )
 header_response_header_collection_wrapper_contracts = list(
     c_matches_at_brace_depth(
@@ -2995,7 +3097,8 @@ header_encoding_is_reviewed = (
     and v105_reviewed_helper(header_c, V105_CONTAINS_COMPRESSION_CODING)
     and v105_reviewed_helper(header_c, V105_IS_COMPRESSION_CODING)
     and len(re.findall(r'\bresponse_body_encoded\s*=', c_noncode_views(all_nginx)[0])) == 1
-    and len(c_direct_matches(header_filter, V105_HEADER_COLLECTION_CONTRACT_PATTERN)) == 1
+    and len(c_direct_matches(header_filter, V105_HEADER_COLLECTION_CONTRACT_PATTERN)
+            + header_direct_collection_matches) == 1
 )
 header_forwarding_is_reviewed = v105_reviewed_helper(
     header_c, V105_FORWARD_HEADERS)
@@ -3130,8 +3233,23 @@ body_filter_legacy_is_direct = (
     and re.search(r'\b(?:response_headers_pending|phase4_precommit_active)\b',
                   c_noncode_views(body_c + header_c)[0]) is None
 )
+# No hold state, no withheld end and no early prefix may remain in this form.
+body_filter_direct_route_is_bounded = (
+    header_encoding_is_reviewed and header_forwarding_is_reviewed
+    and not phase4_hold_path.is_file()
+    and all(pattern.fullmatch(c_checked_function(body_c, signature)[0]) is not None
+            for signature, pattern in BODY_RESPONSE_DIRECT_CONTRACTS)
+    and re.search(r'\b(?:response_headers_pending|phase4_precommit_active|held_response_body|'
+                  r'phase4_streaming_only|segment_start|MSCONNECTOR_PHASE4_HOLD_BYTES)\b',
+                  c_noncode_views(all_nginx)[0]) is None
+    and len(header_direct_collection_matches) == 1
+    and re.search(r'if\s*\(\s*disposition\s*==\s*MSCONNECTOR_NGINX_INTERVENTION_ALLOW\s*\)\s*\{\s*'
+        r'return\s+ngx_http_modsecurity_forward_headers\s*\(\s*r\s*,\s*ctx\s*\)\s*;\s*\}',
+        header_precommit_intervention) is not None
+)
 body_filter_direct_chain_is_direct = (
-    (body_filter_legacy_is_direct or body_filter_precommit_is_bounded)
+    (body_filter_legacy_is_direct or body_filter_precommit_is_bounded
+     or body_filter_direct_route_is_bounded)
     and ((not header_encoding_is_reviewed and
           BODY_RESPONSE_REPLACED_CONTRACT_PATTERN.fullmatch(body_response_replaced) is not None)
          or BODY_RESPONSE_QUEUED_REPLACEMENT_CONTRACT_PATTERN.fullmatch(body_response_replaced) is not None)
@@ -3203,7 +3321,7 @@ body_response_limit_contract_is_direct = (
 
 body_response_chain_call_is_direct = (
     len(body_response_chain_append_calls) == 1
-    and len(body_response_chain_call_contracts) == 1
+    and (len(body_response_chain_call_contracts) == 1 or body_filter_direct_route_is_bounded)
     and C_PREPROCESSOR_DIRECTIVE.search(body_response_chain_all_branches) is None
 )
 body_response_raw_sink_is_owned = (
@@ -3212,7 +3330,8 @@ body_response_raw_sink_is_owned = (
 )
 header_response_header_collection_is_direct = (
     len(header_response_header_collection_contracts) == 1
-    and (not c_direct_matches(header_filter, V105_HEADER_COLLECTION_CONTRACT_PATTERN)
+    and (not (c_direct_matches(header_filter, V105_HEADER_COLLECTION_CONTRACT_PATTERN)
+              + header_direct_collection_matches)
          or header_encoding_is_reviewed)
 )
 header_response_header_collection_wrapper_surface_is_direct = (

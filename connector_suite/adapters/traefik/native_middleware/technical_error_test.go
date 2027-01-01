@@ -93,6 +93,8 @@ func runTechnicalMiddlewareFailure(t *testing.T, boundary string) {
 	tx := technicalFailureTransaction(boundary)
 	config := CreateConfig()
 	config.EngineSocketPath = "/run/private/engine.sock"
+	// Only Safe acknowledges a late rule as log-only.
+	config.Phase4Mode = "safe"
 	nextCalls := 0
 	afterHeader := false
 	handler, err := newWithEngine(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

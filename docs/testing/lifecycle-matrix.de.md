@@ -16,7 +16,7 @@ Fähigkeit an.
 | Aktion | erlauben, ablehnen (`403`), umleiten (`302` mit `Location`) |
 | Phase-4-Modus | `off`, `safe`, `strict` |
 | Protokoll | `h1` (HTTP/1.1), `h2c` (HTTP/2 ohne TLS), `h2` (HTTP/2 mit TLS), `h3` (HTTP/3) |
-| Phase-4-Body | 1 KiB (zurückgehalten) und 128 KiB (größer als die 64-KiB-Grenze) |
+| Phase-4-Body | 1 KiB (die Header sind eventuell noch nicht gesendet) und 128 KiB (die Header sind gesendet), beide chunked |
 | Log-Ziel | `own` (eigenes Phase-4-Log), `general` (Fehlerlog des Hosts), `both`, `none` |
 
 Jeder Modus schickt jede Anfrage über jedes gewählte Protokoll mit dem Log-Ziel
@@ -30,8 +30,12 @@ schreibt, wo es eingestellt ist.
 | --- | --- |
 | erlauben | `200` und der vollständige Body |
 | ablehnen oder umleiten in P1 bis P3 | `403`, oder `302` mit der `Location` der Regel |
-| ablehnen oder umleiten in P4, zurückgehaltener Body | wie P1 bis P3, in jedem Modus |
-| ablehnen oder umleiten in P4, größerer Body | `safe`: `200`, vollständiger Body, Regel geloggt; `strict` und `off`: die Antwort wird abgeschnitten |
+| ablehnen oder umleiten in P4, Header nicht gesendet | wie P1 bis P3, in jedem Modus |
+| ablehnen oder umleiten in P4, Header gesendet | `safe`: `200`, vollständiger Body, Regel geloggt; `strict` und `off`: die Antwort wird abgeschnitten |
+
+Wann die Header der 1-KiB-Antwort hinausgehen, bestimmt der Host. Der Runner
+akzeptiert dafür beide P4-Zeilen. In `strict` und `off` akzeptiert er auch eine
+geschlossene Verbindung ganz ohne Antwort. Für die 128-KiB-Antwort gilt die letzte Zeile.
 
 Jeder Regeltreffer muss auch im Log des eingestellten Ziels stehen. Der Runner
 speichert nur Status, Byte-Zahlen und Regel-IDs, nie einen Body.

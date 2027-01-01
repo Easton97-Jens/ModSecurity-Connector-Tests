@@ -104,6 +104,11 @@ func assertStrictH1ConfirmationState(t *testing.T, state *streamState, transacti
 }
 
 func TestStrictH1ConfirmationRequiresExecutedClose(t *testing.T) {
+	offAcknowledged := offEndsLateResponse(t)
+	var offTrace []string
+	if offAcknowledged {
+		offTrace = []string{"hijack", "close", "ack"}
+	}
 	cases := []struct {
 		name, mode, protocol, late  string
 		committed, incomplete       bool
@@ -113,7 +118,7 @@ func TestStrictH1ConfirmationRequiresExecutedClose(t *testing.T) {
 	}{
 		{"strict-success", "strict", "HTTP/1.1", "strict_abort_requested", true, true, nil, nil, nil, []string{"hijack", "close", "ack"}, true},
 		{"strict-h10", "strict", "HTTP/1.0", "strict_abort_requested", true, true, nil, nil, nil, []string{"hijack", "close", "ack"}, true},
-		{"off", "off", "HTTP/1.1", "strict_abort_requested", true, true, nil, nil, nil, nil, false},
+		{"off", "off", "HTTP/1.1", "strict_abort_requested", true, true, nil, nil, nil, offTrace, offAcknowledged},
 		{"safe", "safe", "HTTP/1.1", "strict_abort_requested", true, true, nil, nil, nil, nil, false},
 		{"h2", "strict", "HTTP/2.0", "strict_abort_requested", true, true, nil, nil, nil, nil, false},
 		{"missing-decision", "strict", "HTTP/1.1", "", true, true, nil, nil, nil, nil, false},

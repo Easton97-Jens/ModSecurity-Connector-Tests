@@ -129,8 +129,13 @@ def _sidecar_decodes_chunked() -> bool:
 
 
 def _sidecar_holds_responses() -> bool:
-    """Newer Products keep up to 64 KiB of a response back for Phase 4."""
+    """Some Products keep up to 64 KiB of a response back for Phase 4."""
     return '#include "msconnector/phase4_hold.h"' in SIDECAR_SOURCE.read_text(encoding="utf-8")
+
+
+def _sidecar_ends_late_responses() -> bool:
+    """The next Product sends headers at once; Off and Strict end a late response."""
+    return "msconnector_phase4_mode_ends_late_response(" in SIDECAR_SOURCE.read_text(encoding="utf-8")
 
 
 def _capacity_arguments(connections: int) -> tuple[str, ...]:
@@ -3536,7 +3541,7 @@ ssize_t __wrap_send(int fd, const void *data, size_t size, int flags) {
                         client.close()
 
     def test_selected_capacity_serves_more_clients_and_stays_bounded(self) -> None:
-        if not _sidecar_holds_responses():
+        if '"--max-connections"' not in SIDECAR_SOURCE.read_text(encoding="utf-8"):
             self.skipTest("this Product has no selectable capacity")
         normal = b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
         with self._fixture("", lambda _request: normal, timeout_ms=5000,
@@ -3590,6 +3595,30 @@ ssize_t __wrap_send(int fd, const void *data, size_t size, int flags) {
                         self.assertNotIn('"actual_action":"log_only"', text)
                         self.assertNotIn('"connection_aborted":true', text)
 
+    def test_phase4_ends_a_short_response_in_off_and_strict(self) -> None:
+        if not _sidecar_ends_late_responses():
+            self.skipTest("this Product decides a short response before it sends the headers")
+        marker = b"short-p4-marker"
+        rule = 'SecRule RESPONSE_BODY "@contains short-p4-marker" "id:9801213,phase:4,deny,status:403,log"'
+        for name, response in self._phase4_responses(b"s" * 64 + marker).items():
+            for mode in ("off", "safe", "strict"):
+                with self.subTest(framing=name, mode=mode), self._fixture(
+                    rule, lambda _request, response=response: response, timeout_ms=3000,
+                    phase4_mode=mode, **self._CHUNKED_OPTIONS,
+                ) as (sidecar, upstream, events, _config):
+                    received = sidecar.exchange(self._request())
+                    self.assertEqual(_status(received), 200)
+                    head, body = received.split(b"\r\n\r\n", 1)
+                    self.assertEqual(upstream.record_count(), 1)
+                    if mode == "safe":
+                        self._wait_for_event(events, '"actual_action":"log_only"')
+                    else:
+                        self._wait_for_event(events, "MSCONN_EVENT_PHASE4_HARD_ABORT_AFTER_200")
+                    if name == "length":
+                        self.assertEqual(len(body) == _content_length(head), mode == "safe")
+                    elif name == "chunked":
+                        self.assertEqual(_dechunk(body)[1], mode == "safe")
+
     def test_hold_boundary_keeps_allowed_responses_byte_exact(self) -> None:
         pattern = b"".join(b"%07d-" % index for index in range(9000))
         for size in (0, 1, 65535, 65536, 65537, 72000):
@@ -3607,7 +3636,7 @@ ssize_t __wrap_send(int fd, const void *data, size_t size, int flags) {
                                      (pattern[:size], True))
 
     def test_strict_keeps_the_end_of_a_long_response_until_phase4(self) -> None:
-        if not _sidecar_holds_responses():
+        if not (_sidecar_holds_responses() or _sidecar_ends_late_responses()):
             self.skipTest("this Product sends a declared body before Phase 4")
         rule = 'SecRule RESPONSE_BODY "@contains late-p4-marker" "id:9801211,phase:4,deny,status:429,log"'
         response = self._phase4_responses(_COMMITTED_PADDING + b"late-p4-marker")["length"]
@@ -3622,7 +3651,8 @@ ssize_t __wrap_send(int fd, const void *data, size_t size, int flags) {
     def test_log_only_delivery_after_the_decision_is_not_a_failure(self) -> None:
         """The held end is sent after Phase 4 has already closed the contract."""
         rule = 'SecRule RESPONSE_BODY "@contains logged-p4-marker" "id:9801212,phase:4,deny,status:429,log"'
-        for mode, body in (("safe", _COMMITTED_PADDING + b"logged-p4-marker"), ("off", b"logged-p4-marker")):
+        other = "safe" if _sidecar_ends_late_responses() else "off"
+        for mode, body in (("safe", _COMMITTED_PADDING + b"logged-p4-marker"), (other, b"logged-p4-marker")):
             response = self._phase4_responses(body)["length"]
             with self.subTest(mode=mode), tempfile.TemporaryDirectory(
                 prefix="stock-sidecar-log-only-", dir=_temporary_root(),
@@ -3675,7 +3705,7 @@ ssize_t __wrap_send(int fd, const void *data, size_t size, int flags) {
 
     def test_oversized_request_header_blocks_get_431(self) -> None:
         normal = b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-        expected = 431 if _sidecar_holds_responses() else 400
+        expected = 431 if _sidecar_holds_responses() or _sidecar_ends_late_responses() else 400
         many = b"".join(b"X-Extra-%d: 1\r\n" % index for index in range(40))
         large = b"".join(b"X-Large-%d: %s\r\n" % (index, b"v" * 5000) for index in range(16))
         for name, headers in (("count", many), ("bytes", large)):

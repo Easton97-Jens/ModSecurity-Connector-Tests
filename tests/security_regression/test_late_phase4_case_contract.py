@@ -1,4 +1,4 @@
-"""Cases that need a late Phase 4 decision must outgrow the response hold."""
+"""Cases that need a late Phase 4 decision must outgrow every host buffer."""
 
 from __future__ import annotations
 
@@ -12,8 +12,9 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 RUNNERS = ROOT / "tests" / "runners"
 CASES = ROOT / "tests" / "cases" / "connector-specific"
-# Connectors hold up to this many response bytes until Phase 4 has decided.
-RESPONSE_HOLD_BYTES = 64 * 1024
+# More than a host buffers before it sends the headers of a response. Older
+# Products also held this many bytes until Phase 4 had decided.
+EARLY_RESPONSE_BYTES = 64 * 1024
 LATE_CASES = (
     "apache/apache_phase4_deny_after_commit_abort.yaml",
     "apache/apache_phase4_deny_after_commit_log_only.yaml",
@@ -30,14 +31,14 @@ runner_core = importlib.import_module("runner_core")
 
 
 class LatePhase4CaseContractTests(unittest.TestCase):
-    def test_late_cases_send_more_than_the_hold_before_the_marker(self) -> None:
+    def test_late_cases_send_enough_bytes_before_the_marker(self) -> None:
         for relative in LATE_CASES:
             with self.subTest(case=relative):
                 case = runner_core.load_case(CASES / relative)
                 body = runner_core.response_body(case)
                 marker = str(case["response"]["body"])
                 self.assertTrue(body.endswith(marker))
-                self.assertGreater(len(body) - len(marker), RESPONSE_HOLD_BYTES)
+                self.assertGreater(len(body) - len(marker), EARLY_RESPONSE_BYTES)
                 self.assertEqual(set(body[: -len(marker)]), {"x"})
 
     def test_body_is_unchanged_without_padding(self) -> None:

@@ -140,6 +140,7 @@ input_bucket_processor = base.function_section(
 )
 input_filter_handler = base.function_section(base.filters_c, "input_filter")
 input_bucket_processor_direct = base.function_direct_body(input_bucket_processor)
+phase4_direct = base.phase4_direct_contract(base.filters_c)
 prepare_response_brigade = base.source_section(
     base.filters_c,
     "static apr_status_t apache_output_filter_prepare_response_brigade",
@@ -329,7 +330,8 @@ review_guards: list[tuple[bool, str]] = [
             "rc = apache_phase4_handle_intervention(msr, conf, f, bb_in,",
             "intervention);",
             RC_NOT_SUCCESS,
-            "return apache_phase4_release_response_brigade(msr, f, terminal_brigade,",
+            "return apache_phase4_release_response_brigade(msr, f, bb_in, 1);" if phase4_direct
+            else "return apache_phase4_release_response_brigade(msr, f, terminal_brigade,",
         ),
         "Apache Phase4 first-EOS gate finalizes before intervention dispatch and terminal release",
     ),
@@ -549,7 +551,8 @@ review_guards: list[tuple[bool, str]] = [
             "msconnector_late_intervention_policy_init(&policy);",
             "action = msconnector_late_intervention_resolve(&policy,",
             "msr->response.committed, msr->response.committed,",
-            "conf->common_config.phase4_mode == MSCONNECTOR_PHASE4_MODE_STRICT);",
+            "msconnector_phase4_mode_ends_late_response(phase4_mode));" if phase4_direct
+            else "conf->common_config.phase4_mode == MSCONNECTOR_PHASE4_MODE_STRICT);",
             "actual = apache_phase4_actual_action(action, wanted);",
             "if (action == MSCONNECTOR_LATE_INTERVENTION_LOG_ONLY)",
             RETURN_APR_SUCCESS,

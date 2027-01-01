@@ -125,8 +125,11 @@ or prove connector runtime support on their own.
 `make check-connector-parity` compares one running host with the common behavior
 of all connectors. The contract is
 `ci/checks/protocol/connector-parity-contract.json`; it covers the four phases,
-the 64 KiB response hold, late aborts, `HEAD`, request size, headers, and 120
-parallel requests.
+late aborts, `HEAD`, request size, headers, and 120 parallel requests.
+
+For a Phase 4 match the contract accepts the status of the rule as long as the
+headers were not sent. After that, `off` and `strict` must end the response
+visibly early, and `safe` must deliver it completely.
 
 1. Configure the host with `tests/rules/no-crs-baseline.conf`, the mode to check,
    and a free loopback port as its upstream. Do not start an application there: the

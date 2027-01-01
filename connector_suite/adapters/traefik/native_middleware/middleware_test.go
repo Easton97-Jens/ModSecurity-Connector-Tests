@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"reflect"
 	"strings"
 	"sync"
@@ -332,6 +333,8 @@ func newTestMiddlewareWithTransaction(t *testing.T, next http.Handler, transacti
 	config.EngineSocketPath = "/run/msconnector-test.sock"
 	config.MaxRequestChunkBytes = 3
 	config.MaxResponseChunkBytes = 2
+	// Safe is the one mode that completes a response after a late rule.
+	config.Phase4Mode = "safe"
 	middleware, err := newWithEngine(next, config, "test", &recordingEngine{transaction: transaction})
 	if err != nil {
 		t.Fatal(err)
@@ -1885,6 +1888,17 @@ func phase4OffBodyDecision(denyAtEnd bool) func(Direction, []byte, bool) Decisio
 	}
 }
 
+// offEndsLateResponse reports whether Off ends a committed response in the
+// product under test. Older product revisions only logged there.
+func offEndsLateResponse(t *testing.T) bool {
+	t.Helper()
+	source, err := os.ReadFile("middleware.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.Contains(string(source), "func (config Config) endsLateResponse() bool")
+}
+
 func checkPhase4OffResponse(t *testing.T, denyAtEnd bool, wantStatus int, wantBody string) {
 	t.Helper()
 	transaction := &recordingTransaction{bodyDecision: phase4OffBodyDecision(denyAtEnd)}
@@ -1898,7 +1912,20 @@ func checkPhase4OffResponse(t *testing.T, denyAtEnd bool, wantStatus int, wantBo
 		t.Fatal(err)
 	}
 	writer := httptest.NewRecorder()
-	handler.ServeHTTP(writer, httptest.NewRequest(http.MethodGet, "http://example.test/", nil))
+	aborted := false
+	func() {
+		defer func() {
+			if got := recover(); got == http.ErrAbortHandler {
+				aborted = true
+			} else if got != nil {
+				panic(got)
+			}
+		}()
+		handler.ServeHTTP(writer, httptest.NewRequest(http.MethodGet, "http://example.test/", nil))
+	}()
+	if want := denyAtEnd && offEndsLateResponse(t); aborted != want {
+		t.Errorf("off mode aborted the response = %t, want %t", aborted, want)
+	}
 	if wantBody != "" && writer.Body.String() != wantBody {
 		t.Errorf("late deny response body = %q, want %q", writer.Body.String(), wantBody)
 	}
@@ -1917,8 +1944,12 @@ func checkPhase4OffSummary(t *testing.T, transaction *recordingTransaction, deny
 	if summary.ResponseBodyChunks == 0 {
 		t.Error("off mode skipped response inspection")
 	}
-	if denyAtEnd && (summary.ResponseIncomplete || summary.LateAction != "log_only") {
-		t.Errorf("late deny summary = %+v, want complete log_only", summary)
+	wantIncomplete, wantAction := false, "log_only"
+	if offEndsLateResponse(t) {
+		wantIncomplete, wantAction = true, "strict_abort_requested"
+	}
+	if denyAtEnd && (summary.ResponseIncomplete != wantIncomplete || summary.LateAction != wantAction) {
+		t.Errorf("late deny summary = %+v, want incomplete=%t %s", summary, wantIncomplete, wantAction)
 	}
 }
 

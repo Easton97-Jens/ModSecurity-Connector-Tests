@@ -1256,14 +1256,15 @@ PY_LATE_CLIENT
 import json
 import sys
 mode = sys.argv[3]
-reason = {"off_deny": "native_phase4_mode_off", "late_safe": "response_committed_safe", "late_strict": "response_committed_strict"}[mode]
+from modsecurity_connector_ci.lib.apache_off_proof import LATE_OFF_OUTCOMES
 expected_mode = {"off_deny": "off", "late_safe": "safe", "late_strict": "strict"}[mode]
-expected_action = {"off_deny": "deny", "late_safe": "log_only", "late_strict": "abort_connection"}[mode]
+outcomes = {"off_deny": LATE_OFF_OUTCOMES, "late_safe": {("log_only", "response_committed_safe")},
+            "late_strict": {("abort_connection", "response_committed_strict")}}[mode]
 rows = [json.loads(line) for line in open(sys.argv[1]) if line.strip()]
 if not any(row.get("uri") == sys.argv[2] and str(row.get("rule_id")) == "1100301"
            and row.get("transaction_id") and row.get("requested_action") == "deny"
            and row.get("response_committed") is True and row.get("eos_seen") is True
-           and row.get("reason") == reason and row.get("actual_action") == expected_action
+           and (row.get("actual_action"), row.get("reason")) in outcomes
            and row.get("late_intervention_mode") == expected_mode for row in rows):
     raise SystemExit(1)
 PY_EVENT

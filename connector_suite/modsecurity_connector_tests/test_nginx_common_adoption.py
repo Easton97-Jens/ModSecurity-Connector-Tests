@@ -627,6 +627,12 @@ def product_holds_responses() -> bool:
         NGINX / "src/ngx_http_modsecurity_body_filter.c").read_text(encoding="utf-8")
 
 
+def product_forwards_directly() -> bool:
+    """Whether the bound Parent keeps no response state between two calls."""
+    return "response_headers_pending" not in (
+        NGINX / "src/ngx_http_modsecurity_header_filter.c").read_text(encoding="utf-8")
+
+
 # The writer prologue of a Parent whose operators choose the event log.
 EVENT_LOG_CHOICE = '''    if (mcf->phase4_log_file->fd == STDERR_FILENO) {
         if (msconnector_event_write_general_line(event, line, sizeof(line))) {
@@ -726,8 +732,8 @@ class NginxCommonAdoptionCheckerTests(unittest.TestCase):
         self.assertIn(f"PASS: {RULE_ID_CONTRACT_MESSAGE}", result.stdout)
 
     def test_precommit_const_request_has_identical_checker_result(self) -> None:
-        if product_holds_responses():
-            self.skipTest("the bounded hold replaces the first-chain decision")
+        if product_holds_responses() or product_forwards_directly():
+            self.skipTest("this Parent has no first-chain decision")
         def signature(with_const):
             def mutate(repo):
                 path = repo / "connectors/nginx/src/ngx_http_modsecurity_body_filter.c"
@@ -747,6 +753,33 @@ class NginxCommonAdoptionCheckerTests(unittest.TestCase):
         self.assertEqual(mutable.returncode, 0, mutable.stdout + mutable.stderr)
         self.assertEqual(qualified.returncode, 0, qualified.stdout + qualified.stderr)
         self.assertEqual(mutable.stdout, qualified.stdout)
+
+    def test_direct_response_route_rejects_hold_and_lost_decisions(self) -> None:
+        if not product_forwards_directly():
+            self.skipTest("bound Parent stores response headers for Phase 4")
+        message = "NGINX response-body filter retains only the direct prepared chain path"
+        chain = "static ngx_int_t\nngx_http_modsecurity_process_response_body_chain"
+        entry = ("ngx_int_t\nngx_http_modsecurity_body_filter("
+                 "ngx_http_request_t *r, ngx_chain_t *in)")
+        header = ("ngx_int_t\nngx_http_modsecurity_header_filter("
+                  "ngx_http_request_t *r)\n{")
+        mutations = (
+            ("lost final decision", "body_filter", chain,
+             "if (ret != NGX_OK || final_body_forwarded) {", "if (final_body_forwarded) {"),
+            ("lost unsent error", "body_filter", entry,
+             "return ngx_http_modsecurity_phase4_send_terminal_error(r, ctx, status);",
+             "return status;"),
+            ("started response treated as unsent", "body_filter",
+             "static int\nngx_http_modsecurity_phase4_response_started",
+             "return ctx != NULL && ctx->response_body_seen;", "return 0;"),
+            ("new hold state", "header_filter", header,
+             "    ctx->processed = 1;", "    ctx->processed = 1;\n    ctx->held_response_body = NULL;"),
+        )
+        for name, leaf, signature, old, new in mutations:
+            with self.subTest(mutation=name):
+                self._assert_rejected(lambda repo, leaf=leaf, signature=signature, old=old, new=new:
+                    replace_in_function(repo / f"connectors/nginx/src/ngx_http_modsecurity_{leaf}.c",
+                                        signature, old, new), message)
 
     def test_bounded_precommit_admission_and_streaming_guards_are_required(self) -> None:
         body = NGINX / "src/ngx_http_modsecurity_body_filter.c"
@@ -2810,8 +2843,9 @@ ngx_http_modsecurity_body_filter(ngx_http_request_t *r, ngx_chain_t *in)
     def test_early_return_before_header_mapper_is_rejected(self) -> None:
         guard = (
             "    if (ctx->intervention_triggered) {\n"
-            "        ctx->response_headers_pending = 0;\n"
-            "        return ngx_http_next_header_filter(r);\n"
+            + ("" if product_forwards_directly()
+               else "        ctx->response_headers_pending = 0;\n")
+            + "        return ngx_http_next_header_filter(r);\n"
             "    }\n\n"
         )
         cases = (

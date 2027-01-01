@@ -376,6 +376,14 @@ APACHE_HOLD_PHASE4_EFFECT = (
 )
 
 
+APACHE_DIRECT_PHASE4_EFFECT = (
+    "Apache appends each normalized response bucket exactly once. It forwards every brigade and "
+    "finishes P4 exactly once at actual EOS. Before the next-filter commitment boundary, a P4 rule "
+    "selects the status in every mode. After it, safe records log_only, while off and strict request "
+    "abort_connection instead of a late status rewrite."
+)
+
+
 APACHE_PHASE4_SOURCE_CONTRACT_ERROR = "Apache Phase-4 output-filter source contract is unknown"
 
 
@@ -429,6 +437,9 @@ def apache_phase4_runtime_effect(root: Path) -> str:
     if tail == (prepare + "if(APR_BRIGADE_EMPTY(bb_in)){returnAPR_SUCCESS;}"
                 + nonterminal + uncommitted + terminal):
         return APACHE_DIRECTIVE_DETAILS["modsecurity_phase4_mode"]["effect"]
+    direct = "returnapache_output_filter_finish_response(msr,conf,f,bb_in);"
+    if tail == prepare + "if(APR_BRIGADE_EMPTY(bb_in)){returnAPR_SUCCESS;}" + nonterminal + direct:
+        return APACHE_DIRECT_PHASE4_EFFECT
     hold = (
         "if(eos_bucket==NULL&&(apache_phase4_hold_applies(msr,conf,r)||"
         "apache_phase4_strict_end_applies(msr,conf,r))){"
@@ -3380,6 +3391,7 @@ def build_inventory(root: Path = ROOT) -> list[dict[str, Any]]:
     options.extend(extract_engine_directives(root))
     options.extend(extract_host_example_fields(root, options))
     _apply_event_log_values(root, options)
+    _apply_late_off_texts(root, options)
     # JSON inventory order is stable and deliberately puts primary/native rows
     # before compatibility rows when names compare equally.
     options = sorted(options, key=lambda option: (option["connector"], option["compatibility_only"], option["name"]))
@@ -4080,6 +4092,7 @@ GERMAN_TEXT: dict[str, str] = {
     "one readable legacy file with MIME tokens": "eine lesbare Legacy-Datei mit MIME-Token",
     "none; deprecated Apache compatibility input": "kein Wert; veraltete Apache-Kompatibilitätseingabe",
     "Apache compatibility parser; deprecated": "Apache-Kompatibilitätsparser; veraltet",
+    APACHE_DIRECT_PHASE4_EFFECT: "Apache hängt jeden normalisierten Response-Bucket genau einmal an. Es leitet jede Brigade weiter und beendet P4 genau einmal am tatsächlichen EOS. Vor der Commit-Grenze des nächsten Filters bestimmt eine P4-Regel in jedem Modus den Status. Danach zeichnet safe log_only auf, während off und strict abort_connection statt einer späten Statusumschreibung anfordern.",
     APACHE_HOLD_PHASE4_EFFECT: "Apache hängt jeden normalisierten Response-Bucket genau einmal an. In safe und strict hält es die Response-Header und bis zu 64 KiB des Bodys bis EOS zurück, sodass eine P4-Regel eine passende Antwort noch durch den von ihr gewählten Status ersetzen kann. Eine längere Antwort, ein Event-Stream und gRPC werden ohne Warten auf EOS weitergeleitet. In strict wartet zusätzlich die Brigade auf P4, die die angekündigte Content-Length vervollständigt. Es beendet P4 genau einmal am tatsächlichen EOS. Mit Policy off bewahrt der Connector seinen nativen Interventionspfad. Nach der Commit-Grenze des nächsten Filters zeichnet safe log_only auf und strict fordert abort_connection statt einer späten Statusumschreibung an.",
     APACHE_LEGACY_PHASE4_EFFECT: "Apache hängt jeden normalisierten Response-Bucket genau einmal an und leitet nichtterminale Ausgabe ohne Warten auf EOS an den nächsten Filter weiter. Es hält nur das terminale EOS-Fragment für den Phasenabschluss zurück. Es beendet P4 genau einmal am tatsächlichen EOS. Mit Policy off bewahrt der Connector seinen nativen Interventionspfad. Nach der Commit-Grenze des nächsten Filters zeichnet safe log_only auf und strict fordert abort_connection statt einer späten Statusumschreibung an.",
     "Apache appends each normalized response bucket exactly once and forwards non-terminal output to the next filter without waiting for EOS. Before commitment, it finishes P4 on the current EOS-containing brigade before forwarding any of its data. It retains no response brigades across filter calls. It finishes P4 exactly once at actual EOS. With policy off the connector keeps its native intervention path. After the next-filter commitment boundary, safe records log_only and strict requests abort_connection instead of a late status rewrite.": "Apache hängt jeden normalisierten Response-Bucket genau einmal an und leitet nichtterminale Ausgabe ohne Warten auf EOS an den nächsten Filter weiter. Vor dem Commit beendet es P4 für die aktuelle EOS enthaltende Brigade, bevor es deren Daten weiterleitet. Es hält keine Response-Brigaden über Filteraufrufe hinweg zurück. Es beendet P4 genau einmal am tatsächlichen EOS. Mit Policy off bewahrt der Connector seinen nativen Interventionspfad. Nach der Commit-Grenze des nächsten Filters zeichnet safe log_only auf und strict fordert abort_connection statt einer späten Statusumschreibung an.",
@@ -4120,6 +4133,57 @@ GERMAN_TEXT: dict[str, str] = {
     "off is the compatibility default, safe avoids a fabricated late status rewrite, and strict may terminate an already-started response through the native abort path.": "off ist der Kompatibilitätsstandard, safe vermeidet eine vorgetäuschte nachträgliche Statusumschreibung und strict kann eine bereits gestartete Antwort über den nativen Abbruchpfad beenden.",
     "off preserves NGINX's native intervention handling without disabling ModSecurity response-body inspection. safe applies an intervention while the response is still changeable and records a late disruptive decision without inventing a new status. strict uses the native abort_connection path after commit. Response MIME selection belongs to ModSecurity through SecResponseBodyMimeType.": "off bewahrt die native Interventionsbehandlung von NGINX, ohne die ModSecurity-Response-Body-Inspektion zu deaktivieren. safe wendet eine Intervention an, solange die Antwort noch geändert werden kann, und protokolliert eine späte disruptive Entscheidung, ohne einen neuen Status zu erfinden. strict verwendet nach dem Commit den nativen abort_connection-Pfad. Die Response-MIME-Auswahl gehört über SecResponseBodyMimeType zu ModSecurity.",
 }
+
+
+# Connectors in which Off ends a late response share one Common helper. Their
+# texts replace the ones of connectors in which Off kept the native handling.
+LATE_OFF_HELPER = "msconnector_phase4_mode_ends_late_response("
+LATE_OFF_TEXTS: dict[str, tuple[str, str]] = {
+    "off preserves NGINX's native intervention handling without disabling ModSecurity response-body inspection. safe applies an intervention while the response is still changeable and records a late disruptive decision without inventing a new status. strict uses the native abort_connection path after commit. Response MIME selection belongs to ModSecurity through SecResponseBodyMimeType.": (
+        "Every mode applies an intervention while the response headers are not sent. After that, safe only records the decision, while off and strict use the native abort_connection path. off does not disable ModSecurity response-body inspection. Response MIME selection belongs to ModSecurity through SecResponseBodyMimeType.",
+        "Jeder Modus wendet eine Intervention an, solange die Response-Header nicht gesendet sind. Danach protokolliert safe die Entscheidung nur, während off und strict den nativen abort_connection-Pfad verwenden. off schaltet die ModSecurity-Response-Body-Inspektion nicht ab. Die Response-MIME-Auswahl gehört über SecResponseBodyMimeType zu ModSecurity.",
+    ),
+    "off is the compatibility default, safe avoids a fabricated late status rewrite, and strict may terminate an already-started response through the native abort path.": (
+        "off is the default. off and strict terminate an already-started response through the native abort path, and safe delivers it completely.",
+        "off ist die Voreinstellung. off und strict beenden eine bereits begonnene Antwort über den nativen Abbruchpfad, und safe liefert sie vollständig aus.",
+    ),
+    "Already forwarded response bytes cannot be rewritten. Safe records a post-commit disruptive decision as log_only; strict requests the configured host abort action rather than synthesizing a later 403.": (
+        "Already forwarded response bytes cannot be rewritten. Safe records a post-commit disruptive decision as log_only; off and strict request the host abort action rather than synthesizing a later 403.",
+        "Bereits weitergeleitete Response-Bytes können nicht umgeschrieben werden. Safe zeichnet eine disruptive Entscheidung nach Commit als log_only auf; off und strict fordern die Host-Abort-Action an, statt eine spätere 403 zu synthetisieren.",
+    ),
+    "P4 only. off preserves native HTX intervention handling; safe uses the non-disruptive late path; strict requests the supported host abort path.": (
+        "P4 only. safe uses the non-disruptive late path; off and strict request the supported host abort path.",
+        "Nur P4. safe verwendet den nicht disruptiven späten Pfad; off und strict fordern den unterstützten Host-Abbruchpfad an.",
+    ),
+    "strict records an abort policy request but the native HTX path currently records host action not_attempted; it is not an abort guarantee.": (
+        "off and strict abort the affected stream after the response has started; already delivered bytes cannot be recalled.",
+        "off und strict brechen den betroffenen Stream ab, nachdem die Antwort begonnen hat; bereits ausgelieferte Bytes lassen sich nicht zurückholen.",
+    ),
+    "Selects late decision handling; off preserves native handling, safe records log_only, and strict sends a late ImmediateResponse through the selected ext_proc host. A successful send is recorded separately from the independently observed downstream reset.": (
+        "Selects late decision handling and must equal phase4_mode; safe records log_only, while off and strict send a late ImmediateResponse through the selected ext_proc host. A successful send is recorded separately from the independently observed downstream reset.",
+        "Wählt die Behandlung später Entscheidungen und muss phase4_mode entsprechen; safe erfasst log_only, während off und strict eine späte ImmediateResponse über den ausgewählten ext_proc-Host senden. Ein erfolgreicher Send wird getrennt vom unabhängig beobachteten Downstream-Reset erfasst.",
+    ),
+    "Selects Safe log-only acknowledgement or Strict native handler abort after a committed disruptive Phase 4 decision.": (
+        "Selects Safe log-only acknowledgement, or the native handler abort in Off and Strict, after a committed disruptive Phase 4 decision.",
+        "Wählt Safe mit Log-only-Bestätigung oder den nativen Handler-Abbruch in Off und Strict bei einer disruptiven Phase-4-Entscheidung nach dem Antwort-Commit.",
+    ),
+    "Strict requests the host abort path; independent native protocol and cleanup evidence must establish its effect.": (
+        "Off and Strict request the host abort path; independent native protocol and cleanup evidence must establish its effect.",
+        "Off und Strict fordern den Host-Abbruchpfad an; unabhängige native Protokoll- und Freigabenachweise müssen dessen Wirkung belegen.",
+    ),
+}
+GERMAN_TEXT.update(LATE_OFF_TEXTS.values())
+
+
+def _apply_late_off_texts(root: Path, options: list[dict[str, Any]]) -> None:
+    """Describe Off as the Connector implements it."""
+    header = root / "common/include/msconnector/late_intervention.h"
+    if not header.is_file() or LATE_OFF_HELPER not in header.read_text(encoding="utf-8"):
+        return
+    for option in options:
+        for key, value in option.items():
+            if isinstance(value, str) and value in LATE_OFF_TEXTS:
+                option[key] = LATE_OFF_TEXTS[value][0]
 
 
 def _german_text(value: str) -> str:

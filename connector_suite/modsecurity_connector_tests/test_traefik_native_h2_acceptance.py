@@ -149,6 +149,7 @@ class NativeH2ContractTests(unittest.TestCase):
             "enabled=on\nphase4_mode=off\n",
         )
         self.assertEqual(harness.selected_cases("off"), ("phase4_allow", "phase4_safe"))
+        self.assertEqual(harness.selected_cases("off", off_ends=True), ("phase4_allow", "phase4_strict"))
         self.assertEqual(
             harness.bind_dynamic_mode("          phase4Mode: safe\n", "strict"),
             "          phase4Mode: strict\n",
@@ -171,6 +172,15 @@ class NativeH2ContractTests(unittest.TestCase):
     def test_engine_mode_mismatch_fails(self):
         self.events[-1]["late_intervention_mode"] = "safe"
         self.rejected()
+
+    def test_off_abort_is_reported_as_the_off_case(self):
+        wire, events, upstream, access = strict_fixture()
+        events[-1]["late_intervention_mode"] = "off"
+        result = harness.validate("phase4_strict", wire, events, upstream, access, "off")
+        self.assertEqual(result["case_id"], "traefik_native_h2_phase4_off")
+        events[-1]["late_intervention_mode"] = "strict"
+        with self.assertRaises(ValueError):
+            harness.validate("phase4_strict", wire, events, upstream, access, "off")
 
     def test_off_requires_late_deny_and_log_only_acknowledgement(self):
         wire, events, upstream, access = strict_fixture()

@@ -28,8 +28,8 @@ from modsecurity_test_framework.support.runtime_path_safety import (  # noqa: E4
 )
 
 DEFAULT_RESPONSE_BODY = "TEST-OK-IF-YOU-SEE-THIS\n"
-# Connectors hold up to 64 KiB of a response until Phase 4 has decided.  A case
-# that needs a late decision puts padding in front of the body.
+# A short response may still be unsent when Phase 4 decides.  A case that needs a
+# late decision puts padding in front of the body.
 MAX_RESPONSE_PADDING_BYTES = 262144
 READY_BODY = "ready\n"
 

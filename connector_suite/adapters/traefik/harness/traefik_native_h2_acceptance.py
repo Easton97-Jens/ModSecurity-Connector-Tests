@@ -654,7 +654,7 @@ def validate_phase4(case, events, selected, mode):
         if row.get("transaction_id") == f"traefik-native-h2-{case}-target"
         and row.get("event") == "phase4_intervention"
     ]
-    if mode in ("off", "safe"):
+    if case == "phase4_safe":
         require(
             len(interventions) == 1
             and interventions[0].get("late_intervention_mode") == mode
@@ -664,9 +664,9 @@ def validate_phase4(case, events, selected, mode):
         )
     else:
         require(
-            decisions[0].get("late_intervention_mode") in (None, "strict")
+            decisions[0].get("late_intervention_mode") in (None, mode)
             and not interventions,
-            "Strict engine mode/host action mismatch",
+            "Off/Strict engine mode/host action mismatch",
         )
     if case == "phase4_strict":
         require(
@@ -827,7 +827,7 @@ def validate(case, wire, events, upstream, access, mode="strict", audit_path=Non
         require(not any(row.get("transaction_id") == sentinel["transaction_id"]
                         and row.get("event") in ("engine_decision", "phase4_intervention")
                         for row in events), "P4 allow sentinel became disruptive")
-    reported_case = "phase4_off" if mode == "off" and case == "phase4_safe" else case
+    reported_case = "phase4_off" if mode == "off" and case in ("phase4_safe", "phase4_strict") else case
     case_id = f"traefik_native_h2_{reported_case}"
     if response_policy != "baseline":
         case_id = f"traefik_native_h2_response_policy_{response_policy}"
@@ -1150,7 +1150,13 @@ def validate_limit_observation(root, events):
             "technical Reject was acknowledged as Safe log-only")
 
 
-def selected_cases(mode, response_policy="baseline"):
+def off_ends_late_response(connector):
+    """Whether Off aborts a committed stream; older product revisions only logged."""
+    source = Path(connector) / "connectors/traefik/native_middleware/middleware.go"
+    return "func (config Config) endsLateResponse() bool" in source.read_text(encoding="utf-8")
+
+
+def selected_cases(mode, response_policy="baseline", off_ends=False):
     require(response_policy in RESPONSE_POLICIES, UNKNOWN_RESPONSE_POLICY)
     if response_policy != "baseline":
         require(mode == "safe", "response-policy controls require explicit Safe mode")
@@ -1158,7 +1164,7 @@ def selected_cases(mode, response_policy="baseline"):
     elif mode == "strict":
         selected = ["phase4_allow", "phase4_strict"]
     elif mode == "off":
-        selected = ["phase4_allow", "phase4_safe"]
+        selected = ["phase4_allow", "phase4_strict" if off_ends else "phase4_safe"]
     else:
         require(mode == "safe", UNSUPPORTED_MODE)
         selected = [case for case in CASES if case != "phase4_strict"]
@@ -1321,7 +1327,8 @@ def main():
             ):
                 built_artifacts = artifact_identity(args, observer)
                 await_tls(setup.traefik_port, ca)
-                for case in (CRS_CASES if crs_identity else selected_cases(args.mode, args.response_policy)):
+                for case in (CRS_CASES if crs_identity else selected_cases(args.mode, args.response_policy,
+                                                                            off_ends_late_response(smoke.REPO_ROOT))):
                     results.append(
                         (exercise_crs if crs_identity else exercise)(
                             setup.traefik_port,

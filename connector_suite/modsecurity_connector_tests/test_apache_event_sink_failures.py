@@ -132,7 +132,8 @@ int msc_append_request_body(Transaction *transaction, const unsigned char *body,
 int msc_append_response_body(Transaction *transaction, const unsigned char *body, size_t size) {
     (void)transaction; (void)body; (void)size; return 1;
 }
-static void msc_discard_response_brigade(msc_t *msr) { (void)msr; }
+/* Only a Product that keeps response brigades calls this. */
+__attribute__((unused)) static void msc_discard_response_brigade(msc_t *msr) { (void)msr; }
 void ap_remove_output_filter(ap_filter_t *filter) { (void)filter; }
 static apr_status_t apache_send_precommit_terminal_error(msc_t *msr,
         ap_filter_t *filter, apr_bucket_brigade *brigade, int status) {

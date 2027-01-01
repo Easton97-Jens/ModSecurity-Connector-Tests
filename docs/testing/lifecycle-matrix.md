@@ -16,7 +16,7 @@ itself.
 | Action | allow, deny (`403`), redirect (`302` with `Location`) |
 | Phase 4 mode | `off`, `safe`, `strict` |
 | Protocol | `h1` (HTTP/1.1), `h2c` (HTTP/2 without TLS), `h2` (HTTP/2 with TLS), `h3` (HTTP/3) |
-| Phase 4 body | 1 KiB (held) and 128 KiB (larger than the 64 KiB hold) |
+| Phase 4 body | 1 KiB (the headers may still be unsent) and 128 KiB (the headers are sent), both chunked |
 | Log target | `own` (own Phase 4 log), `general` (host error log), `both`, `none` |
 
 Each mode runs every request over every selected protocol with the log target
@@ -30,8 +30,12 @@ configured.
 | --- | --- |
 | allow | `200` and the complete body |
 | deny or redirect in P1 to P3 | `403`, or `302` with the rule's `Location` |
-| deny or redirect in P4, held body | the same as P1 to P3, in every mode |
-| deny or redirect in P4, larger body | `safe`: `200`, complete body, rule logged; `strict` and `off`: the response is cut off |
+| deny or redirect in P4, headers not sent | the same as P1 to P3, in every mode |
+| deny or redirect in P4, headers sent | `safe`: `200`, complete body, rule logged; `strict` and `off`: the response is cut off |
+
+The host decides when it sends the headers of the 1 KiB response, so the runner
+accepts both P4 rows for it. In `strict` and `off` it also accepts a closed
+connection without any response. The 128 KiB response must match the last row.
 
 Every rule match must also appear in the log of the configured target. The
 runner records statuses, byte counts, and rule IDs only; it never stores a

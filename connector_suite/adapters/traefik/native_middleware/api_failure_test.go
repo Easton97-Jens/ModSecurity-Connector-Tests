@@ -96,7 +96,7 @@ func assertSuccessfulResponseWrite(t *testing.T, writer *responseWriter, _ *fail
 func TestLateOutcomeFailureStopsEngineReentry(t *testing.T) {
 	tx := &failingHostTransaction{outcomeErr: errHostBridge}
 	tx.bodyDecision = func(Direction, []byte, bool) Decision { return Decision{Action: ActionDeny, Status: 403} }
-	state := &streamState{engine: tx, responseStatus: 200}
+	state := &streamState{config: Config{Phase4Mode: "safe"}, engine: tx, responseStatus: 200}
 	_, err := state.processResponseBody(context.Background(), []byte("body"), false, false)
 	if !errors.Is(err, errHostBridge) {
 		t.Fatalf("outcome failure ignored: %v", err)
