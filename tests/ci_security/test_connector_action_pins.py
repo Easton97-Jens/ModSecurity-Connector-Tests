@@ -22,6 +22,9 @@ NO_MRTS_AGGREGATE = ".github/actions/connector-ci/test-connectors-with-crs-no-mr
 NO_CRS_AMENDED = (
     ".github/actions/connector-ci/reusable-five-connectors-profile/no-crs/action.yml"
 )
+COMMON_STRUCTURE_AMENDED = (
+    ".github/actions/connector-ci/test-common/common-structure/action.yml"
+)
 MATRIX_AMENDED = (
     ".github/actions/connector-ci/quick-framework-check/quick-check/action.yml"
 )
@@ -193,6 +196,10 @@ class ConnectorActionPinsTests(unittest.TestCase):
             AGGREGATE_AMENDED: (
                 "ee594515c0485bdfe396bc104434f6b843bc77791da07cf9a09556b079551c7d",
                 "bb7f4fb8d69b8456b08e73a2d51c0ab83c72fbc5a25dfa978dc4e82e38d924d4",
+            ),
+            COMMON_STRUCTURE_AMENDED: (
+                "994b7c995961d9be71fafc55ff95fc1fb171308e330e0a2b4be62da039c52285",
+                "3da9bd7de8192b811115cf2bf25ff9b8f8171043df47a6f8a159fc6de62b1420",
             ),
         }
         amendments = PINS["REVIEWED_CURRENT_SOURCE_AMENDMENTS"]

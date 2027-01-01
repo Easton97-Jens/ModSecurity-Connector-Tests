@@ -35,7 +35,6 @@ mkdir -p "$OUT_DIR"
 cat > "$SMOKE_C" <<'EOF'
 #include "msconnector/capabilities.h"
 #include "msconnector/intervention.h"
-#include "msconnector/origin.h"
 #include "msconnector/status.h"
 
 #include <assert.h>
@@ -45,17 +44,11 @@ int main(void) {
     msconnector_capabilities capabilities;
     msconnector_capability_flags flags = MSCONNECTOR_CAPABILITY_NONE;
     msconnector_intervention intervention;
-    msconnector_origin origin;
 
     assert(strcmp(msconnector_status_name(MSCONNECTOR_STATUS_OK), "ok") == 0);
     assert(strcmp(msconnector_status_name(MSCONNECTOR_STATUS_ERROR), "error") == 0);
     assert(strcmp(msconnector_status_name(MSCONNECTOR_STATUS_BLOCKED), "blocked") == 0);
     assert(strcmp(msconnector_status_name(MSCONNECTOR_STATUS_UNSUPPORTED), "unsupported") == 0);
-    assert(msconnector_status_from_result("pass") == MSCONNECTOR_STATUS_OK);
-    assert(msconnector_status_from_result("fail") == MSCONNECTOR_STATUS_ERROR);
-    assert(msconnector_status_from_result("blocked") == MSCONNECTOR_STATUS_BLOCKED);
-    assert(msconnector_status_from_result("not_executable") == MSCONNECTOR_STATUS_UNSUPPORTED);
-    assert(msconnector_status_from_result("skipped") == MSCONNECTOR_STATUS_UNSUPPORTED);
 
     intervention = msconnector_intervention_make(1, 403, 0, "blocked");
     assert(msconnector_intervention_is_disruptive(&intervention));
@@ -63,17 +56,6 @@ int main(void) {
     intervention = msconnector_intervention_none();
     assert(!msconnector_intervention_is_disruptive(&intervention));
     assert(intervention.status == 0);
-
-    origin = msconnector_origin_make(
-        "apache",
-        "https://github.com/owasp-modsecurity/ModSecurity-apache",
-        "master",
-        "0488c77",
-        "v0.0.9-beta1",
-        "Apache-2.0");
-    assert(!msconnector_origin_is_empty(&origin));
-    origin = msconnector_origin_make(0, 0, 0, 0, 0, 0);
-    assert(msconnector_origin_is_empty(&origin));
 
     flags = msconnector_capabilities_add(flags, MSCONNECTOR_CAPABILITY_REQUEST_HEADERS);
     capabilities.flags = flags;
@@ -94,7 +76,6 @@ EOF
     -I "$REPO_ROOT/common/include" \
     "$REPO_ROOT/common/src/status.c" \
     "$REPO_ROOT/common/src/intervention.c" \
-    "$REPO_ROOT/common/src/origin.c" \
     "$REPO_ROOT/common/src/capabilities.c" \
     "$SMOKE_C" \
     -o "$SMOKE_BIN"

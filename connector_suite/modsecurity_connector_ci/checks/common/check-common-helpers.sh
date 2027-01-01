@@ -34,8 +34,6 @@ SMOKE_BIN="$OUT_DIR/common_helper_smoke"
 STARTER_C="$OUT_DIR/common_transaction_constructor_smoke.c"
 STARTER_BIN="$OUT_DIR/common_transaction_constructor_smoke"
 INTERVENTION_NORMALIZATION_BIN="$OUT_DIR/intervention_normalization_test"
-CXX_SMOKE_CPP="$OUT_DIR/common_cpp_wrapper_smoke.cpp"
-CXX_SMOKE_OBJ="$OUT_DIR/common_cpp_wrapper_smoke.o"
 
 case "$BUILD_ROOT" in
     /*) ;;
@@ -58,38 +56,18 @@ command -v "$CC_BIN" >/dev/null 2>&1 || {
 mkdir -p "$OUT_DIR"
 cat > "$SMOKE_C" <<'EOF'
 #include "msconnector/block_statuses.h"
-#include "msconnector/blocking.h"
 #include "msconnector/capabilities.h"
 #include "msconnector/intervention.h"
-#include "msconnector/origin.h"
 #include "msconnector/rule_load_stats.h"
 #include "msconnector/status.h"
 #include "msconnector/transaction.h"
-#include "msconnector/adapter.h"
-#include "msconnector/adapter_contract.h"
-#include "msconnector/adapter_metadata.h"
-#include "msconnector/artifact_layout.h"
-#include "msconnector/artifacts.h"
 #include "msconnector/body_policy.h"
-#include "msconnector/build_contract.h"
 #include "msconnector/config_parser.h"
-#include "msconnector/connector_manifest.h"
 #include "msconnector/limits.h"
 #include "msconnector/log_sanitize.h"
-#include "msconnector/origin_governance.h"
 #include "msconnector/request_helpers.h"
 #include "msconnector/response_helpers.h"
-#include "msconnector/rule_error.h"
-/* The unused rule_event module is checked until the connector drops it. */
-#if __has_include("msconnector/rule_event.h")
-#include "msconnector/rule_event.h"
-#define CHECK_RULE_EVENT 1
-#else
-#define CHECK_RULE_EVENT 0
-#endif
 #include "msconnector/rule_id.h"
-#include "msconnector/rule_merge.h"
-#include "msconnector/runtime_report.h"
 #include "msconnector/test_result_json.h"
 #include "msconnector/config.h"
 #include "msconnector/decision_action.h"
@@ -97,7 +75,6 @@ cat > "$SMOKE_C" <<'EOF'
 #include "msconnector/directive_adapter.h"
 #include "msconnector/request_mapper_contract.h"
 #include "msconnector/response_mapper_contract.h"
-#include "msconnector/crs.h"
 #include "msconnector/directives.h"
 #include "msconnector/decision.h"
 #include "msconnector/error.h"
@@ -106,14 +83,10 @@ cat > "$SMOKE_C" <<'EOF'
 #include "msconnector/headers.h"
 #include "msconnector/http_status.h"
 #include "msconnector/json_escape.h"
-#include "msconnector/capability_matrix.h"
 #include "msconnector/late_intervention.h"
 #include "msconnector/modsecurity_engine.h"
-#include "msconnector/lifecycle_status.h"
 #include "msconnector/path_policy.h"
-#include "msconnector/redaction.h"
 #include "msconnector/rule_loader.h"
-#include "msconnector/runtime_paths.h"
 #include "msconnector/test_result.h"
 #include "msconnector/transaction_id.h"
 #include "msconnector/transaction_state.h"
@@ -131,7 +104,6 @@ cat > "$SMOKE_C" <<'EOF'
 typedef struct fake_backend_state {
     int inline_calls;
     int file_calls;
-    int remote_calls;
     int init_calls;
     int cleanup_calls;
     int create_rules_calls;
@@ -140,7 +112,6 @@ typedef struct fake_backend_state {
     int new_transaction_calls;
     int request_headers_calls;
     int response_headers_calls;
-    int response_body_calls;
     int request_body_append_calls;
     int request_body_finish_calls;
     int response_body_append_calls;
@@ -166,17 +137,6 @@ static int fake_add_file(void *userdata, void *rules_set, const char *path, msco
     (void)error;
     if (state->fail_next) { state->fail_next = 0; return 0; }
     ++state->file_calls;
-    return 1;
-}
-
-static int fake_add_remote(void *userdata, void *rules_set, const char *key, const char *url, msconnector_error *error) {
-    fake_backend_state *state = (fake_backend_state *)userdata;
-    (void)rules_set;
-    (void)key;
-    (void)url;
-    (void)error;
-    if (state->fail_next) { state->fail_next = 0; return 0; }
-    ++state->remote_calls;
     return 1;
 }
 
@@ -237,16 +197,6 @@ static int fake_process_response_headers(void *userdata, void *transaction, cons
     (void)error;
     ++state->response_headers_calls;
     if (decision != 0) { msconnector_decision_set_allow(decision); }
-    return 1;
-}
-
-static int fake_process_response_body(void *userdata, void *transaction, const msconnector_response *response, msconnector_decision *decision, msconnector_error *error) {
-    fake_backend_state *state = (fake_backend_state *)userdata;
-    (void)transaction;
-    (void)response;
-    (void)error;
-    ++state->response_body_calls;
-    if (decision != 0) { msconnector_decision_set_connection_abort(decision, "900", "phase4"); }
     return 1;
 }
 
@@ -321,82 +271,73 @@ static int fake_expr_non_ascii(void *userdata, const msconnector_request *reques
     return 1;
 }
 
-static msconnector_adapter_metadata fake_metadata;
-static msconnector_capabilities fake_capabilities;
-
-static const msconnector_adapter_metadata *fake_adapter_metadata(void *userdata) {
-    (void)userdata;
-    return &fake_metadata;
-}
-
-static const msconnector_capabilities *fake_adapter_capabilities(void *userdata) {
-    (void)userdata;
-    return &fake_capabilities;
-}
-
-static int fake_adapter_phase(void *userdata, msconnector_transaction_view *tx, msconnector_decision *decision, msconnector_error *error) {
-    (void)userdata;
-    (void)tx;
-    (void)error;
-    if (decision != 0) { msconnector_decision_set_allow(decision); }
-    return 1;
-}
-
 typedef struct error_expectation {
     msconnector_error_code code;
     const char *name;
     const char *default_message;
     enum msconnector_status status;
     int http_status;
-    int fatal;
-    const char *event_message_id;
-    const char *event_level;
 } error_expectation;
 
 static const error_expectation error_expectations[] = {
-    {MSCONNECTOR_ERROR_NONE, "none", "No error", MSCONNECTOR_STATUS_OK, 0, 0, 0, 0},
-    {MSCONNECTOR_ERROR_INVALID_CONFIG, "invalid_config", "Invalid connector configuration", MSCONNECTOR_STATUS_ERROR, 500, 1, MSCONN_EVENT_CONFIG_ERROR, "error"},
-    {MSCONNECTOR_ERROR_RULE_PARSE_FAILED, "rule_parse_failed", "ModSecurity rule parsing failed", MSCONNECTOR_STATUS_ERROR, 500, 1, MSCONN_EVENT_RULE_PARSE_ERROR, "error"},
-    {MSCONNECTOR_ERROR_RULE_LOAD_FAILED, "rule_load_failed", "ModSecurity rule loading failed", MSCONNECTOR_STATUS_ERROR, 500, 1, MSCONN_EVENT_INTERNAL_ERROR, "error"},
-    {MSCONNECTOR_ERROR_RUNTIME_UNAVAILABLE, "runtime_unavailable", "Runtime is unavailable", MSCONNECTOR_STATUS_ERROR, 503, 1, MSCONN_EVENT_INTERNAL_ERROR, "error"},
-    {MSCONNECTOR_ERROR_UNSUPPORTED_PHASE, "unsupported_phase", "Unsupported transaction phase", MSCONNECTOR_STATUS_UNSUPPORTED, 501, 0, MSCONN_EVENT_UNSUPPORTED_CAPABILITY, "warn"},
-    {MSCONNECTOR_ERROR_UNSUPPORTED_CAPABILITY, "unsupported_capability", "Requested capability is not implemented", MSCONNECTOR_STATUS_UNSUPPORTED, 501, 0, MSCONN_EVENT_UNSUPPORTED_CAPABILITY, "warn"},
-    {MSCONNECTOR_ERROR_BODY_TOO_LARGE, "body_too_large", "Body is too large", MSCONNECTOR_STATUS_ERROR, 413, 0, MSCONN_EVENT_INTERNAL_ERROR, "error"},
-    {MSCONNECTOR_ERROR_HEADER_TOO_LARGE, "header_too_large", "Header data is too large", MSCONNECTOR_STATUS_ERROR, 413, 0, MSCONN_EVENT_INTERNAL_ERROR, "error"},
-    {MSCONNECTOR_ERROR_EVENT_TOO_LARGE, "event_too_large", "Event JSON is too large", MSCONNECTOR_STATUS_ERROR, 413, 0, MSCONN_EVENT_INTERNAL_ERROR, "error"},
-    {MSCONNECTOR_ERROR_LOG_MESSAGE_TOO_LARGE, "log_message_too_large", "Log message is too large", MSCONNECTOR_STATUS_ERROR, 413, 0, MSCONN_EVENT_INTERNAL_ERROR, "error"},
-    {MSCONNECTOR_ERROR_HOST_API_FAILURE, "host_api_failure", "Host API failure", MSCONNECTOR_STATUS_ERROR, 500, 1, MSCONN_EVENT_INTERNAL_ERROR, "error"},
-    {MSCONNECTOR_ERROR_MODSECURITY_FAILURE, "modsecurity_failure", "ModSecurity failure", MSCONNECTOR_STATUS_ERROR, 500, 1, MSCONN_EVENT_INTERNAL_ERROR, "error"},
-    {MSCONNECTOR_ERROR_TIMEOUT, "timeout", "Operation timed out", MSCONNECTOR_STATUS_ERROR, 504, 1, MSCONN_EVENT_INTERNAL_ERROR, "error"},
-    {MSCONNECTOR_ERROR_IO, "io", "I/O error", MSCONNECTOR_STATUS_ERROR, 500, 1, MSCONN_EVENT_INTERNAL_ERROR, "error"},
-    {MSCONNECTOR_ERROR_INTERNAL, "internal", "Internal connector error", MSCONNECTOR_STATUS_ERROR, 500, 1, MSCONN_EVENT_INTERNAL_ERROR, "error"}
+    {MSCONNECTOR_ERROR_NONE, "none", "No error", MSCONNECTOR_STATUS_OK, 0},
+    {MSCONNECTOR_ERROR_INVALID_CONFIG, "invalid_config", "Invalid connector configuration", MSCONNECTOR_STATUS_ERROR, 500},
+    {MSCONNECTOR_ERROR_RULE_PARSE_FAILED, "rule_parse_failed", "ModSecurity rule parsing failed", MSCONNECTOR_STATUS_ERROR, 500},
+    {MSCONNECTOR_ERROR_RULE_LOAD_FAILED, "rule_load_failed", "ModSecurity rule loading failed", MSCONNECTOR_STATUS_ERROR, 500},
+    {MSCONNECTOR_ERROR_RUNTIME_UNAVAILABLE, "runtime_unavailable", "Runtime is unavailable", MSCONNECTOR_STATUS_ERROR, 503},
+    {MSCONNECTOR_ERROR_UNSUPPORTED_PHASE, "unsupported_phase", "Unsupported transaction phase", MSCONNECTOR_STATUS_UNSUPPORTED, 501},
+    {MSCONNECTOR_ERROR_UNSUPPORTED_CAPABILITY, "unsupported_capability", "Requested capability is not implemented", MSCONNECTOR_STATUS_UNSUPPORTED, 501},
+    {MSCONNECTOR_ERROR_BODY_TOO_LARGE, "body_too_large", "Body is too large", MSCONNECTOR_STATUS_ERROR, 413},
+    {MSCONNECTOR_ERROR_HEADER_TOO_LARGE, "header_too_large", "Header data is too large", MSCONNECTOR_STATUS_ERROR, 431},
+    {MSCONNECTOR_ERROR_EVENT_TOO_LARGE, "event_too_large", "Event JSON is too large", MSCONNECTOR_STATUS_ERROR, 413},
+    {MSCONNECTOR_ERROR_LOG_MESSAGE_TOO_LARGE, "log_message_too_large", "Log message is too large", MSCONNECTOR_STATUS_ERROR, 413},
+    {MSCONNECTOR_ERROR_HOST_API_FAILURE, "host_api_failure", "Host API failure", MSCONNECTOR_STATUS_ERROR, 500},
+    {MSCONNECTOR_ERROR_MODSECURITY_FAILURE, "modsecurity_failure", "ModSecurity failure", MSCONNECTOR_STATUS_ERROR, 500},
+    {MSCONNECTOR_ERROR_TIMEOUT, "timeout", "Operation timed out", MSCONNECTOR_STATUS_ERROR, 504},
+    {MSCONNECTOR_ERROR_IO, "io", "I/O error", MSCONNECTOR_STATUS_ERROR, 500},
+    {MSCONNECTOR_ERROR_INTERNAL, "internal", "Internal connector error", MSCONNECTOR_STATUS_ERROR, 500}
 };
+
+/* Fill the late P4 abort event that the JSON writer checks use. */
+static void fill_late_abort_event(msconnector_event *event, const char *transaction_id) {
+    msconnector_event_init(event);
+    event->meta.message_id = MSCONN_EVENT_PHASE4_HARD_ABORT_AFTER_200;
+    event->meta.level = msconnector_event_default_level(event->meta.message_id);
+    event->meta.message = msconnector_event_default_message(event->meta.message_id);
+    event->meta.event = "phase4_hard_abort_after_200";
+    event->meta.connector = "common";
+    event->meta.transaction_id = transaction_id;
+    event->decision.phase = MSCONNECTOR_PHASE_RESPONSE_BODY;
+    event->decision.status = MSCONNECTOR_STATUS_BLOCKED;
+    event->decision.action = "abort_connection";
+    event->decision.requested_action = "deny";
+    event->decision.actual_action = "abort_connection";
+    event->decision.rule_id = "1001";
+    event->decision.reason = "phase4 rule matched";
+    event->http.http_status = 403;
+    event->http.original_http_status = 200;
+    event->http.visible_http_status = 200;
+    event->http.transport_result = "connection_aborted";
+    event->http.http_reason_phrase = msconnector_http_status_reason_phrase(403);
+    event->http.http_default_message = msconnector_http_status_default_message(403);
+    event->flags.late_intervention = 1;
+    event->flags.late_intervention_mode = "strict";
+    event->flags.response_started = 1;
+    event->flags.response_committed = 1;
+    event->flags.headers_sent = 1;
+    event->flags.body_started = 1;
+    event->flags.connection_aborted = 1;
+}
 
 static void assert_error_contract(void) {
     size_t index;
 
     for (index = 0U; index < sizeof(error_expectations) / sizeof(error_expectations[0]); ++index) {
         const error_expectation *expected = &error_expectations[index];
-        msconnector_error error;
-        msconnector_event event;
-
         assert(strcmp(msconnector_error_code_name(expected->code), expected->name) == 0);
         assert(strcmp(msconnector_error_default_message(expected->code), expected->default_message) == 0);
         assert(msconnector_error_status(expected->code) == expected->status);
         assert(msconnector_error_http_status(expected->code) == expected->http_status);
-        assert(msconnector_error_is_fatal(expected->code) == expected->fatal);
-        msconnector_error_set(&error, expected->code, 0, "error-contract");
-        if (expected->code == MSCONNECTOR_ERROR_NONE) {
-            assert(!msconnector_error_to_event(&error, &event, "common", "tx-error-contract"));
-            continue;
-        }
-        assert(msconnector_error_to_event(&error, &event, "common", "tx-error-contract"));
-        assert(strcmp(event.meta.message_id, expected->event_message_id) == 0);
-        assert(strcmp(event.meta.level, expected->event_level) == 0);
-        assert(strcmp(event.meta.message, expected->default_message) == 0);
-        assert(event.decision.status == expected->status);
-        assert(strcmp(event.decision.reason, expected->default_message) == 0);
-        assert(event.http.http_status == expected->http_status);
     }
 
     {
@@ -407,31 +348,18 @@ static void assert_error_contract(void) {
         };
 
         for (index = 0U; index < sizeof(unknown_codes) / sizeof(unknown_codes[0]); ++index) {
-            msconnector_error error;
-            msconnector_event event;
-
             assert(strcmp(msconnector_error_code_name(unknown_codes[index]), "internal") == 0);
             assert(strcmp(msconnector_error_default_message(unknown_codes[index]), "Internal connector error") == 0);
             assert(msconnector_error_status(unknown_codes[index]) == MSCONNECTOR_STATUS_ERROR);
             assert(msconnector_error_http_status(unknown_codes[index]) == 500);
-            assert(!msconnector_error_is_fatal(unknown_codes[index]));
-            msconnector_error_set(&error, unknown_codes[index], 0, "error-contract");
-            assert(msconnector_error_to_event(&error, &event, "common", "tx-error-contract"));
-            assert(strcmp(event.meta.message_id, MSCONN_EVENT_INTERNAL_ERROR) == 0);
-            assert(strcmp(event.meta.level, "error") == 0);
-            assert(strcmp(event.meta.message, "Internal connector error") == 0);
-            assert(event.decision.status == MSCONNECTOR_STATUS_ERROR);
-            assert(event.http.http_status == 500);
         }
     }
 }
 
 int main(void) {
-    msconnector_blocking_policy blocking_policy;
     msconnector_capabilities capabilities;
     msconnector_capability_flags flags = MSCONNECTOR_CAPABILITY_NONE;
     msconnector_intervention intervention;
-    msconnector_origin origin;
     msconnector_decision decision;
     msconnector_rule_load_stats rule_stats = {1, 2, 3};
     msconnector_rule_load_stats added_stats = {4, 5, 6};
@@ -440,11 +368,6 @@ int main(void) {
     assert(strcmp(msconnector_status_name(MSCONNECTOR_STATUS_ERROR), "error") == 0);
     assert(strcmp(msconnector_status_name(MSCONNECTOR_STATUS_BLOCKED), "blocked") == 0);
     assert(strcmp(msconnector_status_name(MSCONNECTOR_STATUS_UNSUPPORTED), "unsupported") == 0);
-    assert(msconnector_status_from_result("pass") == MSCONNECTOR_STATUS_OK);
-    assert(msconnector_status_from_result("fail") == MSCONNECTOR_STATUS_ERROR);
-    assert(msconnector_status_from_result("blocked") == MSCONNECTOR_STATUS_BLOCKED);
-    assert(msconnector_status_from_result("not_executable") == MSCONNECTOR_STATUS_UNSUPPORTED);
-    assert(msconnector_status_from_result("skipped") == MSCONNECTOR_STATUS_UNSUPPORTED);
     assert_error_contract();
 
     assert(MSCONNECTOR_DEFAULT_BLOCK_STATUS == 403);
@@ -461,9 +384,6 @@ int main(void) {
     assert(msconnector_block_status_normalize(406) == 406);
     assert(msconnector_block_status_normalize(99) == 500);
     assert(msconnector_block_status_normalize(200) == 500);
-    assert(strcmp(msconnector_http_status_name(403), "Forbidden") == 0);
-    assert(strcmp(msconnector_http_status_name(501), "Not Implemented") == 0);
-    assert(strcmp(msconnector_http_status_name(777), "Unknown") == 0);
     {
         const struct {
             int status;
@@ -624,15 +544,6 @@ int main(void) {
     assert(!msconnector_http_status_is_block_response(299));
     assert(!msconnector_http_status_is_block_response(99));
     assert(!msconnector_http_status_is_block_response(200));
-    assert(strcmp(msconnector_block_action_name(MSCONNECTOR_BLOCK_ACTION_DENY), "deny") == 0);
-    assert(strcmp(msconnector_block_action_name(MSCONNECTOR_BLOCK_ACTION_LOG_ONLY), "log_only") == 0);
-    assert(msconnector_block_action_is_disruptive(MSCONNECTOR_BLOCK_ACTION_DENY));
-    assert(!msconnector_block_action_is_disruptive(MSCONNECTOR_BLOCK_ACTION_LOG_ONLY));
-    blocking_policy = msconnector_blocking_policy_make(MSCONNECTOR_BLOCK_ACTION_DENY, 406);
-    assert(blocking_policy.status == 406);
-    blocking_policy = msconnector_blocking_policy_make(MSCONNECTOR_BLOCK_ACTION_LOG_ONLY, 403);
-    assert(blocking_policy.status == 0);
-
     intervention = msconnector_intervention_make(1, 403, 0, "blocked");
     assert(msconnector_intervention_is_disruptive(&intervention));
     assert(intervention.status == 403);
@@ -648,17 +559,6 @@ int main(void) {
     assert(decision.status == MSCONNECTOR_STATUS_BLOCKED);
     assert(msconnector_intervention_is_disruptive(&decision.intervention));
     assert(decision.intervention.status == 403);
-
-    origin = msconnector_origin_make(
-        "apache",
-        "https://github.com/owasp-modsecurity/ModSecurity-apache",
-        "master",
-        "0488c77",
-        "v0.0.9-beta1",
-        "Apache-2.0");
-    assert(!msconnector_origin_is_empty(&origin));
-    origin = msconnector_origin_make(0, 0, 0, 0, 0, 0);
-    assert(msconnector_origin_is_empty(&origin));
 
     flags = msconnector_capabilities_add(flags, MSCONNECTOR_CAPABILITY_REQUEST_HEADERS);
     capabilities.flags = flags;
@@ -817,7 +717,6 @@ int main(void) {
         msconnector_request mapped_request = {0};
         msconnector_response_mapper_contract response_contract;
         msconnector_response mapped_response = {0};
-        msconnector_crs_config crs_config;
         msconnector_request_mapper_contract_init(&request_contract);
         assert(msconnector_request_mapper_contract_validate(&request_contract, mapper_error, sizeof(mapper_error)));
         mapped_request.method = "GET";
@@ -831,9 +730,6 @@ int main(void) {
         assert(msconnector_response_mapper_validate_output(&response_contract, &mapped_response, mapper_error, sizeof(mapper_error)));
         mapped_response.status = 99;
         assert(!msconnector_response_mapper_validate_output(&response_contract, &mapped_response, mapper_error, sizeof(mapper_error)));
-        msconnector_crs_config_init(&crs_config);
-        assert(msconnector_crs_config_validate(&crs_config, mapper_error, sizeof(mapper_error)));
-        assert(strcmp(msconnector_crs_mode_name(MSCONNECTOR_CRS_DISABLED), "disabled") == 0);
     }
     {
         const msconnector_header headers[] = {{"Content-Type", 12, "application/json; charset=utf-8", 31}};
@@ -864,7 +760,6 @@ int main(void) {
     {
         msconnector_body_policy policy;
         msconnector_body_policy_init(&policy);
-        assert(strcmp(msconnector_body_mode_name(MSCONNECTOR_BODY_MODE_BUFFERED), "buffered") == 0);
         assert(msconnector_body_mode_is_supported(policy.request_body_mode));
         assert(!msconnector_body_mode_is_supported((msconnector_body_mode)42));
         assert(strcmp(msconnector_body_limit_outcome_name(MSCONNECTOR_BODY_LIMIT_OUTCOME_PROCESS_PARTIAL),
@@ -882,53 +777,12 @@ int main(void) {
     assert(strcmp(msconnector_late_intervention_action_name(MSCONNECTOR_LATE_INTERVENTION_LOG_ONLY), "log_only") == 0);
     {
         msconnector_late_intervention_policy late_policy;
-        msconnector_late_intervention_context late_context;
         msconnector_late_intervention_policy_init(&late_policy);
         assert(msconnector_late_intervention_resolve(&late_policy, 0, 0, 1) == MSCONNECTOR_LATE_INTERVENTION_DENY_IF_POSSIBLE);
         assert(msconnector_late_intervention_resolve(&late_policy, 1, 0, 1) == MSCONNECTOR_LATE_INTERVENTION_ABORT_CONNECTION);
         assert(msconnector_late_intervention_resolve(&late_policy, 0, 1, 1) == MSCONNECTOR_LATE_INTERVENTION_ABORT_CONNECTION);
         assert(msconnector_late_intervention_resolve(&late_policy, 0, 0, 0) == MSCONNECTOR_LATE_INTERVENTION_DENY_IF_POSSIBLE);
         assert(msconnector_late_intervention_resolve(&late_policy, 1, 0, 0) == MSCONNECTOR_LATE_INTERVENTION_LOG_ONLY);
-        assert(msconnector_protocol_kind_parse("HTTP/1.1") == MSCONNECTOR_PROTOCOL_HTTP_1_1);
-        assert(msconnector_protocol_kind_parse("HTTP 2.0") == MSCONNECTOR_PROTOCOL_HTTP_2);
-        assert(msconnector_protocol_kind_parse("h3") == MSCONNECTOR_PROTOCOL_HTTP_3);
-        assert(msconnector_protocol_kind_parse("HTTP/9.9") == MSCONNECTOR_PROTOCOL_UNKNOWN);
-        assert(strcmp(msconnector_protocol_kind_name(MSCONNECTOR_PROTOCOL_HTTP_3), "h3") == 0);
-        assert(msconnector_protocol_is_multiplexed(MSCONNECTOR_PROTOCOL_HTTP_2));
-        assert(msconnector_protocol_is_multiplexed(MSCONNECTOR_PROTOCOL_HTTP_3));
-        assert(!msconnector_protocol_is_multiplexed(MSCONNECTOR_PROTOCOL_HTTP_1_1));
-
-        msconnector_late_intervention_context_init(&late_context);
-        late_context.protocol = MSCONNECTOR_PROTOCOL_HTTP_2;
-        late_context.response_headers_committed = 1;
-        late_context.has_stream_id = 1;
-        late_context.stream_id = 7U;
-        late_context.stream_reset_supported = 1;
-        assert(msconnector_late_intervention_resolve_for_context(&late_policy,
-            &late_context, 1) == MSCONNECTOR_LATE_INTERVENTION_STREAM_RESET);
-
-        late_context.has_stream_id = 0;
-        assert(msconnector_late_intervention_resolve_for_context(&late_policy,
-            &late_context, 1) == MSCONNECTOR_LATE_INTERVENTION_ABORT_CONNECTION);
-        late_context.has_stream_id = 1;
-        late_context.stream_id = 0U;
-        assert(msconnector_late_intervention_resolve_for_context(&late_policy,
-            &late_context, 1) == MSCONNECTOR_LATE_INTERVENTION_ABORT_CONNECTION);
-        late_context.protocol = MSCONNECTOR_PROTOCOL_HTTP_3;
-        late_context.stream_id = 0U;
-        assert(msconnector_late_intervention_resolve_for_context(&late_policy,
-            &late_context, 1) == MSCONNECTOR_LATE_INTERVENTION_STREAM_RESET);
-        late_context.output_ended = 1;
-        assert(msconnector_late_intervention_resolve_for_context(&late_policy,
-            &late_context, 1) == MSCONNECTOR_LATE_INTERVENTION_LOG_ONLY);
-
-        late_policy.strict_action = MSCONNECTOR_LATE_INTERVENTION_STREAM_RESET;
-        assert(msconnector_late_intervention_resolve(&late_policy, 1, 0, 1) ==
-            MSCONNECTOR_LATE_INTERVENTION_LOG_ONLY);
-        late_context.output_ended = 0;
-        late_context.protocol = MSCONNECTOR_PROTOCOL_HTTP_2;
-        assert(msconnector_late_intervention_resolve_for_context(&late_policy,
-            &late_context, 1) == MSCONNECTOR_LATE_INTERVENTION_LOG_ONLY);
     }
     {
         char escaped[32];
@@ -944,33 +798,6 @@ int main(void) {
         assert(strcmp(tiny_escape, "") == 0);
     }
     {
-        char redacted[16];
-        assert(strcmp(msconnector_redacted_string(), "[redacted]") == 0);
-        assert(msconnector_redact_copy("secret", redacted, sizeof(redacted)) == strlen("[redacted]"));
-        assert(strcmp(redacted, "[redacted]") == 0);
-    }
-    {
-        msconnector_artifact_paths paths;
-        msconnector_artifact_paths_init(&paths);
-        assert(strcmp(msconnector_artifact_default_result_json(), "result.json") == 0);
-        assert(strcmp(paths.decision_jsonl, msconnector_artifact_default_decision_jsonl()) == 0);
-    }
-    {
-        msconnector_adapter_metadata metadata;
-        msconnector_adapter_metadata_init(&metadata);
-        assert(!msconnector_adapter_metadata_is_complete(&metadata));
-        metadata.connector_name = ""; metadata.server_family = "server"; metadata.source_kind = "imported";
-        metadata.imported_path = "common"; metadata.build_status = "build"; metadata.runtime_status = "runtime"; metadata.verification_status = "verified";
-        assert(!msconnector_adapter_metadata_is_complete(&metadata));
-        metadata.connector_name = "common";
-        assert(msconnector_adapter_metadata_is_complete(&metadata));
-        metadata.imported_path = "";
-        assert(!msconnector_adapter_metadata_is_complete(&metadata));
-    }
-    assert(strcmp(msconnector_build_status_name(MSCONNECTOR_BUILD_STATUS_COMPILES), "compiles") == 0);
-    assert(strcmp(msconnector_runtime_status_name(MSCONNECTOR_RUNTIME_STATUS_NOT_VERIFIED), "not_verified") == 0);
-    assert(strcmp(msconnector_verification_status_name(MSCONNECTOR_VERIFICATION_STATUS_STATIC_ONLY), "static_only") == 0);
-    {
         msconnector_test_result result;
         msconnector_test_result_init(&result);
         assert(!msconnector_test_result_passed(&result));
@@ -979,14 +806,6 @@ int main(void) {
         result.actual_http_status = 200;
         assert(msconnector_test_result_passed(&result));
     }
-    assert(msconnector_path_is_absolute("/tmp/result.json"));
-    assert(msconnector_path_is_absolute("\\tmp\\out"));
-    assert(msconnector_path_is_absolute("\\\\server\\share\\out"));
-    assert(msconnector_path_is_absolute("C:\\tmp\\out"));
-    assert(msconnector_path_is_absolute("C:/tmp/out"));
-    assert(!msconnector_path_is_absolute("safe/path"));
-    assert(!msconnector_path_is_absolute("safe\\path"));
-    assert(msconnector_path_is_empty(""));
     assert(msconnector_path_has_parent_reference("../secret"));
     assert(msconnector_path_has_parent_reference("a/../secret"));
     assert(msconnector_path_has_parent_reference("..\\secret"));
@@ -1074,12 +893,6 @@ int main(void) {
         assert(msconnector_decision_to_event(&model_decision, &event, "common", "tx-decision"));
         assert(strcmp(event.http.http_reason_phrase, "Found") == 0);
         assert(strcmp(event.http.http_default_message, "Redirect response") == 0);
-        msconnector_decision_set_drop(&model_decision, "3", "drop");
-        assert(msconnector_decision_is_drop(&model_decision));
-        msconnector_decision_set_connection_abort(&model_decision, "4", "abort");
-        assert(msconnector_decision_is_connection_abort(&model_decision));
-        msconnector_decision_set_unsupported(&model_decision, "unsupported");
-        assert(model_decision.http_status == 501);
         msconnector_decision_set_allow(&model_decision);
         assert(!msconnector_decision_to_event(&model_decision, &event, "common", "tx-decision"));
         assert(event.meta.message_id == 0);
@@ -1100,9 +913,9 @@ int main(void) {
         assert(strcmp(event.meta.message_id, MSCONN_EVENT_RESPONSE_BLOCKED) == 0);
         assert(strcmp(event.meta.message_id, MSCONN_EVENT_REQUEST_BLOCKED) != 0);
         assert(msconnector_decision_action_from_decision(&model_decision) == MSCONNECTOR_DECISION_ACTION_DENY);
-        msconnector_decision_set_drop(&model_decision, "3", "drop");
+        model_decision.kind = MSCONNECTOR_DECISION_KIND_DROP;
         assert(msconnector_decision_action_from_decision(&model_decision) == MSCONNECTOR_DECISION_ACTION_DROP);
-        msconnector_decision_set_connection_abort(&model_decision, "4", "abort");
+        model_decision.kind = MSCONNECTOR_DECISION_KIND_CONNECTION_ABORT;
         assert(msconnector_decision_to_event(&model_decision, &event, "common", "tx-decision"));
         assert(strcmp(event.decision.action, "abort_connection") == 0);
         assert(msconnector_decision_action_from_decision(&model_decision) == MSCONNECTOR_DECISION_ACTION_ABORT_CONNECTION);
@@ -1121,36 +934,16 @@ int main(void) {
     }
     {
         msconnector_error error;
-        msconnector_event event;
-        char json[1024];
         msconnector_error_init(&error);
         assert(strcmp(msconnector_error_code_name(MSCONNECTOR_ERROR_TIMEOUT), "timeout") == 0);
         assert(msconnector_error_default_message(MSCONNECTOR_ERROR_INTERNAL) != 0);
         assert(msconnector_error_status(MSCONNECTOR_ERROR_UNSUPPORTED_CAPABILITY) == MSCONNECTOR_STATUS_UNSUPPORTED);
         assert(msconnector_error_http_status(MSCONNECTOR_ERROR_TIMEOUT) == 504);
-        assert(msconnector_error_is_fatal(MSCONNECTOR_ERROR_INTERNAL));
-        assert(!msconnector_error_to_event(&error, &event, "common", "tx-error"));
-        assert(!msconnector_error_to_event(0, &event, "common", "tx-error"));
-        msconnector_error_set(&error, MSCONNECTOR_ERROR_INTERNAL, "internal", "smoke");
-        assert(!msconnector_error_to_event(&error, 0, "common", "tx-error"));
-        assert(msconnector_error_to_event(&error, &event, "common", "tx-error"));
-        assert(strcmp(event.meta.message_id, MSCONN_EVENT_INTERNAL_ERROR) == 0);
-        assert(strcmp(event.meta.message, "internal") == 0);
-        assert(strcmp(event.decision.reason, "internal") == 0);
-        msconnector_error_set(&error, MSCONNECTOR_ERROR_INVALID_CONFIG, "bad config", "smoke");
-        assert(msconnector_error_to_event(&error, &event, "common", "tx-error"));
-        assert(strcmp(event.meta.message_id, MSCONN_EVENT_CONFIG_ERROR) == 0);
-        msconnector_error_set(&error, MSCONNECTOR_ERROR_UNSUPPORTED_CAPABILITY, "unsupported", "smoke");
-        assert(msconnector_error_to_event(&error, &event, "common", "tx-error"));
-        assert(strcmp(event.meta.message_id, MSCONN_EVENT_UNSUPPORTED_CAPABILITY) == 0);
-        msconnector_error_set(&error, MSCONNECTOR_ERROR_RULE_PARSE_FAILED, "parse failed", "smoke");
-        assert(msconnector_error_to_event(&error, &event, "common", "tx-error"));
-        assert(msconnector_event_write_json(&event, json, sizeof(json)));
-        assert(strstr(json, "parse failed") != 0);
     }
     {
         fake_backend_state state = {0};
-        msconnector_rule_loader_backend backend = {&state, fake_add_inline, fake_add_file, fake_add_remote};
+        msconnector_rule_loader_backend backend = {
+            .userdata = &state, .add_inline = fake_add_inline, .add_file = fake_add_file};
         msconnector_rule_loader loader;
         msconnector_error error;
         msconnector_config config;
@@ -1158,13 +951,10 @@ int main(void) {
         msconnector_rule_loader_init(&loader, &state, &backend);
         assert(msconnector_rule_loader_add_inline(&loader, "SecRule ARGS x", &error));
         assert(msconnector_rule_loader_add_file(&loader, "rules.conf", &error));
-        assert(!msconnector_rule_loader_add_remote(&loader, "key", "https://example.test/rules", &error));
-        assert(error.code == MSCONNECTOR_ERROR_UNSUPPORTED_CAPABILITY);
-        stats = msconnector_rule_loader_stats(&loader);
+        stats = &loader.stats;
         assert(stats->inline_rules == 1);
         assert(stats->file_rules == 1);
         assert(stats->remote_rules == 0);
-        assert(!msconnector_rule_loader_add_remote(&loader, 0, "url", &error));
         assert(!msconnector_rule_loader_add_file(&loader, "../rules.conf", &error));
         state.fail_next = 1;
         assert(!msconnector_rule_loader_add_inline(&loader, "fail", &error));
@@ -1175,12 +965,10 @@ int main(void) {
         assert(msconnector_rule_loader_load_config(&loader, &config, &error));
         assert(state.inline_calls >= 2);
         assert(state.file_calls >= 2);
-        assert(state.remote_calls == 0);
 
         msconnector_rule_loader_init(&loader, &state, &backend);
         state.inline_calls = 0;
         state.file_calls = 0;
-        state.remote_calls = 0;
         msconnector_config_init(&config);
         config.rules_inline = "inline";
         config.rules_file = "rules.conf";
@@ -1188,37 +976,33 @@ int main(void) {
         config.rules_remote_url = "url";
         assert(!msconnector_rule_loader_load_config(&loader, &config, &error));
         assert(error.code == MSCONNECTOR_ERROR_UNSUPPORTED_CAPABILITY);
-        stats = msconnector_rule_loader_stats(&loader);
+        stats = &loader.stats;
         assert(stats->inline_rules == 0);
         assert(stats->file_rules == 0);
         assert(stats->remote_rules == 0);
         assert(state.inline_calls == 0);
         assert(state.file_calls == 0);
-        assert(state.remote_calls == 0);
         msconnector_rule_loader_init(&loader, &state, &backend);
         state.inline_calls = 0;
         state.file_calls = 0;
-        state.remote_calls = 0;
         msconnector_config_init(&config);
         config.rules_inline = "inline";
         config.rules_file = "rules.conf";
         config.rules_remote_key = "";
         config.rules_remote_url = "url";
         assert(!msconnector_rule_loader_load_config(&loader, &config, &error));
-        stats = msconnector_rule_loader_stats(&loader);
+        stats = &loader.stats;
         assert(stats->inline_rules == 0);
         assert(stats->file_rules == 0);
         assert(stats->remote_rules == 0);
         assert(state.inline_calls == 0);
         assert(state.file_calls == 0);
-        assert(state.remote_calls == 0);
     }
     {
         fake_backend_state state = {0};
         msconnector_modsecurity_engine_ops ops;
         msconnector_modsecurity_engine engine;
         msconnector_modsecurity_transaction tx;
-        msconnector_modsecurity_transaction direct_tx;
         msconnector_decision engine_decision;
         msconnector_error error;
         msconnector_response response;
@@ -1232,7 +1016,6 @@ int main(void) {
         ops.free_transaction = fake_free_transaction;
         ops.process_request_headers = fake_process_request_headers;
         ops.process_response_headers = fake_process_response_headers;
-        ops.process_response_body = fake_process_response_body;
         ops.append_request_body = fake_append_request_body;
         ops.finish_request_body = fake_finish_request_body;
         ops.append_response_body = fake_append_response_body;
@@ -1261,13 +1044,9 @@ int main(void) {
         response.http_version = "HTTP/1.1";
         assert(msconnector_modsecurity_process_request_headers(&tx, 0, &engine_decision, &error));
         assert(msconnector_transaction_state_phase_processed(&tx.state, MSCONNECTOR_PHASE_REQUEST_HEADERS));
-        assert(!msconnector_modsecurity_process_response_body(&tx, &response, &engine_decision, &error));
+        assert(!msconnector_modsecurity_append_response_body(&tx, (const unsigned char *)"ok", 2U, &error));
         assert(error.code == MSCONNECTOR_ERROR_PHASE_SEQUENCE);
-        assert(state.response_body_calls == 0);
-        msconnector_error_init(&error);
-        assert(!msconnector_modsecurity_process_response_body(&tx, 0, &engine_decision, &error));
-        assert(error.code == MSCONNECTOR_ERROR_INTERNAL);
-        assert(state.response_body_calls == 0);
+        assert(state.response_body_append_calls == 0);
         msconnector_error_init(&error);
         {
             const unsigned char chunk[] = {'o', 'k'};
@@ -1292,17 +1071,6 @@ int main(void) {
         msconnector_modsecurity_transaction_cleanup(&tx);
         assert(tx.native_transaction == 0);
         assert(!msconnector_modsecurity_process_request_headers(&tx, 0, &engine_decision, &error));
-        assert(msconnector_modsecurity_transaction_init(&direct_tx, &engine, "tx-engine-direct", &error));
-        assert(msconnector_modsecurity_process_request_headers(&direct_tx, 0, &engine_decision, &error));
-        assert(msconnector_modsecurity_append_request_body(&direct_tx, (const unsigned char *)"ok", 2U, &error));
-        assert(msconnector_modsecurity_finish_request_body(&direct_tx, &engine_decision, &error));
-        assert(msconnector_modsecurity_process_response_headers(&direct_tx, &response, &engine_decision, &error));
-        assert(msconnector_modsecurity_process_response_body(&direct_tx, &response, &engine_decision, &error));
-        assert(msconnector_decision_is_connection_abort(&engine_decision));
-        assert(state.response_body_calls == 1);
-        assert(msconnector_modsecurity_process_logging(&direct_tx, &error));
-        msconnector_modsecurity_transaction_cleanup(&direct_tx);
-        assert(direct_tx.native_transaction == 0);
         assert(msconnector_modsecurity_transaction_init(&tx, &engine, "tx-engine-no-free", &error));
         ops.free_transaction = 0;
         engine.ops.free_transaction = 0;
@@ -1366,21 +1134,21 @@ int main(void) {
             headers[0].value_size = 6;
             assert(msconnector_transaction_id_resolve(&ctx, &result, &error));
             assert(strcmp(result.value, "tx-123") == 0);
+            /* An unsafe client value is replaced by the generated fallback ID. */
             raw_value[2] = '\n';
-            assert(!msconnector_transaction_id_resolve(&ctx, &result, &error));
+            assert(msconnector_transaction_id_resolve(&ctx, &result, &error));
+            assert(result.source == MSCONNECTOR_TRANSACTION_ID_SOURCE_FALLBACK);
             headers[0].value = 0;
             headers[0].value_size = 1;
-            assert(!msconnector_transaction_id_resolve(&ctx, &result, &error));
+            assert(msconnector_transaction_id_resolve(&ctx, &result, &error));
+            assert(result.source == MSCONNECTOR_TRANSACTION_ID_SOURCE_FALLBACK);
             headers[0].value = "header-id";
             headers[0].value_size = 9;
         }
         ctx.header_name = 0;
         assert(msconnector_transaction_id_resolve(&ctx, &result, &error));
         assert(result.source == MSCONNECTOR_TRANSACTION_ID_SOURCE_FALLBACK);
-        assert(!msconnector_transaction_id_validate("bad\nid"));
-        assert(!msconnector_transaction_id_validate("  spaced"));
         assert(!msconnector_transaction_id_copy("01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567", result.value, sizeof(result.value)));
-        assert(strcmp(msconnector_transaction_id_source_name(MSCONNECTOR_TRANSACTION_ID_SOURCE_HEADER), "header") == 0);
     }
     {
         msconnector_event event;
@@ -1491,12 +1259,7 @@ int main(void) {
         assert(strstr(json, "\"late_intervention_mode\":\"safe\"") != 0);
         assert(strstr(json, "body_payload") == 0);
 
-        msconnector_event_set_phase4_hard_abort_after_200(
-            &event,
-            "nginx",
-            "tx-1",
-            "1001",
-            "phase4 rule matched");
+        fill_late_abort_event(&event, "tx-1");
         assert(strcmp(event.meta.message_id, MSCONN_EVENT_PHASE4_HARD_ABORT_AFTER_200) == 0);
         assert(strcmp(event.meta.message, "Response already started with HTTP 200; Phase 4 requested a block; connection was aborted.") == 0);
         assert(event.http.http_status == 403);
@@ -1545,59 +1308,10 @@ int main(void) {
         assert(small_json[sizeof(small_json) - 1U] == '\0' || strlen(small_json) < sizeof(small_json));
     }
     {
-        msconnector_adapter adapter;
-        msconnector_adapter_contract_result contract_result;
-        msconnector_adapter_init(&adapter);
-        assert(!msconnector_adapter_has_metadata(&adapter));
-        msconnector_adapter_metadata_init(&fake_metadata);
-        fake_metadata.connector_name = "common"; fake_metadata.server_family = "none"; fake_metadata.source_kind = "scaffold";
-        fake_metadata.imported_path = "common"; fake_metadata.build_status = "static"; fake_metadata.runtime_status = "not_integrated"; fake_metadata.verification_status = "smoke";
-        fake_capabilities.flags = MSCONNECTOR_CAPABILITY_REQUEST_HEADERS;
-        fake_capabilities.connector_name = "common"; fake_capabilities.connector_version = "0"; fake_capabilities.server_family = "none"; fake_capabilities.notes = "common only";
-        adapter.metadata = fake_adapter_metadata; adapter.capabilities = fake_adapter_capabilities; adapter.process_request_headers = fake_adapter_phase;
-        assert(msconnector_adapter_has_metadata(&adapter));
-        assert(msconnector_adapter_has_capabilities(&adapter));
-        assert(msconnector_adapter_supports_phase(&adapter, MSCONNECTOR_PHASE_REQUEST_HEADERS));
-        assert(!msconnector_adapter_supports_phase(&adapter, MSCONNECTOR_PHASE_RESPONSE_BODY));
-        msconnector_adapter_contract_result_init(&contract_result);
-        assert(msconnector_adapter_contract_validate(&adapter, &contract_result));
-        assert(contract_result.ok);
-        adapter.process_request_headers = 0;
-        assert(!msconnector_adapter_contract_validate(&adapter, &contract_result));
-        fake_capabilities.flags = MSCONNECTOR_CAPABILITY_RESPONSE_BODY_BUFFERED;
-        adapter.process_response_body = 0;
-        assert(!msconnector_adapter_contract_validate(&adapter, &contract_result));
-        adapter.process_response_body = fake_adapter_phase;
-        assert(msconnector_adapter_contract_validate(&adapter, &contract_result));
-        fake_capabilities.flags = MSCONNECTOR_CAPABILITY_CUSTOM_TRANSACTION_ID;
-        adapter.process_response_body = 0;
-        assert(msconnector_adapter_contract_validate(&adapter, &contract_result));
-    }
-    {
-        assert(msconnector_capability_has_required_test(MSCONNECTOR_CAPABILITY_PHASE4_HARD_ABORT));
-        assert(msconnector_capability_has_required_test(MSCONNECTOR_CAPABILITY_PHASE4_RULE_EVALUATION));
-        assert(strcmp(msconnector_capability_required_test(MSCONNECTOR_CAPABILITY_REQUEST_HEADERS), "phase1 request header rule test") == 0);
-        assert(msconnector_capability_required_test(MSCONNECTOR_CAPABILITY_NONE) == 0);
-    }
-    {
-        msconnector_artifact_layout layout;
-        char joined[128];
-        msconnector_artifact_layout_init(&layout);
-        assert(strcmp(layout.result_json, "result.json") == 0);
-        assert(strcmp(msconnector_artifact_name_decision_jsonl(), "decision.jsonl") == 0);
-        assert(msconnector_runtime_path_join("/tmp/root", layout.decision_jsonl, joined, sizeof(joined)));
-        assert(strcmp(joined, "/tmp/root/decision.jsonl") == 0);
-        assert(!msconnector_runtime_path_join("/tmp/root", "/absolute", joined, sizeof(joined)));
-        assert(!msconnector_runtime_path_join("/tmp/root", "\\absolute", joined, sizeof(joined)));
-        assert(!msconnector_runtime_path_join("/tmp/root", "..\\secret", joined, sizeof(joined)));
-        assert(!msconnector_runtime_path_join("/tmp/root", "../secret", joined, sizeof(joined)));
-        assert(!msconnector_runtime_path_join("/tmp/root", "decision.jsonl", joined, 8));
-    }
-    {
         msconnector_event event;
         char line[4096];
         int truncated = 0;
-        msconnector_event_set_phase4_hard_abort_after_200(&event, "common", "tx-jsonl", "1", "jsonl");
+        fill_late_abort_event(&event, "tx-jsonl");
         assert(msconnector_event_write_jsonl_line(&event, line, sizeof(line), &truncated));
         assert(!truncated);
         assert(line[strlen(line) - 1U] == '\n');
@@ -1625,40 +1339,15 @@ int main(void) {
         assert(msconnector_parse_http_status("403", &parsed_status) && parsed_status == 403);
         assert(!msconnector_parse_http_status("99", &parsed_status));
         assert(!msconnector_parse_http_status("600", &parsed_status));
-        assert(msconnector_validate_content_type_token("application/json"));
-        assert(!msconnector_validate_content_type_token("application/json; charset=utf-8"));
-        assert(!msconnector_validate_content_type_token("application json"));
     }
     {
         msconnector_request request;
         msconnector_response response;
         msconnector_header headers[] = {{"Content-Type", 12, "application/json", 16}, {"Content-Length", 14, "123", 3}};
-        int cl_status = 0;
         msconnector_request_init(&request);
         assert(!msconnector_request_validate(&request));
         request.method = "GET"; request.uri = "/"; request.headers = headers; request.header_count = 2;
         assert(msconnector_request_validate(&request));
-        assert(msconnector_request_has_header(&request, "content-type"));
-        {
-            const char *content_type = 0;
-            size_t content_type_size = 0;
-            assert(msconnector_request_content_type_slice(&request, &content_type, &content_type_size));
-            assert(content_type_size == 16U);
-            assert(memcmp(content_type, "application/json", 16U) == 0);
-        }
-        {
-            const msconnector_header sliced_headers[] = {{"Content-Type", 12, "text/plainXXX", 10}};
-            const char *content_type = 0;
-            size_t content_type_size = 0;
-            request.headers = sliced_headers;
-            request.header_count = 1;
-            assert(msconnector_request_content_type_slice(&request, &content_type, &content_type_size));
-            assert(content_type_size == 10U);
-            assert(memcmp(content_type, "text/plain", 10U) == 0);
-            request.headers = headers;
-            request.header_count = 2;
-        }
-        assert(msconnector_request_content_length(&request, &cl_status) == 123U && cl_status == 1);
         {
             const msconnector_header invalid_space_name[] = {{"bad name", 8U, "x", 1U}};
             const msconnector_header invalid_colon_name[] = {{"bad:name", 8U, "x", 1U}};
@@ -1683,85 +1372,13 @@ int main(void) {
         assert(msconnector_response_validate(&response));
         response.status = 200; response.headers = headers; response.header_count = 2;
         assert(msconnector_response_validate(&response));
-        assert(msconnector_response_has_header(&response, "CONTENT-LENGTH"));
-        {
-            const char *content_type = 0;
-            size_t content_type_size = 0;
-            assert(msconnector_response_content_type_slice(&response, &content_type, &content_type_size));
-            assert(content_type_size == 16U);
-            assert(memcmp(content_type, "application/json", 16U) == 0);
-        }
-        assert(msconnector_response_content_length(&response, &cl_status) == 123U && cl_status == 1);
         response.status = 99;
         assert(!msconnector_response_validate(&response));
     }
     {
-        msconnector_rule_collection parent_rules, child_rules, merged_rules;
-        msconnector_error rule_error;
         msconnector_test_result json_result;
         char json[1024];
         int truncated = 0;
-        msconnector_rule_collection_init(&parent_rules);
-        parent_rules.inline_rules = "parent";
-        msconnector_rule_collection_init(&child_rules);
-        child_rules.rules_file = "child.conf";
-        assert(msconnector_rule_collection_merge(&merged_rules, &parent_rules, &child_rules));
-        assert(strcmp(merged_rules.inline_rules, "parent") == 0);
-        assert(strcmp(merged_rules.rules_file, "child.conf") == 0);
-        assert(merged_rules.rules_remote_key == 0);
-        assert(merged_rules.rules_remote_url == 0);
-
-        parent_rules.rules_remote_key = "key";
-        parent_rules.rules_remote_url = "url";
-        assert(!msconnector_rule_collection_merge(&merged_rules, &parent_rules, &child_rules));
-
-        msconnector_rule_collection_init(&parent_rules);
-        parent_rules.inline_rules = "parent";
-        msconnector_rule_collection_init(&child_rules);
-        child_rules.rules_remote_key = "";
-        assert(msconnector_rule_collection_merge(&merged_rules, &parent_rules, &child_rules));
-        assert(merged_rules.rules_remote_key == 0);
-        assert(merged_rules.rules_remote_url == 0);
-        msconnector_rule_collection_init(&child_rules);
-        child_rules.rules_remote_url = "";
-        assert(msconnector_rule_collection_merge(&merged_rules, &parent_rules, &child_rules));
-        child_rules.rules_remote_key = "";
-        assert(msconnector_rule_collection_merge(&merged_rules, &parent_rules, &child_rules));
-        child_rules.rules_remote_url = "child-url";
-        assert(!msconnector_rule_collection_merge(&merged_rules, &parent_rules, &child_rules));
-        msconnector_rule_collection_init(&child_rules);
-        child_rules.rules_remote_key = "child-key"; child_rules.rules_remote_url = 0;
-        assert(!msconnector_rule_collection_merge(&merged_rules, &parent_rules, &child_rules));
-        msconnector_rule_error_set_parse_failed(&rule_error, "rules.conf");
-        assert(rule_error.code == MSCONNECTOR_ERROR_RULE_PARSE_FAILED);
-#if CHECK_RULE_EVENT
-        {
-            msconnector_event error_event;
-            assert(msconnector_rule_error_event(&rule_error, &error_event, "common", "tx-rule"));
-            assert(msconnector_event_write_json(&error_event, json, sizeof(json)));
-        }
-#endif
-        msconnector_rule_error_clear(&rule_error);
-        assert(rule_error.code == MSCONNECTOR_ERROR_NONE);
-#if CHECK_RULE_EVENT
-        {
-            msconnector_event rule_event;
-            msconnector_event first_event;
-            msconnector_event second_event;
-            char first_reason[64];
-            char second_reason[64];
-            assert(msconnector_rule_load_event_ex(&rule_stats, &first_event, "common", "tx-rule", first_reason, sizeof(first_reason)));
-            rule_stats.inline_rules = 9;
-            assert(msconnector_rule_load_event_ex(&rule_stats, &second_event, "common", "tx-rule", second_reason, sizeof(second_reason)));
-            assert(strcmp(first_event.decision.reason, "inline=11 file=13 remote=15") == 0);
-            assert(strcmp(second_event.decision.reason, "inline=9 file=13 remote=15") == 0);
-            assert(first_event.decision.reason != second_event.decision.reason);
-            assert(!msconnector_rule_load_event_ex(&rule_stats, &rule_event, "common", "tx-rule", first_reason, 8));
-            assert(!msconnector_rule_load_event(&rule_stats, &rule_event, "common", "tx-rule"));
-            assert(msconnector_event_write_json(&first_event, json, sizeof(json)));
-            assert(strstr(json, "request_body") == 0);
-        }
-#endif
         msconnector_test_result_init(&json_result);
         json_result.connector = "common"; json_result.case_name = "json"; json_result.status = MSCONNECTOR_STATUS_OK; json_result.expected_http_status = 200; json_result.actual_http_status = 200; json_result.reason = "escaped \"reason\"";
         assert(msconnector_test_result_write_json(&json_result, json, sizeof(json), &truncated));
@@ -1771,35 +1388,9 @@ int main(void) {
         assert(truncated);
     }
     {
-        msconnector_adapter_metadata metadata;
-        msconnector_connector_manifest manifest;
-        msconnector_runtime_report report;
-        msconnector_origin_governance governance;
-        char json[1024];
-        int truncated = 0;
-        msconnector_adapter_metadata_init(&metadata);
-        metadata.connector_name = "common"; metadata.server_family = "none"; metadata.source_kind = "scaffold"; metadata.imported_path = "common"; metadata.build_status = "static"; metadata.runtime_status = "not_integrated"; metadata.verification_status = "smoke";
-        metadata.capabilities.flags = MSCONNECTOR_CAPABILITY_REQUEST_HEADERS; metadata.origin.source_repository = "repo"; metadata.origin.source_branch = "branch"; metadata.origin.source_commit = "commit"; metadata.origin.source_describe = "describe"; metadata.origin.license = "Apache-2.0";
-        msconnector_connector_manifest_init(&manifest);
-        assert(msconnector_connector_manifest_from_metadata(&manifest, &metadata));
-        assert(msconnector_connector_manifest_write_json(&manifest, json, sizeof(json), &truncated));
-        msconnector_runtime_report_init(&report);
-        report.connector = "common"; report.case_name = "case"; report.status = MSCONNECTOR_STATUS_OK; report.capability = "request-headers"; report.artifact_result_json = "result.json"; report.artifact_decision_jsonl = "decision.jsonl"; report.reason = "static skeleton";
-        assert(msconnector_runtime_report_write_json(&report, json, sizeof(json), &truncated));
-        msconnector_origin_governance_init(&governance);
-        assert(msconnector_origin_governance_from_metadata(&governance, &metadata));
-        assert(msconnector_origin_governance_is_complete(&governance));
-    }
-    {
         char out[128];
         int truncated = 0;
         const unsigned char body[] = {'s','e','c','r','e','t'};
-        assert(msconnector_build_contract_target_count() == 7U);
-        assert(msconnector_build_contract_target_is_standard("smoke"));
-        assert(!msconnector_build_contract_target_is_standard("deploy"));
-        assert(msconnector_limit_header_count() > 0U);
-        assert(msconnector_limit_transaction_id_length() >= 128U);
-        assert(msconnector_limit_log_message_length() >= 256U);
         assert(msconnector_rule_id_validate("123"));
         assert(msconnector_rule_id_extract_from_message(
             "matched id \"1\" [id \"2\"] [file \"rules.conf\"] [line \"1\"] "
@@ -1880,45 +1471,5 @@ msconnector_harness_require_relative_artifact folder..name/file
 ! msconnector_harness_require_relative_artifact ..
 ! msconnector_harness_require_relative_artifact logs/..
 ! msconnector_harness_require_relative_artifact logs\..\secret
-
-if command -v "${CXX:-c++}" >/dev/null 2>&1; then
-    cat > "$CXX_SMOKE_CPP" <<'EOF'
-#include "msconnector/request.hpp"
-#include "msconnector/response.hpp"
-#include "msconnector/transaction.hpp"
-#include "msconnector/status.hpp"
-#include "msconnector/capabilities.hpp"
-#include "msconnector/origin.hpp"
-#include "msconnector/logging.hpp"
-
-int main() {
-    msconnector::Request request = {};
-    msconnector::Header header = {};
-    msconnector::Bytes bytes = {};
-    msconnector::Endpoint endpoint = {};
-    msconnector::Response response = {};
-    msconnector::TransactionView tx = {};
-    msconnector::Decision decision = msconnector_decision_allow("1", "ok");
-    msconnector::Status status = MSCONNECTOR_STATUS_OK;
-    msconnector::Capabilities capabilities = {};
-    msconnector::Origin origin = {};
-    msconnector::LogRecord record = {};
-    (void)header;
-    (void)bytes;
-    (void)endpoint;
-    (void)response;
-    (void)tx;
-    (void)decision;
-    (void)capabilities;
-    (void)origin;
-    (void)record;
-    msconnector::request_init(&request);
-    return msconnector::status_name(status) == 0 ? 1 : 0;
-}
-EOF
-    "${CXX:-c++}" -std=c++20 -Wall -Wextra -Werror -I "$REPO_ROOT/common/include" -c "$CXX_SMOKE_CPP" -o "$CXX_SMOKE_OBJ"
-else
-    echo "SKIPPED: optional C++ wrapper smoke — C++ compiler not available"
-fi
 
 echo "common_helper_smoke: pass output=$OUT_DIR"

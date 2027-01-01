@@ -68,7 +68,6 @@ runs:
         test -f common/include/msconnector/logging.h
         test -f common/src/status.c
         test -f common/src/intervention.c
-        test -f common/src/origin.c
         test -f common/src/capabilities.c
         test -f modules/ModSecurity-test-Framework/connector_suite/config/testing/import-status.json
         test -f modules/ModSecurity-test-Framework/docs/catalog-and-cases.md
